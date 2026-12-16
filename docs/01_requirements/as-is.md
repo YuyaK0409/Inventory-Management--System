@@ -1,13 +1,13 @@
 # 現行業務（As-Is）
 
 - 文書ID: REQ-DOC-003
-- Version: 0.2
+- Version: 0.3
 - Status: Draft（承認前）
 - 関連Issue: REQ-003
 - 根拠: [第1回ヒアリング記録](interview-records/01-first-interview.md)
 - レビュー: RV-012 を反映
 
-`docs/01_requirements/mock-interview-results.md` はリポジトリに存在しない。根拠は第1回ヒアリング記録とする。
+模擬結果の原本は `mock-interview-results.md` である。原本は正式な要件を上書きしない。本書の根拠は第1回ヒアリング記録のままである。原本の日次手順は、現行業務へ取り込まない。
 
 本書は模擬ヒアリング結果の整理である。ライブ面談の観察記録ではない。実在企業の事実ではない。提供設定に無い手順は「未確認」とし、業務ルール案は現行業務に含めない。
 
