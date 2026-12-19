@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-006
 - 文書名: IAM・Security Group設計書
-- Version: 0.2
-- Status: Draft（承認前）。0.2 は RV-BD006-001〜RV-BD006-009 を反映した
+- Version: 0.3
+- Status: Draft（承認前）。0.3 は Ver.0.1 に対する責任者レビュー RV-BD006-001〜RV-BD006-007 を反映した
 - タスクID: BD-006
 - 関連Issue: BD-006（[#23](https://github.com/YuyaK0409/Inventory-Management--System/issues/23)）
 - 根拠: [プロジェクト計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.3、[AWSサービス選定書](aws-service-selection.md) 0.3 承認済み、[システム構成設計書](system-architecture.md) 0.3 承認済み、[ネットワーク設計書](network-design.md) 0.2 Draft、[AWS基礎学習メモ](learning/aws-fundamentals.md)
@@ -61,7 +61,9 @@ IAM は、誰が AWS リソースを操作してよいかを決める。Security
 - Secrets Manager の秘密値がカスタマー管理キーで暗号化されている場合、`GetSecretValue` に加えてそのキーへの `kms:Decrypt` が必要になる。AWS 管理キー `aws/secretsmanager` の場合、呼び出し側の `kms:Decrypt` は不要である。
 - CloudWatch Logs の `CreateLogStream` と `PutLogEvents` は、ログストリームの ARN で認可する。
 - コンテナ環境で IMDSv2 を必須にする場合、hop limit 1 ではメタデータ応答がコンテナまで届かないことがある。AWS は hop limit 2 を案内している。
-- GitHub Actions の OIDC では、Trust Policy で `token.actions.githubusercontent.com:sub` を限定する。AWS は、この条件が無い、または値がワイルドカードだけの Trust Policy を拒否する。
+- GitHub Actions の OIDC では、Trust Policy で `token.actions.githubusercontent.com:sub` または `job_workflow_ref` を評価する。AWS は、この条件が無い Trust Policy の作成または更新を拒否する。GitHub 向け Role 作成ページは、`sub` の評価を書いている。本書の Trust Policy 案は `sub` を使う。
+- 2026-07-15 より後に作成した GitHub リポジトリは、OIDC の `sub` に所有者 ID とリポジトリ ID を含む。
+- AWS の OIDC / GitHub 条件キーには、`aud`、`sub`、`actor`、`actor_id`、`repository`、`repository_id`、`repository_owner_id`、`ref`、`environment`、`workflow`、`job_workflow_ref`、`enterprise_id` がある。`event_name` は GitHub トークンにはあるが、AWS の GitHub 条件キー一覧には見当たらない。
 - GitHub の Required reviewers は、Free / Pro / Team では Public リポジトリ向けである。Private または Internal で使うには Enterprise が必要である。
 - Private リポジトリで Environment 自体を使うには、個人なら GitHub Pro、組織なら GitHub Team 以上が必要である。
 - `workflow_dispatch` は、人がワークフローを開始する手動実行である。承認ゲートではない。
@@ -70,11 +72,11 @@ IAM は、誰が AWS リソースを操作してよいかを決める。Security
 
 | 文書 | 現行の記述 | 本書での扱い |
 |---|---|---|
-| BD-005 0.2 | Status は Draft。Issue #22 は CLOSED | Security Group は責任者の指示により正式採用する。BD-005 本文は更新しない |
+| BD-005 0.2 | Status は Draft。Issue #22 は CLOSED。PR #51 は MERGED | Security Group は責任者の指示により正式採用する。BD-005 本文の正式承認は本書では行わない。承認後に参照版を揃える |
 | BD-004 0.3 | ポート 3000、8000、5432 は候補 | 通信設計の値として使う。BD-004 本文は更新しない |
 | 計画書 1.1 | 初回構成候補にリバースプロキシがある | BD-004 以降は Nginx を一次開発で採用しない。計画書は更新しない |
 | BD-003 0.3 | ACM の証明書検証方法は BD-006、BD-009 | 今回の確定事項に含まれないため、未決のまま残す |
-| GitHub | 本リポジトリは Private。所有者は個人アカウント。作成日は 2026-12-12 | 契約プランは確認できなかった。仮定しない |
+| GitHub | 本リポジトリは Private。所有者は個人アカウント。作成日は 2026-12-12。OIDC の `sub` 接頭辞は `repo:YuyaK0409@172795355/Inventory-Management--System@1493544680` | 契約プランは確認できなかった。仮定しない。完全な `sub` は構築時に再確認する |
 
 ## 3. セキュリティ設計方針
 
@@ -109,6 +111,15 @@ IAM は、誰が AWS リソースを操作してよいかを決める。Security
 - デプロイ Role に、インフラの起動・停止・作成・削除を付けない。
 - Systems Manager で任意コマンドを実行できる権限は、Role の権限を超えた操作につながる。対象インスタンスと実行できる文書を限定する。
 
+直接権限と間接権限は次のとおり区別する。
+
+| 種類 | 意味 | 例 |
+|---|---|---|
+| 直接権限 | IAM Policy が AWS API を許可する | ECR 取得、秘密情報取得、ログ送信 |
+| 間接権限 | ホストや Session Manager を経由して、IAM に書いていない操作ができる | `ssm-user` の sudo、任意の SSM 文書、侵害されたアプリコードによる Role 利用 |
+
+IAM Policy を絞っても、ホスト上の OS 権限やアプリコード経由で、同じ Role の一時認証情報が使われ得る。
+
 ## 4. IAM全体構成図
 
 次図は提案である。矢印は認証と権限の関係を示す。
@@ -123,12 +134,13 @@ flowchart TB
   readonly["Inventory-ReadOnly"]
 
   subgraph aws["AWS アカウント"]
-    ec2role["inventory-ec2-role"]
+    stgEc2["inventory-staging-ec2-role"]
+    prdEc2["inventory-production-ec2-role"]
     stg["inventory-staging-deploy-role"]
     prd["inventory-production-deploy-role"]
-    secrets["Secrets Manager"]
-    ecr["ECR"]
-    logs["CloudWatch Logs"]
+    secrets["Secrets Manager。環境ごとに分ける"]
+    ecr["ECR。環境ごとに分ける"]
+    logs["CloudWatch Logs。環境ごとに分ける"]
     ssm["Systems Manager"]
   end
 
@@ -142,10 +154,14 @@ flowchart TB
   gha -->|OIDC。CD ジョブだけ| oidc
   oidc --> stg
   oidc --> prd
-  ec2role --> secrets
-  ec2role --> ecr
-  ec2role --> logs
-  ec2role --> ssm
+  stgEc2 --> secrets
+  stgEc2 --> ecr
+  stgEc2 --> logs
+  stgEc2 --> ssm
+  prdEc2 --> secrets
+  prdEc2 --> ecr
+  prdEc2 --> logs
+  prdEc2 --> ssm
   stg --> ecr
   prd --> ecr
   stg --> ssm
@@ -158,7 +174,9 @@ flowchart TB
 - ルートユーザーは図の外側に置き、日常作業の経路にしない。
 - GitHub Actions は、AWS を使う CD ジョブだけが OIDC で Role を引き受ける。
 - EC2 上のアプリは、Instance Profile 経由の一時認証情報を使う。
+- Staging と Production の EC2 Role は論理的に分ける。
 - Staging と Production のデプロイ Role は分ける。
+- 物理的な環境分離と EC2 の台数は BD-009 で決める。
 
 ## 5. 開発者の認証・Permission Set設計
 
@@ -199,12 +217,13 @@ flowchart TB
 
 | 名称案 | 信頼する主体 | 用途 | 区分 |
 |---|---|---|---|
-| inventory-ec2-role | `ec2.amazonaws.com` | EC2 上のアプリと SSM Agent | 決定済みの名称案 |
+| inventory-staging-ec2-role | `ec2.amazonaws.com` | Staging の EC2 上のアプリと SSM Agent | 提案の名称案 |
+| inventory-production-ec2-role | `ec2.amazonaws.com` | Production の EC2 上のアプリと SSM Agent | 提案の名称案 |
 | inventory-staging-deploy-role | GitHub OIDC | Staging のイメージ登録とデプロイ | 決定済みの名称案 |
-| inventory-production-deploy-role | GitHub OIDC | Production のイメージ登録とデプロイ | 決定済みの名称案 |
+| inventory-production-deploy-role | GitHub OIDC | Production のイメージ登録とデプロイ | 決定済みの名称案。正式な承認方式が決まるまで有効化しない |
 | Permission Set が作る Role | IAM Identity Center | 開発者のサインイン後の権限 | Identity Center が管理する |
 
-Instance Profile の名称は、構築時に Role と対応付ける。本書では `inventory-ec2-instance-profile` を案とする。
+Instance Profile の名称は、構築時に Role と対応付ける。本書では `inventory-staging-ec2-instance-profile` と `inventory-production-ec2-instance-profile` を案とする。物理的な環境分離と EC2 の台数は BD-009 の未決である。
 
 ## 7. Trust Policy設計
 
@@ -212,7 +231,7 @@ Trust Policy は、Role を誰が引き受けられるかを決める。Permissi
 
 ### 7.1 EC2 Role
 
-決定済み: EC2 サービスを信頼する。
+決定済み: EC2 サービスを信頼する。Staging と Production で Role を分けても、Trust Policy の Principal は同じ `ec2.amazonaws.com` とする。
 
 ```json
 {
@@ -234,11 +253,20 @@ Trust Policy は、Role を誰が引き受けられるかを決める。Permissi
 提案の Condition:
 
 - `token.actions.githubusercontent.com:aud` は `sts.amazonaws.com`
-- `token.actions.githubusercontent.com:sub` は対象リポジトリと実行条件に限定する
+- `token.actions.githubusercontent.com:sub` は、確認済みの immutable 接頭辞と実行条件に限定する
+- 補助条件として `repository_id`、`repository_owner_id`、`ref`、`environment`、`workflow` を使える
 - ジョブが Environment を参照する場合、GitHub の `sub` は Environment 形式になる
 - Environment を使えない場合は、第11節の代替 `sub` を使う
+- `event_name` は AWS の GitHub 条件キー一覧に見当たらないため、Trust Policy だけで `workflow_dispatch` を強制できるとは書かない
 
-Environment を使える場合の Staging の例:
+2026-12-19 時点の確認結果:
+
+- リポジトリ作成日は 2026-12-12 である。2026-07-15 より後である
+- GitHub API では `use_immutable_subject` が true である
+- `sub` 接頭辞は `repo:YuyaK0409@172795355/Inventory-Management--System@1493544680` である
+- 完全な `sub` は、Environment やブランチの使い方で変わる。構築時に再確認するまで、Trust Policy は確定値としない
+
+Environment を使える場合の Staging の例。次は設計案であり、確定値ではない。
 
 ```json
 {
@@ -253,7 +281,9 @@ Environment を使える場合の Staging の例:
       "Condition": {
         "StringEquals": {
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": "repo:YuyaK0409/Inventory-Management--System:environment:staging"
+          "token.actions.githubusercontent.com:sub": "repo:YuyaK0409@172795355/Inventory-Management--System@1493544680:environment:staging",
+          "token.actions.githubusercontent.com:repository_id": "1493544680",
+          "token.actions.githubusercontent.com:repository_owner_id": "172795355"
         }
       }
     }
@@ -261,18 +291,16 @@ Environment を使える場合の Staging の例:
 }
 ```
 
-Production は `environment:production` に置き換える。
+Production は `environment:production` に置き換える。Production 用 Role は、正式な承認方式が決まるまで有効化しない。
 
 Environment を使えない場合の代替 `sub` は次のとおりとする。
 
 | 環境 | 代替 `sub` の案 | 理由 |
 |---|---|---|
-| Staging | `repo:YuyaK0409/Inventory-Management--System:ref:refs/heads/main` | Staging は自動デプロイを基本とするため、対象リポジトリの `main` に限定する |
-| Production | `repo:YuyaK0409/Inventory-Management--System:ref:refs/heads/main` | Production は手動実行に限定する。`workflow_dispatch` 自体は `sub` に出ないため、Trust Policy に加えてワークフロー側で手動実行以外を起動しない |
+| Staging | `repo:YuyaK0409@172795355/Inventory-Management--System@1493544680:ref:refs/heads/main` | Staging は自動デプロイを基本とするため、対象リポジトリの `main` に限定する |
+| Production | `repo:YuyaK0409@172795355/Inventory-Management--System@1493544680:ref:refs/heads/main` | Production は手動実行に限定する。`workflow_dispatch` 自体は `sub` に出ないため、Trust Policy に加えてワークフロー側で手動実行以外を起動しない |
 
-Production の代替では、`sub` だけでは手動実行を証明できない。正式な承認方式は BD-020 で決める。
-
-本リポジトリは 2026-07-15 より前に作成されている。既定の `sub` は名前形式の見込みである。構築時に実際の `sub` 形式を確認する。
+Production の代替では、`sub` だけでは手動実行を証明できない。`workflow_dispatch` は手動実行であり、承認ゲートではない。正式な承認方式は BD-020 で決める。
 
 ## 8. Permissions Policy設計
 
@@ -290,17 +318,17 @@ Production の代替では、`sub` だけでは手動実行を証明できない
 
 ### 8.2 EC2 Role の権限案
 
-対象サービスと必要な操作は決定済みである。次の Action は提案である。
+対象サービスと必要な操作は決定済みである。次の Action は提案である。Staging と Production で Role を分け、Resource も環境ごとに分ける。
 
-| 対象 | 許可する操作の案 | Resource の案 |
-|---|---|---|
-| ECR | `ecr:GetAuthorizationToken` | `*`。上記の理由による |
-| ECR | `ecr:BatchGetImage`、`ecr:GetDownloadUrlForLayer`、`ecr:BatchCheckLayerAvailability` | 対象リポジトリ ARN だけ |
-| Secrets Manager | `secretsmanager:GetSecretValue` | その環境の対象シークレットだけ |
-| KMS | `kms:Decrypt` | カスタマー管理キーを使う場合だけ。方式は未決 |
-| CloudWatch Logs | `logs:CreateLogStream`、`logs:PutLogEvents` | 対象ロググループ配下のストリーム。ロググループは事前作成し、`logs:CreateLogGroup` は付けない |
-| Systems Manager | SSM Agent の管理通信に必要な操作 | 公式の管理ポリシーを比較したうえで、カスタマー管理ポリシーへ落とす |
-| S3 | バックアップ方式確定後に必要な操作だけ | 対象バケットだけ。現時点では付けない |
+| 対象 | 許可する操作の案 | Staging Role の Resource 案 | Production Role の Resource 案 |
+|---|---|---|---|
+| ECR | `ecr:GetAuthorizationToken` | `*`。上記の理由による | `*`。上記の理由による |
+| ECR | `ecr:BatchGetImage`、`ecr:GetDownloadUrlForLayer`、`ecr:BatchCheckLayerAvailability` | Staging 用リポジトリだけ | Production 用リポジトリだけ |
+| Secrets Manager | `secretsmanager:GetSecretValue` | Staging の対象シークレットだけ | Production の対象シークレットだけ |
+| KMS | `kms:Decrypt` | カスタマー管理キーを使う場合だけ。方式は未決 | 同じ |
+| CloudWatch Logs | `logs:CreateLogStream`、`logs:PutLogEvents` | Staging のロググループ配下。事前作成し、`CreateLogGroup` は付けない | Production のロググループ配下。同じ |
+| Systems Manager | SSM Agent の管理通信に必要な操作 | 公式の管理ポリシーを比較したうえで、カスタマー管理ポリシーへ落とす | 同じ |
+| S3 | バックアップ方式確定後に必要な操作だけ | 対象バケットだけ。現時点では付けない | 同じ |
 
 許可しないもの:
 
@@ -320,14 +348,15 @@ Systems Manager について、AWS 管理ポリシー `AmazonSSMManagedInstanceC
 |---|---|---|
 | ECR トークン取得 | 許可。Resource は `*` | 許可。Resource は `*` |
 | ECR 登録 | Staging 用リポジトリだけ。`InitiateLayerUpload`、`UploadLayerPart`、`CompleteLayerUpload`、`PutImage`、`BatchCheckLayerAvailability` | Production 用リポジトリだけ。同じ登録操作 |
-| ECR 取得 | 許可しない。取得は `inventory-ec2-role` が行う | 許可しない。取得は `inventory-ec2-role` が行う |
-| SSM SendCommand | Staging の対象インスタンスと、許可した文書だけ | Production の対象インスタンスと、許可した文書だけ |
+| ECR 取得 | 許可しない。取得は `inventory-staging-ec2-role` が行う | 許可しない。取得は `inventory-production-ec2-role` が行う |
+| SSM SendCommand | Staging の対象インスタンスと、許可した文書だけ。実行パラメータも文書側で固定する | Production の対象インスタンスと、許可した文書だけ。同じ |
+| SSM 文書の作成・変更 | 許可しない | 許可しない |
 | IAM 変更 | 許可しない | 許可しない |
 | EC2 / RDS / ALB / NAT の起動・停止・作成・削除 | 許可しない | 許可しない |
 | 他環境の Role 引き受け | 許可しない | 許可しない |
 | `iam:PassRole` | 付けない | 付けない |
 
-`iam:PassRole` は、構築時に Instance Profile を EC2 へ渡す作業で必要になり得る。その場合も、渡せる Role を `inventory-ec2-role` に限定し、Inventory-InfraAdmin にだけ付ける案とする。デプロイ Role には付けない。
+`iam:PassRole` は、構築時に Instance Profile を EC2 へ渡す作業で必要になり得る。その場合も、渡せる Role を `inventory-staging-ec2-role` と `inventory-production-ec2-role` に限定し、Inventory-InfraAdmin にだけ付ける案とする。デプロイ Role には付けない。
 
 ### 8.4 Permission Set の権限案
 
@@ -337,13 +366,14 @@ Systems Manager について、AWS 管理ポリシー `AmazonSSMManagedInstanceC
 | ログ参照 | 可 | 可 | 可 |
 | Session Manager | 可 | 可 | 不可 |
 | SSM SendCommand | 構築時だけ。対象インスタンスと許可文書に限る | 不可 | 不可 |
+| SSM 文書の作成・変更 | 構築時だけ | 不可 | 不可 |
 | EC2 / RDS の起動・停止 | 可 | 可 | 不可 |
 | ALB / NAT Gateway の作成・削除 | 可 | 不可 | 不可 |
 | IAM / Permission Set の変更 | 可 | 不可 | 不可 |
 | 秘密情報の値の参照 | 構築時に必要な場合だけ | 原則不可 | 不可 |
 | 長期アクセスキーの発行 | 不可 | 不可 | 不可 |
 
-秘密情報の値を日常運用で人が読む必要は、原則として置かない。アプリは EC2 Role で取得する。
+秘密情報の値を日常運用で人が読む必要は、原則として置かない。アプリは、その環境の EC2 Role で取得する。
 
 ## 9. AWS STS・一時認証情報
 
@@ -380,14 +410,23 @@ Systems Manager について、AWS 管理ポリシー `AmazonSSMManagedInstanceC
 提案:
 
 - `HttpTokens=required` とし、IMDSv2 を必須にする。
-- hop limit は 2 とする。
+- hop limit は 2 とする。BD-006-TBD-014
 - アプリが AWS API を呼ぶ場合も、長期キーではなく Role の一時認証情報を使う。
 
-制約:
+比較案:
+
+| 案 | hop limit | 意味 | 扱い |
+|---|---|---|---|
+| A | 2 | コンテナが Role の一時認証情報を直接使える | 現行の提案 |
+| B | 1 | ホストが秘密情報を取得し、コンテナへ渡す。コンテナからの IMDS を抑える | 代替案。採否は構築前 |
+
+制約と許容する残存リスク:
 
 - hop limit を 2 にすると、同一 EC2 上の Next.js と FastAPI の両方が、同じインスタンス Role の一時認証情報を取得できる。
 - IAM Role と Security Group だけでは、コンテナ単位の完全な分離はできない。
+- デプロイしたアプリケーションコードが侵害されると、その環境の EC2 Role 権限を使われ得る。
 - この制約は、一次開発の単一 EC2 構成で許容する。コンテナ単位の Role 分離は、将来の Fargate 移行時に見直す。
+- BD-009 で同一ホストに両環境を載せる判断になった場合、Role の論理分離だけでは秘密情報を分けられない。
 
 ## 11. GitHub Actions・OIDC設計
 
@@ -410,7 +449,10 @@ Systems Manager について、AWS 管理ポリシー `AmazonSSMManagedInstanceC
 - Audience は `sts.amazonaws.com` とする。
 - `id-token: write` は、AWS 認証が必要なジョブだけに付ける。
 - Staging の自動デプロイは、AWS が起動しているときに限る。停止中は保留する。
+- Trust Policy の `sub` は、確認済みの immutable 接頭辞 `repo:YuyaK0409@172795355/Inventory-Management--System@1493544680` を使う。完全な値は構築時に再確認する。
 - Production の Trust Policy は、Production 用の実行条件に限定する。
+- Production の正式な承認方式が決まるまで、Production 用 Role を有効化しない。
+- `workflow_dispatch` は手動実行であり、承認ゲートではない。
 
 ### 11.1 GitHub Private リポジトリで使える承認機能
 
@@ -438,12 +480,12 @@ Systems Manager について、AWS 管理ポリシー `AmazonSSMManagedInstanceC
 提案:
 
 1. Production デプロイは `workflow_dispatch` だけにする。
-2. Production Role の Trust Policy を、対象リポジトリと `main` に限定する。`workflow_dispatch` は `sub` に出ないため、ワークフロー側で手動実行以外を起動しない。
-3. Staging Role の Trust Policy は、Environment が使えない場合、対象リポジトリの `main` に限定する。
+2. Production Role の Trust Policy を、immutable 接頭辞と `main` に限定する。`workflow_dispatch` は `sub` に出ないため、ワークフロー側で手動実行以外を起動しない。
+3. Staging Role の Trust Policy は、Environment が使えない場合、immutable 接頭辞と `main` に限定する。
 4. 実行前に、対象版、環境が起動していること、バックアップの要否を責任者が確認する。
 5. 実行記録を残す。
 
-この代替は、別人による承認ゲートではない。正式な承認方式は BD-020 で決める。保留した CD を起動のたびに再承認するかは、NFR-TBD-017 のまま未決である。
+この代替は、別人による承認ゲートではない。`workflow_dispatch` は手動実行であり、承認ゲートではない。正式な承認方式が決まるまで、Production 用 Role は有効化しない。正式な承認方式は BD-020 で決める。保留した CD を起動のたびに再承認するかは、NFR-TBD-017 のまま未決である。
 
 ## 12. OIDC認証シーケンス図
 
@@ -477,13 +519,14 @@ sequenceDiagram
 
 - AWS が停止しているときは、この CD を実行しない。
 - デプロイ Role は、EC2 や RDS を起動しない。
-- EC2 のイメージ取得は、デプロイ Role ではなく `inventory-ec2-role` が行う。
+- EC2 のイメージ取得は、デプロイ Role ではなく、その環境の EC2 Role が行う。
 
 ## 13. Staging・Productionの権限分離
 
 決定済み:
 
-- Staging と Production のロールを分離する。
+- Staging と Production のデプロイ Role を分離する。
+- Staging と Production の EC2 Role も論理的に分離する。
 - 対象環境のリソースに権限を限定する。
 - Staging は自動デプロイを基本とする。
 - Production は手動承認後にデプロイする。
@@ -495,7 +538,8 @@ sequenceDiagram
 - ECR リポジトリ、Secrets Manager のシークレット、ロググループ、EC2 を環境ごとに分ける。
 - Staging Role は Production のリソースを操作できない。
 - Production Role は Staging のリソースを操作できない。
-- 同一アカウントに両環境を置く場合でも、Role と Resource ARN で分ける。アカウントを分けるかは BD-009 で決める。
+- 同一アカウントに両環境を置く場合でも、Role と Resource ARN で分ける。アカウントを分けるか、EC2 を環境ごとに置くかは BD-009 で決める。
+- 同一ホストに両環境を載せる場合、EC2 Role の論理分離だけでは秘密情報を分けられない。
 
 Systems Manager Run Command を使う場合の決定済み方針:
 
@@ -508,6 +552,8 @@ Systems Manager Run Command を使う場合の決定済み方針:
 - カスタム文書に、取得するイメージ、対象 Compose、再起動手順を固定する。
 - SSM Agent は高い OS 権限で動く。任意コマンドを許すと、デプロイ Role に無い操作もホスト上で実行できる。
 - `ssm:SendCommand` では、文書 ARN と対象インスタンス ARN の両方を限定する。
+- カスタム文書の作成・変更権限は、Inventory-InfraAdmin の構築作業に限る。
+- デプロイ Role は、許可した文書と、その文書が受け取るパラメータだけを実行できる。任意パラメータでコマンドを差し替えられないようにする。
 
 ## 14. 秘密情報管理
 
@@ -529,7 +575,7 @@ Systems Manager Run Command を使う場合の決定済み方針:
 
 提案:
 
-- 取得できる主体は、その環境の `inventory-ec2-role` に限る。
+- 取得できる主体は、その環境の EC2 Role に限る。Staging は `inventory-staging-ec2-role`、Production は `inventory-production-ec2-role` とする。
 - デプロイ Role には、秘密情報の値の取得を付けない。
 - 開発者の ReadOnly と Operator には、秘密情報の値の参照を付けない。
 - シークレット名は環境を含める。例: `inventory/<environment>/db`。正式名は構築前に決める。
@@ -622,7 +668,9 @@ Publicly Accessible は無効にする。インターネットから RDS へ直�
 - 管理対象ノードから、次へ HTTPS（443）の送信ができること。
   - `ssm.region.amazonaws.com`
   - `ssmmessages.region.amazonaws.com`
-  - `ec2messages.region.amazonaws.com`
+- `ssmmessages` は、Session Manager のセッションチャネル作成に使う。
+- `ec2messages` は、東京では互換用の残存経路である。SSM Agent 3.3.40.0 以降は、使える場合 `ssmmessages` を優先する。必須条件からは外す。
+- Session Manager の前提条件ページは、今も 3 エンドポイントを書いている。本書は、エンドポイント解説と Agent の障害対応に合わせる。BD-005 本文は更新しない。
 - 現行の選定では、この HTTPS 送信は NAT Gateway を通る。
 - NAT Gateway を削除しているあいだは、Session Manager では接続できない。
 
@@ -633,6 +681,8 @@ Publicly Accessible は無効にする。インターネットから RDS へ直�
 - SendCommand はデプロイ Role に限定し、対象インスタンスと許可文書だけにする。
 - InfraAdmin が構築時に SendCommand を使う場合も、対象インスタンスと許可文書を限定する。
 - 対象インスタンスを限定する。
+- 既定の OS ユーザーは `ssm-user` である。初期状態では sudo または管理者権限を持つ。
+- 通常運用では、`ssm-user` の sudo を外すか、Run As で限定ユーザーを使うかを構築前に決める。BD-006-TBD-013
 - セッションログの保存先と KMS 暗号化の採否は未決である。BD-006-TBD-007
 - KMS、CloudWatch Logs、S3 へのログ保存を使う場合は、対応するエンドポイントへの 443 も必要になる。
 
@@ -657,20 +707,21 @@ Publicly Accessible は無効にする。インターネットから RDS へ直�
 
 ## 19. 権限一覧・アクセス制御マトリクス
 
-| 操作 | InfraAdmin | Operator | ReadOnly | EC2 Role | Staging Deploy | Production Deploy |
-|---|---|---|---|---|---|---|
-| AWS リソースの参照 | 可 | 可 | 可 | 必要な範囲 | 必要な範囲 | 必要な範囲 |
-| EC2 / RDS の起動・停止 | 可 | 可 | 不可 | 不可 | 不可 | 不可 |
-| ALB / NAT の作成・削除 | 可 | 不可 | 不可 | 不可 | 不可 | 不可 |
-| IAM 変更 | 可 | 不可 | 不可 | 不可 | 不可 | 不可 |
-| ログ参照 | 可 | 可 | 可 | 不可 | 不可 | 不可 |
-| Session Manager | 可 | 可 | 不可 | 受信側 | 不可 | 不可 |
-| ECR への登録 | 構築時 | 不可 | 不可 | 不可 | Staging のみ | Production のみ |
-| ECR からの取得 | 可 | 不可 | 不可 | 対象環境 | 不可 | 不可 |
-| 秘密情報の値の取得 | 構築時に必要な場合だけ | 不可 | 不可 | 対象環境のみ | 不可 | 不可 |
-| ログ送信 | 不可 | 不可 | 不可 | 対象ロググループ | 不可 | 不可 |
-| SSM SendCommand | 構築時だけ。対象と許可文書に限る | 不可 | 不可 | 受信側 | Staging のみ | Production のみ |
-| 他環境リソースの操作 | 構築時以外は避ける | 不可 | 不可 | 不可 | 不可 | 不可 |
+| 操作 | InfraAdmin | Operator | ReadOnly | Staging EC2 | Production EC2 | Staging Deploy | Production Deploy |
+|---|---|---|---|---|---|---|---|
+| AWS リソースの参照 | 可 | 可 | 可 | 必要な範囲 | 必要な範囲 | 必要な範囲 | 必要な範囲 |
+| EC2 / RDS の起動・停止 | 可 | 可 | 不可 | 不可 | 不可 | 不可 | 不可 |
+| ALB / NAT の作成・削除 | 可 | 不可 | 不可 | 不可 | 不可 | 不可 | 不可 |
+| IAM 変更 | 可 | 不可 | 不可 | 不可 | 不可 | 不可 | 不可 |
+| ログ参照 | 可 | 可 | 可 | 不可 | 不可 | 不可 | 不可 |
+| Session Manager | 可 | 可 | 不可 | 受信側 | 受信側 | 不可 | 不可 |
+| ECR への登録 | 構築時 | 不可 | 不可 | 不可 | 不可 | Staging のみ | Production のみ |
+| ECR からの取得 | 可 | 不可 | 不可 | Staging のみ | Production のみ | 不可 | 不可 |
+| 秘密情報の値の取得 | 構築時に必要な場合だけ | 不可 | 不可 | Staging のみ | Production のみ | 不可 | 不可 |
+| ログ送信 | 不可 | 不可 | 不可 | Staging のみ | Production のみ | 不可 | 不可 |
+| SSM SendCommand | 構築時だけ。対象と許可文書に限る | 不可 | 不可 | 受信側 | 受信側 | Staging のみ | Production のみ |
+| SSM 文書の作成・変更 | 構築時だけ | 不可 | 不可 | 不可 | 不可 | 不可 | 不可 |
+| 他環境リソースの操作 | 構築時以外は避ける | 不可 | 不可 | 不可 | 不可 | 不可 | 不可 |
 
 通信の許可と拒否は、次表と第15節に従う。BD-005 第12節と同じ到達制御を、本書の正式設計として再掲する。
 
@@ -694,7 +745,7 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 
 ## 20. 検証方法・テスト項目
 
-設計段階の確認と、構築後の検証を分ける。本書の段階では設計の読み合わせを行う。実リソースでの確認は、承認後の構築時に行う。本書のポリシー案は、構築前に IAM Policy Simulator または実環境で検証する。
+設計段階の確認と、構築後の検証を分ける。本書の段階では設計の読み合わせを行う。実リソースでの確認は、承認後の構築時に行う。IAM Policy Simulator で確認できる範囲と、実環境で確認する範囲を分ける。Policy Simulator は IAM の許可と拒否を見る。Security Group、IMDS、Session Manager の OS 権限、実際の OIDC `sub` は実環境で確認する。
 
 ### 20.1 設計段階の確認
 
@@ -706,7 +757,9 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | Trust と Permissions | Role ごとに分けて書いてある |
 | OIDC | 対象リポジトリと実行条件を限定している |
 | CI | AWS を使わない処理に AWS 認証を付けない |
-| 環境分離 | Staging と Production の Role が分かれている |
+| 環境分離 | Staging と Production のデプロイ Role と EC2 Role が分かれている |
+| 直接権限と間接権限 | IAM の API 権限と、ホスト経由の操作が区別されている |
+| Production Role | 正式な承認方式が決まるまで有効化しない方針がある |
 | デプロイ Role | 起動・停止・IAM 変更を許可していない |
 | SG | BD-005 の採用ルールと一致している |
 | 不要経路 | 第15.4節の拒否理由がある |
@@ -721,31 +774,46 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | ログ参照 | Operator と ReadOnly はログを参照できる。ReadOnly は起動・停止ができない |
 | ReadOnly | 起動・停止・Session Manager が拒否される |
 | Operator | IAM 変更と NAT Gateway 削除が拒否される |
-| OIDC | 対象外リポジトリからの引き受けが失敗する。Environment を使う場合は対象外 Environment、使えない場合は `main` 以外からの引き受けが失敗する |
-| SendCommand | Operator と ReadOnly は SendCommand できない。デプロイ Role は許可文書以外を実行できない |
+| OIDC | 対象外リポジトリからの引き受けが失敗する。Environment を使う場合は対象外 Environment、使えない場合は `main` 以外からの引き受けが失敗する。実際の immutable `sub` は実環境で確認する |
 | 長期キー | GitHub Secrets に AWS アクセスキーが無い |
 | CI | AWS 停止中も CI が実行できる |
 | CD 保留 | AWS 停止中は CD が実行されない |
 | 無断起動 | デプロイ Role で EC2 / RDS を起動できない |
-| ECR | 対象外リポジトリへの登録と取得が失敗する |
-| 秘密情報 | 他環境のシークレット取得が失敗する |
-| IMDSv2 | トークン無しのメタデータ取得が失敗する。hop limit は 2 である。コンテナから一時認証情報を取得できる |
+| ECR 正常系 | EC2 から対象環境の ECR へイメージを取得できる |
+| ECR 拒否 | 対象外リポジトリへの登録と取得が失敗する。EC2 から他環境の ECR へアクセスできない |
+| 秘密情報の正常系 | EC2 から対象環境のシークレットを取得できる |
+| 秘密情報の拒否 | 他環境のシークレット取得が失敗する |
+| ログの拒否 | EC2 から他環境のロググループへ送信できない |
+| 未許可ワークフロー | 未許可ワークフローから Role を引き受けられない |
+| Production 未承認 | Production の未承認デプロイが拒否される。正式な承認方式が決まるまでは Role を有効化しない |
+| SendCommand | Operator と ReadOnly は SendCommand できない。デプロイ Role は許可文書以外を実行できない |
+| Session Manager の OS 権限 | Session Manager 経由で不要な sudo や他環境の権限を取得できない |
+| IMDSv2 | トークン無しのメタデータ取得が失敗する。hop limit は採用値と一致する。hop limit 2 の場合、コンテナから一時認証情報を取得できる |
 | SG | 22 番が閉じている。ALB から RDS へ直接届かない |
 | DB 非公開 | インターネットから 5432 へ直接届かない |
 | EC2 直接到達 | インターネットから EC2 へ直接届かない |
 | Session Manager | NAT Gateway があるときに接続できる |
+| Policy Simulator | IAM の許可と拒否を確認する。SG、IMDS、OS 権限、実際の `sub` は対象外とする |
 
 ## 21. 障害時・認証情報漏洩時の対応方針
 
-提案である。詳細手順は運用設計で書く。
+提案である。詳細手順は運用設計で書く。漏洩時は、次の順で区別して対応する。
+
+| 段階 | 内容 |
+|---|---|
+| 1. 新規の Role 引き受けの制限 | Trust Policy を厳しくする、対象 Role の新規引き受けを止める、漏えいした経路のワークフローを止める |
+| 2. 発行済みセッションの権限失効 | Role を外す、または権限を絞る。発行済みの一時認証情報は有効期限まで残り得るため、必要ならセッションの取り消しや権限の明示拒否を行う |
+| 3. 漏洩した秘密情報の更新 | 対象シークレットを更新し、古い値を無効にする |
+| 4. CloudTrail 等による調査 | Role の引き受け、秘密情報の取得、Session Manager、ECR 操作を確認する |
+| 5. 安全性確認後の復旧 | 条件と秘密情報を直したあと、対象 Role とデプロイを再開する |
 
 | 事象 | 影響 | 対応方針 |
 |---|---|---|
-| EC2 Role の一時認証情報漏洩 | その Role の権限で AWS API を呼ばれ得る | 対象インスタンスの Role を外す、または権限を絞る。CloudTrail を確認する |
-| デプロイ Role の不正引き受け | 対象環境へのイメージ登録やコマンド実行があり得る | Trust Policy の条件を見直す。対象 Role の権限を一時停止する |
-| OIDC 条件の設定誤り | 想定外のワークフローが Role を引き受け得る | `sub` と `aud` を直し、不要な実行を止める |
+| EC2 Role の一時認証情報漏洩 | その Role の権限で AWS API を呼ばれ得る | 上表の 1 から 5 の順で扱う |
+| デプロイ Role の不正引き受け | 対象環境へのイメージ登録やコマンド実行があり得る | 上表の 1 から 5 の順で扱う |
+| OIDC 条件の設定誤り | 想定外のワークフローが Role を引き受け得る | `sub`、`aud`、`repository_id` を直し、不要な実行を止める |
 | 秘密情報の漏洩 | DB や署名鍵が使われ得る | 対象シークレットを更新する。ログと Git 履歴を確認する |
-| Session Manager 権限の過剰付与 | ホスト上で強い操作をされ得る | 対象 Permission Set とインスタンスを絞る |
+| Session Manager 権限の過剰付与 | ホスト上で強い操作をされ得る | 対象 Permission Set とインスタンスを絞る。sudo と Run As も見直す |
 | NAT Gateway 削除 | Session Manager と秘密情報取得が失敗する | 管理作業の前に NAT Gateway を残す。BD-005 |
 
 長期アクセスキーは原則発行しない前提である。万一発行した場合は、直ちに無効化し、利用履歴を確認する。
@@ -763,6 +831,8 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | 学習時間 | 週 5時間未満 | カスタム NACL、Fargate、マルチアカウントは一次の必須にしない |
 | GitHub プラン | Private の承認機能が使えないことがある | 代替案を書き、正式決定は BD-020 に残す |
 | Identity Center | Permission Set には組織インスタンスが必要 | 構築前に確認する |
+| 間接権限 | アプリ侵害や sudo により、Role の権限を使われ得る | 残存リスクとして許容し、構築前に IMDS、sudo、文書パラメータを検証する |
+| BD-005 | Issue と PR は完了しているが、設計書は Draft | 正式承認は別作業。承認後に参照版を揃える |
 
 ## 23. 将来のECS Fargate移行時の権限設計
 
@@ -819,6 +889,8 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | BD-006-TBD-010 | S3 バックアップに必要な権限 | プロジェクト責任者 | BD-018 |
 | BD-006-TBD-011 | Local 環境の秘密情報管理 | プロジェクト責任者 | Phase 3 |
 | BD-006-TBD-012 | ECR リポジトリ名、シークレット名、ロググループ名 | プロジェクト責任者 | 構築前、BD-009 |
+| BD-006-TBD-013 | Session Manager の Run As と `ssm-user` の sudo | プロジェクト責任者 | 構築前 |
+| BD-006-TBD-014 | IMDSv2 の hop limit を 1 にするか 2 にするか。現行提案は 2 | プロジェクト責任者 | 構築前 |
 
 ## 25. 参考資料
 
@@ -838,6 +910,8 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | Permission Set | https://docs.aws.amazon.com/singlesignon/latest/userguide/permissionsetsconcept.html |
 | Identity Center の MFA | https://docs.aws.amazon.com/singlesignon/latest/userguide/mfa-configure.html |
 | GitHub OIDC 用 Role | https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-idp_oidc.html |
+| AWS の GitHub OIDC 条件キー | https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html |
+| 共有 OIDC Provider の制御 | https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_oidc_secure-by-default.html |
 | GitHub OIDC の AWS 設定 | https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws |
 | GitHub OIDC リファレンス | https://docs.github.com/en/actions/reference/security/oidc |
 | GitHub Environment | https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments |
@@ -849,6 +923,9 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | CloudWatch Logs の IAM | https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/iam-identity-based-access-control-cwl.html |
 | Systems Manager のインスタンス権限 | https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-instance-permissions.html |
 | Session Manager の前提条件 | https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-prerequisites.html |
+| Systems Manager のメッセージ API | https://docs.aws.amazon.com/systems-manager/latest/userguide/systems-manager-setting-up-messageAPIs.html |
+| SSM Agent のエンドポイント障害 | https://docs.aws.amazon.com/systems-manager/latest/userguide/troubleshooting-ssm-agent.html |
+| ssm-user の権限 | https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-getting-started-ssm-user-permissions.html |
 | SSM Agent と root 権限 | https://docs.aws.amazon.com/systems-manager/latest/userguide/ssm-agent-restrict-root-level-commands.html |
 | IMDSv2 | https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-options.html |
 | Security Group | https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html |
@@ -860,4 +937,5 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | Version | 日付 | 変更内容 |
 |---|---|---|
 | 0.1 | 2026-12-19 | BD-006 の初版 Draft。IAM、OIDC、秘密情報、Security Group、検証項目、未決事項を記録した。既存の承認済み文書と BD-005 本文は変更していない |
-| 0.2 | 2026-12-19 | RV-BD006-001〜RV-BD006-009 を反映した。OIDC の代替 `sub`、SendCommand の限定、デプロイ Role の ECR 権限、通信一覧、ルートユーザーの MFA、ログ権限、検証項目、未決の扱いを更新した。CIDR、SG の許可ポート、サービス選定は変えていない |
+| 0.2 | 2026-12-19 | 0.1 に対する初回指摘 RV-BD006-001〜RV-BD006-009 を反映した。OIDC の代替 `sub`、SendCommand の限定、デプロイ Role の ECR 権限、通信一覧、ルートユーザーの MFA、ログ権限、検証項目、未決の扱いを更新した。CIDR、SG の許可ポート、サービス選定は変えていない |
+| 0.3 | 2026-12-19 | Ver.0.1 に対する責任者レビュー RV-BD006-001〜RV-BD006-007 を反映した。OIDC の immutable `sub`、環境別 EC2 Role、間接権限、BD-005 の承認状態、Session Manager の接続先、漏洩時対応、検証項目を更新した。CIDR、SG の許可ポート、サービス選定は変えていない。BD-005 本文は更新していない |
