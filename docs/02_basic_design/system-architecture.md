@@ -2,19 +2,19 @@
 
 - 文書ID: BD-DOC-004
 - 文書名: システム構成設計書
-- Version: 0.2
-- Status: Draft（承認前）。0.2 は RV-BD004-001〜RV-BD004-006 を反映した
+- Version: 0.3
+- Status: 承認済み（2026-12-19）。未決は完了にしない。0.2 は RV-BD004-001〜RV-BD004-006 を反映した
 - タスクID: BD-004
 - 関連Issue: BD-004（[#21](https://github.com/YuyaK0409/Inventory-Management--System/issues/21)）
-- 根拠: [プロジェクト計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.3、[AWSサービス選定書](aws-service-selection.md) 0.2 Draft、[AWS基礎学習メモ](learning/aws-fundamentals.md)、[ネットワーク基礎学習メモ](learning/network-fundamentals.md)
+- 根拠: [プロジェクト計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.3、[AWSサービス選定書](aws-service-selection.md) 0.3 承認済み、[AWS基礎学習メモ](learning/aws-fundamentals.md)、[ネットワーク基礎学習メモ](learning/network-fundamentals.md)
 - 作成日: 2026-12-19
 
-本書は BD-004 の構成案である。WBS の完了条件は、単一障害点と、学習時のみ稼働が図で読めることである。成果物の中心は構成図である。正式決定はプロジェクト責任者が行う。CIDR、ポートの正式値、Security Group、認証方式、テーブル定義、API 仕様は後続タスクで決める。AWSリソースの作成、アプリケーション、Docker、Terraform の実装は対象外である。
+本書は BD-004 の構成設計書である。WBS の完了条件は、単一障害点と、学習時のみ稼働が図で読めることである。成果物の中心は構成図である。2026-12-19 にプロジェクト責任者が承認した。未決は完了にしない。CIDR、ポートの正式値、Security Group、認証方式、テーブル定義、API 仕様は後続タスクで決める。AWSリソースの作成、アプリケーション、Docker、Terraform の実装は対象外である。
 
 文中の区分は次のとおりとする。
 
 - 決定済み: 責任者が BD-004 の構成として示した事項、または承認済み要件の数値と方針
-- 提案: AI が整理したモジュール境界、図の描き方、復旧方針案。責任者の承認前は未決
+- 提案: AI が整理した図の描き方、復旧方針案。モジュール境界は本書の承認事項とする
 - 未決: 後続タスクで決める事項
 
 ## 1. 文書概要
@@ -25,8 +25,8 @@
 | 対象範囲 | 一次開発の学習環境。Staging と Production は学習用の疑似環境 |
 | 対象外 | CIDR、正式なポートと Security Group、認証方式の確定、ER 図、API 仕様、実装 |
 | 後続 | BD-005 ネットワーク、BD-006 権限と通信、BD-007 計算と保存、BD-009 環境分離、BD-010 ER 図、BD-012 API、BD-013 認証 |
-| 承認 | 本書は Draft である。既存の承認済み文書は更新していない |
-| 先行条件 | BD-004 の承認前に、参照する AWSサービス選定書を責任者が確定し、Status を更新する。選定書 0.2 は Draft のままである |
+| 承認 | 本書は 2026-12-19 に承認済みである。未決は完了にしない。既存の承認済み文書は更新していない |
+| 先行条件 | AWSサービス選定書 0.3 が承認済みであること。BD-004-TBD-011 は解消した |
 
 ## 2. 設計目的
 
@@ -57,7 +57,7 @@
 
 ### 3.2 参照する選定案
 
-AWS サービスは、[AWSサービス選定書](aws-service-selection.md) 0.2 Draft を参照する。
+AWS サービスは、[AWSサービス選定書](aws-service-selection.md) 0.3 承認済みを参照する。
 
 2026-12-19 時点の確認結果は次のとおりである。
 
@@ -65,13 +65,13 @@ AWS サービスは、[AWSサービス選定書](aws-service-selection.md) 0.2 D
 |---|---|
 | Issue [#20](https://github.com/YuyaK0409/Inventory-Management--System/issues/20) | CLOSED |
 | PR [#47](https://github.com/YuyaK0409/Inventory-Management--System/pull/47) | MERGED。`main` の `5b60da5` |
-| 選定書ファイル | `docs/02_basic_design/aws-service-selection.md`。本ブランチから参照できる |
-| 選定書の版 | Version 0.2 |
-| 選定書の Status | Draft（承認前） |
+| 選定書ファイル | `docs/02_basic_design/aws-service-selection.md` |
+| 選定書の版 | Version 0.3 |
+| 選定書の Status | 承認済み（2026-12-19）。未決は完了にしない |
 
-選定書はマージ済みでも、Status は Draft である。本書では承認済み文書として扱わない。BD-004 を承認する前に、責任者が選定書を確定し、Status を更新することを先行条件とする。選定書本文は本書では変更しない。
+選定書の承認により、BD-004-TBD-011 は解消した。選定書本文は本書では変更しない。選定書に残る未決事項は、選定書側で管理する。
 
-選定書 0.2 Draft の主な選定案は次のとおりである。
+選定書 0.3 の主な選定は次のとおりである。
 
 - EC2 1台 + Docker
 - RDS for PostgreSQL Single-AZ、非公開
@@ -86,10 +86,10 @@ AWS サービスは、[AWSサービス選定書](aws-service-selection.md) 0.2 D
 |---|---|---|
 | 計画書 1.1 | Next.js、PostgreSQL、Docker Compose は暫定。初回構成候補は EC2 上に Next.js、FastAPI、PostgreSQL、リバースプロキシ | 今回の構成案は RDS と ALB を使い、Nginx は一次開発で採用しない。計画書は未更新 |
 | 計画書 1.1 | モジュラーモノリスは第一候補 | 本書ではバックエンドの決定済み構成として記録する |
-| スコープ 0.4 | AWS のサービスは選定しない | 構成図は BD-003 の選定案を使う。スコープは未更新 |
+| スコープ 0.4 | AWS のサービスは選定しない | 構成図は BD-003 の承認済み選定を使う。スコープは未更新 |
 | 学習メモ | 製品選定は未決 | 学習記録としては残す |
-| 非機能要件 0.5 | バックアップ保存先のサービス名は書かない。NFR-TBD-015 | 構成図では BD-003 の選定案として S3 を書く。要件文書は未更新 |
-| AWSサービス選定書 0.2 | Status は Draft（承認前）。PR #47 で `main` へマージ済み | 本書は相対パスで参照する。承認済みとしては扱わない |
+| 非機能要件 0.5 | バックアップ保存先のサービス名は書かない。NFR-TBD-015 | 構成図では BD-003 の承認済み選定として S3 を書く。要件文書は未更新 |
+| AWSサービス選定書 0.3 | Status は承認済み（2026-12-19）。未決は完了にしない | 本書は相対パスで参照する |
 
 ## 4. アーキテクチャ選定結果
 
@@ -118,7 +118,7 @@ AWS サービスは、[AWSサービス選定書](aws-service-selection.md) 0.2 D
 - Next.js と FastAPI は、同一 EC2 上の別コンテナで実行する
 - RDS は非公開とする
 - ALB と DB Subnet Group に必要な複数 AZ のサブネットを確保する
-- その他の AWS サービスは BD-003 の選定案に従う
+- その他の AWS サービスは BD-003 の承認済み選定に従う
 
 RDS 用のサブネットを複数 AZ に用意しても、初期構成の RDS は Single-AZ である。複数サブネットの準備は、DB の冗長化を意味しない。
 
@@ -291,7 +291,7 @@ flowchart TB
 
 ## 10. モジュール構成
 
-次の一覧と責任範囲は提案である。根拠は、機能要件 0.5 とスコープ 0.4 の Must である。Release 1.0 の返品、棚卸し、発注のシステム内承認は、一次の後半または Release 1.0 で足す候補とし、MVP の必須モジュールにはしない。未確定の業務ルールは確定しない。
+次の一覧と責任範囲は、2026-12-19 に承認したモジュール境界である。根拠は、機能要件 0.5 とスコープ 0.4 の Must である。Release 1.0 の返品、棚卸し、発注のシステム内承認は、一次の後半または Release 1.0 で足す候補とし、MVP の必須モジュールにはしない。未確定の業務ルールは確定しない。
 
 | モジュール | 責任範囲 | MVP の根拠 | 主な依存 |
 |---|---|---|---|
@@ -304,7 +304,7 @@ flowchart TB
 | 発注管理 | 発注登録、納品前・納品済みの確認 | FR-004 | 商品管理、仕入先管理 |
 | 在庫変更履歴 | 入庫、引当、出庫、未出庫取消の履歴参照 | FR-010 | 在庫・入出庫管理が登録した、数量が変わった成功操作 |
 
-境界の提案は次のとおりである。
+境界は次のとおりである。
 
 - ユーザー・権限管理が利用者情報の正を持つ。認証はログイン時にその情報を参照する。ユーザー・権限管理は認証モジュールへ依存しない。認証方式は BD-013 のまま未決である。
 - 受注登録だけでは在庫を動かさない。引当は受注管理が在庫モジュールへ依頼する。
@@ -347,8 +347,8 @@ flowchart TB
 | Next.js → ALB → 利用者 | 画面の応答 | 決定済み。シーケンス図で戻り経路を示す |
 | Next.js サーバー側 → FastAPI | REST API + JSON。ALB を再経由するかは未決 | BD-004-TBD-003 |
 | FastAPI → RDS | 必要なポートだけ | 決定済み。5432 は候補 |
-| EC2 → NAT Gateway → Internet Gateway → AWS API | S3、ECR、CloudWatch、Secrets Manager、Session Manager 等 | BD-003 の選定案 |
-| 学習者 → Session Manager | EC2 の管理アクセス。SSH 公開はしない | BD-003 の選定案 |
+| EC2 → NAT Gateway → Internet Gateway → AWS API | S3、ECR、CloudWatch、Secrets Manager、Session Manager 等 | BD-003 の承認済み選定 |
+| 学習者 → Session Manager | EC2 の管理アクセス。SSH 公開はしない | BD-003 の承認済み選定 |
 
 受信の制限と、必要な送信の許可は分ける。正式な Security Group は BD-006 で書く。
 
@@ -556,7 +556,7 @@ RDS は Single-AZ である。DB 用サブネットを複数用意しても、�
 
 ## 15. 運用・CI/CD方針
 
-BD-003 の選定案と、承認済みの CI/CD 方針に合わせる。
+BD-003 の承認済み選定と、承認済みの CI/CD 方針に合わせる。
 
 - GitHub Actions で自動テストを行う
 - ECR へ Docker イメージを登録する
@@ -611,13 +611,13 @@ BD-003 の選定案と、承認済みの CI/CD 方針に合わせる。
 | BD-004-TBD-002 | ALB のパス変換有無とルール | プロジェクト責任者 | BD-006 |
 | BD-004-TBD-003 | Next.js のサーバー側から FastAPI を呼ぶとき、ALB を再経由するか | プロジェクト責任者 | BD-006、BD-012 |
 | BD-004-TBD-004 | 認証方式、トークン管理、詳細な認可。NFR-TBD-010、OPEN-17 | プロジェクト責任者 | BD-013、BD-006 |
-| BD-004-TBD-005 | モジュール境界の最終採用 | プロジェクト責任者 | 本書のレビュー |
+| BD-004-TBD-005 | モジュール境界の最終採用 | プロジェクト責任者 | 解消。2026-12-19 に第10節を承認 |
 | BD-004-TBD-006 | トランザクション制御、ロック、リトライの方式 | プロジェクト責任者 | BD-010、BD-012、BD-021 |
 | BD-004-TBD-007 | 履歴を1件にまとめるか数量ごとに分けるか。SCOPE-TBD-008 | プロジェクト責任者 | BD-011 |
 | BD-004-TBD-008 | 発注数を超える入庫。SCOPE-TBD-007 | プロジェクト責任者 | BD-017 |
 | BD-004-TBD-009 | Staging と Production の分け方 | プロジェクト責任者 | BD-009 |
 | BD-004-TBD-010 | コンテナの起動・停止手順 | プロジェクト責任者 | BD-009、運用設計 |
-| BD-004-TBD-011 | BD-004 承認前に、AWSサービス選定書 0.2 Draft を責任者が確定し Status を更新する | プロジェクト責任者 | BD-004 承認前 |
+| BD-004-TBD-011 | BD-004 承認前に、AWSサービス選定書を責任者が確定し Status を更新する | プロジェクト責任者 | 解消。選定書 0.3 を承認済みとして参照 |
 | BD-003-TBD-005 | CIDR、AZ、Security Group の正式値 | プロジェクト責任者 | BD-005、BD-006 |
 | NFR-TBD-017 | 保留した CD を起動のたびに再承認するか | プロジェクト責任者 | 基本設計 |
 
@@ -631,7 +631,7 @@ BD-003 の選定案と、承認済みの CI/CD 方針に合わせる。
 - BD-012 で、API 一覧を書く
 - BD-013 で、認証方式を比較する
 - BD-018 で、バックアップの取得と復元の手順を書く
-- 計画書、スコープ、選定書を承認済みとして更新するかは、責任者が別途判断する
+- 計画書とスコープへ選定結果を反映するかは、責任者が別途判断する
 
 ## 19. 参考資料
 
@@ -643,7 +643,7 @@ BD-003 の選定案と、承認済みの CI/CD 方針に合わせる。
 | 機能要件 0.5 | `docs/01_requirements/functional-requirements.md` |
 | 非機能要件 0.5 | `docs/01_requirements/non-functional-requirements.md` |
 | リスク登録簿 0.3 | `docs/00_project/risk-register.md` |
-| AWSサービス選定書 0.2 Draft | `docs/02_basic_design/aws-service-selection.md` |
+| AWSサービス選定書 0.3 承認済み | `docs/02_basic_design/aws-service-selection.md` |
 | AWS基礎学習メモ | `docs/02_basic_design/learning/aws-fundamentals.md` |
 | ネットワーク基礎学習メモ | `docs/02_basic_design/learning/network-fundamentals.md` |
 | ALB のサブネット | https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html |
@@ -657,3 +657,4 @@ BD-003 の選定案と、承認済みの CI/CD 方針に合わせる。
 |---|---|---|
 | 0.1 | 2026-12-19 | BD-004 の初版 Draft。構成図、責任範囲、モジュール案、障害時の影響、未決事項を記録した。既存の承認済み文書は変更していない |
 | 0.2 | 2026-12-19 | RV-BD004-001〜RV-BD004-006 を反映した。選定書の参照、トランザクション境界、通信経路、モジュール依存、モノリスの説明、RPO の扱いを更新した。既存の承認済み文書と選定書本文は変更していない |
+| 0.3 | 2026-12-19 | プロジェクト責任者が承認した。選定書 0.3 承認済みを参照し、BD-004-TBD-011 を解消した。第10節のモジュール境界を承認し、BD-004-TBD-005 を解消した。構成、技術選定、残る未決事項は変えていない |
