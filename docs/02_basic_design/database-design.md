@@ -2,19 +2,19 @@
 
 - 文書ID: BD-DOC-010
 - 文書名: データベース基本設計書
-- Version: 0.2
-- Status: Draft（承認前）。0.2 はレビュー指摘 Major-001〜Major-005、Minor-001〜Minor-003 と、責任者の最終意思決定 6 項目を反映した。最終レビュー待ち
+- Version: 1.0
+- Status: 承認済み（2026-12-23）。最終レビューで基本設計として合格と判定され、残存指摘と未決の分類を反映した
 - タスクID: BD-010
 - 関連Issue: BD-010（[#27](https://github.com/YuyaK0409/Inventory-Management--System/issues/27)）
 - 根拠: [プロジェクト計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[To-Be](../01_requirements/to-be.md) 0.4 Draft、[システム構成設計書](system-architecture.md) 0.3 承認済み、[AWSサービス選定書](aws-service-selection.md) 0.3 承認済み、[コンピューティング・ストレージ設計書](compute-storage-design.md) 0.3 Draft、[環境設計書](environment-design.md) 0.1 Draft
 - 作成日: 2026-12-23
 
-本書は BD-010 のデータベース基本設計案である。WBS の完了条件は、Must の数量三区分が読めることである。正式決定はプロジェクト責任者が行う。アプリケーションコード、DDL、Alembic 実装、AWSリソースの作成、DB への変更は対象外である。履歴の記録単位は BD-011、API と冪等性は BD-012、認証は BD-013、認可は BD-014、超過入庫は BD-017、バックアップ手順は BD-018、同時実行テストは BD-021 で扱う。
+本書は BD-010 のデータベース基本設計である。WBS の完了条件は、Must の数量三区分が読めることである。アプリケーションコード、DDL、Alembic 実装、AWSリソースの作成、DB への変更は対象外である。履歴の記録単位は BD-011、API と冪等性は BD-012、認証は BD-013、認可は BD-014、超過入庫は BD-017、バックアップ手順は BD-018、同時実行テストは BD-021 で扱う。
 
 文中の区分は次のとおりとする。
 
 - 決定済み: 責任者が BD-010 の設計方針として示した事項、または承認済み要件・選定・構成
-- 提案: AI が整理したカラム案、制約案、図の描き方。責任者の承認前は未決
+- 提案: 後続タスクで採否を見直す案。本書の承認済み決定とは分けて書く
 - 未決: 後続タスクまたは責任者が決める事項
 - 公式制約: 公式資料で確認した PostgreSQL 等の動作。本書の承認事項とは分けて書く
 
@@ -28,12 +28,13 @@
 | 対象範囲 | 一次開発の学習用 DB。単一企業、単一倉庫 |
 | 対象外 | 実装、マイグレーションファイル、認証方式の確定、API 仕様、超過入庫の採否、履歴の記録単位の確定 |
 | 後続 | BD-011 履歴、BD-012 API、BD-013 認証、BD-014 認可、BD-017 超過入庫、BD-018 バックアップ、BD-021 テスト |
-| 承認 | 本書は Draft である。最終レビュー待ちであり、Version 1.0 にはしていない。既存文書の本文は更新していない |
+| 承認 | 2026-12-23 にプロジェクト責任者が Version 1.0 を承認した。既存文書の本文は更新していない。後続タスクの未決は完了扱いにしない |
 
 | Version | 日付 | 変更内容 |
 |---|---|---|
 | 0.1 | 2026-12-23 | BD-010 の初版 Draft。11テーブル、数量三区分、状態、トランザクション、排他、未決事項を記録した |
 | 0.2 | 2026-12-23 | レビュー指摘 Major-001〜Major-005、Minor-001〜Minor-003 と、責任者の最終意思決定 6 項目を反映した。出庫・入庫の管理単位、SKU 一意、明細の SKU 重複禁止、入庫済み数量の集計、`users.is_active`、`products` / `users` の楽観ロック、引当数量の状態別更新、ロック順序、履歴一式の登録方針、TBD の分類を更新した。11テーブル構成と MVP 範囲は変えていない。既存の承認済み文書は更新していない |
+| 1.0 | 2026-12-23 | 最終レビュー指摘を反映し、責任者承認により確定した。識別関係と非識別関係の区別、入庫済み数量の算出と未入庫時の 0、`products.is_active` を MVP では置かないこと、状態の物理値、履歴 FK と履歴理由の BD-011 引継ぎ、RDS 暗号化キーを BD-007 の未決として維持すること、デッドロックの完全防止を保証しないことを記載した。11テーブル構成、意思決定 19 項目、MVP 範囲は変えていない |
 
 ## 2. 目的・対象範囲・対象外
 
@@ -57,6 +58,7 @@
 - AI 機能
 - セッション等、認証方式に依存するテーブル
 - 売価、仕入値。OPEN-10 は未確認
+- 商品の無効化。MVP 要件が無いため、必要になった時点で検討する
 
 ## 3. 参照資料・関連要件ID
 
@@ -68,7 +70,7 @@
 | To-Be | 0.4 Draft | 目標業務の参考。範囲の正本にはしない |
 | システム構成設計書 | 0.3 承認済み | モジュール境界、トランザクション境界の提案 |
 | AWSサービス選定書 | 0.3 承認済み | RDS for PostgreSQL |
-| コンピューティング・ストレージ設計書 | 0.3 Draft | RDS 非公開、TLS、暗号化。未決は未決のまま |
+| コンピューティング・ストレージ設計書 | 0.3 Draft | RDS 非公開、TLS、保存時暗号化の有効化。暗号化キーは BD-007-TBD-003 のまま |
 | 環境設計書 | 0.1 Draft | 環境ごとの DB。停止中のデプロイ保留 |
 | WBS | 0.5 承認済み | BD-010 の完了条件 |
 
@@ -80,7 +82,7 @@
 - 履歴: FR-010、スコープ第4.5節
 - 利用者: FR-018、FR-019、FR-020
 - 品質: NFR-REL-001、NFR-REL-002、NFR-REL-003
-- 未決: SCOPE-TBD-002、SCOPE-TBD-006、SCOPE-TBD-007、SCOPE-TBD-008、NFR-TBD-010、BD-004-TBD-006
+- 未決: SCOPE-TBD-002、SCOPE-TBD-006、SCOPE-TBD-007、SCOPE-TBD-008、NFR-TBD-010、BD-004-TBD-006、BD-007-TBD-003
 
 数量の三区分は、機能要件 0.5 の AI提案である。顧客が確定した定義ではない。MVP では、この三区分を検証できる持ち方にする。非機能要件 0.5 は、販売可能在庫の式を非機能の計算式としては確定していない。
 
@@ -117,12 +119,26 @@
 | 5 | `users.is_active` を置く。BOOLEAN、NOT NULL、DEFAULT TRUE。利用者の物理削除は禁止する。無効化された利用者はシステムを利用できない。セッション無効化と最後の Admin 制御は BD-013 / BD-014 |
 | 6 | `products` と `users` に `version` を置く。初期値は 1。更新時に競合を検出し、成功時にインクリメントする。在庫引当・入庫・出庫・キャンセルは悲観的ロックを基本とする。分離レベルは READ COMMITTED を基本とする |
 
+### 4.3 最終確定時の追加決定
+
+意思決定 19 項目は維持する。最終確定では、次を追加で決めた。
+
+| No | 決定 |
+|---|---|
+| 1 | `products.is_active` は MVP では置かない。商品無効化は、必要になった時点で検討する。`users.is_active` は維持する |
+| 2 | 受注状態の保存値は `unallocated`、`allocated`、`shipped`、`cancelled` とする。発注状態の保存値は `before_delivery`、`delivered` とする。画面表示名は BD-015 で分ける |
+| 3 | `inventory_movements` から受注・発注への外部キーの採否は BD-011 へ引き継ぐ。履歴理由の物理値も BD-011 とする |
+| 4 | 入庫済み数量は `receipts.quantity` の合計とし、未入庫は 0 とする。発注状態は各明細の合計と整合させる。超過入庫は BD-017 |
+| 5 | RDS の保存時暗号化は必須とする。キー方式は BD-007 0.3 Draft の BD-007-TBD-003 のまま未決とする。BD-007 の提案は `aws/rds` である |
+
 ## 5. データベース設計方針
 
 - 業務データの正本は PostgreSQL とする。BD-004、BD-007
 - 現在庫は `inventories` に持ち、取引の経緯は受注、発注、入庫、出庫、履歴に分ける
 - 販売可能在庫を、独立した更新可能カラムとして保存しない
+- 販売可能在庫 = 実在庫 − 引当在庫
 - 在庫数量を変える成功操作は、在庫・入出庫管理が、1業務処理に対する履歴一式を重複なく登録する
+- 確定済みの入庫、出庫、履歴、受注数量は、後から商品情報や明細を変えても書き換えない
 - 他モジュールの内部データへ、別モジュールが直接書き込む前提にはしない。BD-004
 - 一次開発では `tenant_id` と `warehouse_id` を置かない
 - 未承認の業務ルールは、制約として固定しない
@@ -167,6 +183,8 @@
 - 数量は INTEGER
 - 日時は TIMESTAMPTZ。基準は UTC
 - ステータスは VARCHAR + CHECK
+- 受注状態の保存値は `unallocated`、`allocated`、`shipped`、`cancelled`
+- 発注状態の保存値は `before_delivery`、`delivered`
 - 主キーは BIGINT + IDENTITY。`inventories.product_id` は例外
 - `users.is_active` は BOOLEAN
 - `products.version` と `users.version` は INTEGER
@@ -181,7 +199,7 @@
 - 名称、コード、ログイン ID は VARCHAR。長さは BD-010-TBD-001
 - 金額カラムは置かない。OPEN-10
 
-CHECK で表せる範囲は、単一行の数量と状態に限る。テーブルをまたぐ合計一致は、トランザクションとアプリの検証で守る。
+CHECK で表せる範囲は、単一行の数量と状態に限る。テーブルをまたぐ合計一致は、トランザクションとアプリの検証で守る。画面表示名と DB の保存値は分離する。表示名は BD-015 とする。
 
 ## 8. テーブル一覧・責務
 
@@ -203,7 +221,8 @@ CHECK で表せる範囲は、単一行の数量と状態に限る。テーブ�
 
 決定済みの関係:
 
-- `products` と `inventories` は共有主キーの 1 対 1
+- `products` と `inventories` は共有主キーの 1 対 1。識別関係とする
+- 独立した主キーを持つ子テーブルとの関係は、非識別関係とする
 - 受注と発注はヘッダと明細。同一伝票内の同一 SKU は 1 行まで
 - `receipts` は発注明細に対する 0 件以上の入庫実績
 - `shipments` は受注に対して 0 または 1 件
@@ -213,40 +232,44 @@ CHECK で表せる範囲は、単一行の数量と状態に限る。テーブ�
 
 ## 9. Mermaidによる全体ER図
 
-次図は、第8節と第10節のテーブル定義に合わせる。`inventory_movements` から受注・発注への外部キーは検討中のため、実線では描かない。
+次図は、第8節と第10節のテーブル定義に合わせる。識別関係は実線、非識別関係は破線で描く。`inventory_movements` から受注・発注への外部キーは検討中のため、関係線では描かない。
 
 ```mermaid
 erDiagram
-  users ||--o{ orders : registers
-  users ||--o{ purchase_orders : registers
-  users ||--o{ inventory_movements : changes
-  users ||--o{ shipments : ships
-  users ||--o{ receipts : receives
+  users ||..o{ orders : registers
+  users ||..o{ purchase_orders : registers
+  users ||..o{ inventory_movements : changes
+  users ||..o{ shipments : ships
+  users ||..o{ receipts : receives
 
   products ||--|| inventories : shared_pk
-  products ||--o{ inventory_movements : recorded
-  products ||--o{ order_items : ordered
-  products ||--o{ purchase_order_items : purchased
+  products ||..o{ inventory_movements : recorded
+  products ||..o{ order_items : ordered
+  products ||..o{ purchase_order_items : purchased
 
-  suppliers ||--o{ purchase_orders : supplies
+  suppliers ||..o{ purchase_orders : supplies
 
-  orders ||--|{ order_items : contains
-  orders ||--o| shipments : shipped_as
+  orders ||..|{ order_items : contains
+  orders ||..o| shipments : shipped_as
 
-  purchase_orders ||--|{ purchase_order_items : contains
-  purchase_order_items ||--o{ receipts : received_as
+  purchase_orders ||..|{ purchase_order_items : contains
+  purchase_order_items ||..o{ receipts : received_as
 ```
 
-カーディナリティの読み方:
+関係の読み方:
 
-| 関係 | 必須 / 任意 | 意味 |
-|---|---|---|
-| `products` と `inventories` | 商品側は在庫行を必須とする運用。制約だけでは保証しない | 共有主キーの 1 対 1 |
-| `orders` と `order_items` | 受注は 1 件以上の明細を持つ | ヘッダと明細 |
-| `orders` と `shipments` | 出庫前は 0、出庫後は 1 | 受注単位出庫 |
-| `purchase_orders` と `purchase_order_items` | 発注は 1 件以上の明細を持つ | ヘッダと明細 |
-| `purchase_order_items` と `receipts` | 未入庫は 0、複数回入庫は複数 | 発注明細単位 |
-| `users` と各取引 | 取引は登録者を必須とする。利用者は取引 0 件でもよい | 操作者 |
+| 関係 | 識別 / 非識別 | 必須 / 任意 | 意味 |
+|---|---|---|---|
+| `products` と `inventories` | 識別。`inventories.product_id` が PK 兼 FK | 商品側は在庫行を必須とする運用。制約だけでは保証しない | 共有主キーの 1 対 1 |
+| `orders` と `order_items` | 非識別。明細は独立した `id` を持つ | 受注は 1 件以上の明細を持つ | ヘッダと明細 |
+| `orders` と `shipments` | 非識別。出庫は独立した `id` を持つ | 出庫前は 0、出庫後は 1 | 受注単位出庫 |
+| `purchase_orders` と `purchase_order_items` | 非識別。明細は独立した `id` を持つ | 発注は 1 件以上の明細を持つ | ヘッダと明細 |
+| `purchase_order_items` と `receipts` | 非識別。入庫は独立した `id` を持つ | 未入庫は 0、複数回入庫は複数 | 発注明細単位 |
+| `users` と各取引 | 非識別 | 取引は登録者を必須とする。利用者は取引 0 件でもよい | 操作者 |
+| `products` と明細・履歴 | 非識別 | 商品は参照される | SKU |
+| `suppliers` と `purchase_orders` | 非識別 | 発注は仕入先を必須とする | 仕入先 |
+
+カーディナリティは 0.2 と同じである。識別関係と非識別関係を描き分けた。
 
 ## 10. 各テーブルの主要カラム定義
 
@@ -276,12 +299,11 @@ erDiagram
 | 名称 | `name` | VARCHAR | なし | 不可 | なし | なし | なし | FR-001、FR-014 |
 | 色 | `color` | VARCHAR | なし | 不可の案 | なし | なし | なし | FR-001 |
 | サイズ | `size` | VARCHAR | なし | 不可の案 | なし | なし | なし | FR-001 |
-| 有効 | `is_active` | BOOLEAN | なし | 未決 | なし | なし | 未決 | 採否は BD-010-TBD-006。今回の決定対象外 |
 | 版番号 | `version` | INTEGER | なし | 不可 | なし | `version >= 1` | 1 | 楽観ロック |
 | 作成日時 | `created_at` | TIMESTAMPTZ | なし | 不可 | なし | なし | なし | UTC |
 | 更新日時 | `updated_at` | TIMESTAMPTZ | なし | 不可 | なし | なし | なし | UTC |
 
-色またはサイズが違えば別 SKU とする。FR-001。一意性は `sku_code` で判断する。名称 + 色 + サイズの UNIQUE は置かない。
+色またはサイズが違えば別 SKU とする。FR-001。一意性は `sku_code` で判断する。名称 + 色 + サイズの UNIQUE は置かない。`is_active` は置かない。商品無効化は、必要になった時点で検討する。
 
 ### 10.3 suppliers
 
@@ -303,11 +325,13 @@ erDiagram
 | 引当在庫数 | `allocated_qty` | INTEGER | なし | 不可 | なし | `>= 0` かつ `<= on_hand_qty` | 0 | 未出庫の確保数量 |
 | 更新日時 | `updated_at` | TIMESTAMPTZ | なし | 不可 | なし | なし | なし | UTC |
 
-販売可能在庫数のカラムは置かない。商品登録時は、初期在庫 0 の行を同一トランザクションで作る。
+販売可能在庫数のカラムは置かない。販売可能在庫 = `on_hand_qty` − `allocated_qty` とする。商品登録時は、初期在庫 0 の行を同一トランザクションで作る。
 
 ### 10.5 inventory_movements
 
-記録単位は SCOPE-TBD-008 / BD-011 で決める。次は、追跡に必要な項目である。1業務処理を1レコードにするか、数量区分ごとに複数レコードにするかは確定しない。
+記録単位は SCOPE-TBD-008 / BD-011 で決める。次は、追跡に必要な項目である。1業務処理を1レコードにするか、数量区分ごとに複数レコードにするかは確定しない。採用カラムと検討中カラムを分ける。
+
+採用するカラム:
 
 | 論理名 | 物理名 | データ型 | PK/FK | NULL | UNIQUE | CHECK | デフォルト | 役割 |
 |---|---|---|---|---|---|---|---|---|
@@ -315,15 +339,20 @@ erDiagram
 | 商品ID | `product_id` | BIGINT | FK（採用） | 不可 | なし | なし | なし | 対象 SKU |
 | 変更日時 | `changed_at` | TIMESTAMPTZ | なし | 不可 | なし | なし | なし | UTC |
 | 変更者 | `changed_by` | BIGINT | FK（採用） | 不可 | なし | なし | なし | `users.id` |
-| 変更理由 | `reason` | VARCHAR | なし | 不可 | なし | 入庫、引当、出庫、未出庫取消の案 | なし | FR-010。値の正式名は未決 |
+| 変更理由 | `reason` | VARCHAR | なし | 不可 | なし | 入庫、引当、出庫、未出庫取消の案 | なし | FR-010。物理値は BD-011 |
 | 数量区分 | `quantity_type` | VARCHAR | なし | 記録単位による | なし | 実在庫 / 引当 / 販売可能の案 | なし | BD-011 |
 | 変更数量 | `change_qty` | INTEGER | なし | 不可 | なし | 0 以外の案 | なし | 増減 |
 | 変更前数量 | `before_qty` | INTEGER | なし | 不可 | なし | `>= 0` の案 | なし | 変更前 |
 | 変更後数量 | `after_qty` | INTEGER | なし | 不可 | なし | `>= 0` の案 | なし | 変更後 |
-| 受注ID | `order_id` | BIGINT | FK（検討中） | 可 | なし | なし | なし | 採用可否は BD-010-TBD-010 |
-| 発注ID | `purchase_order_id` | BIGINT | FK（検討中） | 可 | なし | なし | なし | 採用可否は BD-010-TBD-010 |
 
-引当前の取消は数量が変わらないため、FR-010 の増減理由にしない。EX-01。販売可能在庫は保存しないが、履歴上の前後値としては追跡対象に含める。
+検討中のカラム。採否は BD-011:
+
+| 論理名 | 物理名 | データ型 | PK/FK | NULL | UNIQUE | CHECK | デフォルト | 役割 |
+|---|---|---|---|---|---|---|---|---|
+| 受注ID | `order_id` | BIGINT | FK（検討中） | 可 | なし | なし | なし | 採用可否は BD-010-TBD-010。BD-011 で決める |
+| 発注ID | `purchase_order_id` | BIGINT | FK（検討中） | 可 | なし | なし | なし | 採用可否は BD-010-TBD-010。BD-011 で決める |
+
+引当前の取消は数量が変わらないため、FR-010 の増減理由にしない。EX-01。販売可能在庫は保存しないが、履歴上の前後値としては追跡対象に含める。確定済みの履歴行は、後から商品情報を変えても書き換えない。
 
 ### 10.6 orders
 
@@ -332,13 +361,13 @@ erDiagram
 | 受注ID | `id` | BIGINT IDENTITY | PK | 不可 | PK | なし | IDENTITY | 内部識別子 |
 | 受注番号 | `order_no` | VARCHAR | なし | 不可の案 | 一意の案 | なし | なし | 業務キー。BD-010-TBD-009 |
 | 販売経路 | `channel` | VARCHAR | なし | 不可 | なし | `store` / `online` の案 | なし | FR-015 |
-| 状態 | `status` | VARCHAR | なし | 不可 | なし | 第13節の4状態の案 | 引当前の案 | FR-017 |
+| 状態 | `status` | VARCHAR | なし | 不可 | なし | `unallocated` / `allocated` / `shipped` / `cancelled` | `unallocated` | FR-017 |
 | 受注日時 | `ordered_at` | TIMESTAMPTZ | なし | 不可 | なし | なし | なし | UTC |
 | 登録者 | `created_by` | BIGINT | FK | 不可 | なし | なし | なし | `users.id` |
 | 作成日時 | `created_at` | TIMESTAMPTZ | なし | 不可 | なし | なし | なし | UTC |
 | 更新日時 | `updated_at` | TIMESTAMPTZ | なし | 不可 | なし | なし | なし | UTC |
 
-受注系の競合は悲観的ロックで制御する。`orders.version` は置かない。
+受注系の競合は悲観的ロックで制御する。`orders.version` は置かない。画面表示名は BD-015 で、保存値と分ける。
 
 ### 10.7 order_items
 
@@ -350,7 +379,7 @@ erDiagram
 | 受注数量 | `quantity` | INTEGER | なし | 不可 | なし | `> 0` | なし | 履歴として保持する注文数量 |
 | 引当数量 | `allocated_quantity` | INTEGER | なし | 不可 | なし | `>= 0` かつ `<= quantity` | 0 | 現在保持している引当数量 |
 
-同一受注内で同じ SKU の明細は置けない。引当後は、明細の変更と削除を制限する。
+同一受注内で同じ SKU の明細は置けない。引当後は、明細の変更と削除を制限する。受注数量は、後から書き換えない。
 
 ### 10.8 shipments
 
@@ -361,7 +390,7 @@ erDiagram
 | 出庫日時 | `shipped_at` | TIMESTAMPTZ | なし | 不可 | なし | なし | なし | UTC |
 | 出庫者 | `shipped_by` | BIGINT | FK | 不可 | なし | なし | なし | `users.id` |
 
-出庫数量は、対象受注の明細の受注数量を使う。MVP では部分出庫を行わない。出庫明細テーブルは置かない。
+出庫数量は、対象受注の明細の受注数量を使う。MVP では部分出庫を行わない。出庫明細テーブルは置かない。確定済みの出庫記録は、後から書き換えない。
 
 ### 10.9 purchase_orders
 
@@ -370,13 +399,13 @@ erDiagram
 | 発注ID | `id` | BIGINT IDENTITY | PK | 不可 | PK | なし | IDENTITY | 内部識別子 |
 | 発注番号 | `purchase_order_no` | VARCHAR | なし | 不可の案 | 一意の案 | なし | なし | 業務キー。BD-010-TBD-009 |
 | 仕入先ID | `supplier_id` | BIGINT | FK | 不可 | なし | なし | なし | FR-002、FR-004 |
-| 状態 | `status` | VARCHAR | なし | 不可 | なし | `before_delivery` / `delivered` の案 | 納品前の案 | FR-004 |
+| 状態 | `status` | VARCHAR | なし | 不可 | なし | `before_delivery` / `delivered` | `before_delivery` | FR-004 |
 | 発注日時 | `ordered_at` | TIMESTAMPTZ | なし | 不可 | なし | なし | なし | UTC |
 | 登録者 | `created_by` | BIGINT | FK | 不可 | なし | なし | なし | `users.id` |
 | 作成日時 | `created_at` | TIMESTAMPTZ | なし | 不可 | なし | なし | なし | UTC |
 | 更新日時 | `updated_at` | TIMESTAMPTZ | なし | 不可 | なし | なし | なし | UTC |
 
-承認者、承認日時、一部納品、キャンセル状態は置かない。
+承認者、承認日時、一部納品、キャンセル状態は置かない。画面表示名は BD-015 で、保存値と分ける。
 
 ### 10.10 purchase_order_items
 
@@ -387,7 +416,7 @@ erDiagram
 | 商品ID | `product_id` | BIGINT | FK | 不可 | `(purchase_order_id, product_id)` | なし | なし | SKU |
 | 発注数量 | `ordered_quantity` | INTEGER | なし | 不可 | なし | `> 0` | なし | 発注数 |
 
-入庫済み数量のカラムは置かない。累計は、当該明細の `receipts.quantity` を合計して算出する。同一発注内で同じ SKU の明細は置けない。超過入庫の可否は SCOPE-TBD-007。
+入庫済み数量のカラムは置かない。入庫済み数量は、当該明細の `receipts.quantity` 合計とする。入庫が 0 件なら 0 とする。同一発注内で同じ SKU の明細は置けない。超過入庫の可否は SCOPE-TBD-007 / BD-017。確定済みの入庫記録は、明細の参照関係を変えて書き換えない。
 
 ### 10.11 receipts
 
@@ -399,7 +428,7 @@ erDiagram
 | 入庫日時 | `received_at` | TIMESTAMPTZ | なし | 不可 | なし | なし | なし | UTC |
 | 入庫者 | `received_by` | BIGINT | FK | 不可 | なし | なし | なし | `users.id` |
 
-複数回の入庫は、同じ発注明細に複数の `receipts` 行として残す。1回の操作で複数商品を入庫する場合の操作単位キーは、BD-012 と BD-021 まで未決とする。
+複数回の入庫は、同じ発注明細に複数の `receipts` 行として残す。確定済みの入庫行は削除も書き換えもしない。1回の操作で複数商品を入庫する場合の操作単位キーは、BD-012 と BD-021 まで未決とする。
 
 ## 11. 主キー・外部キー・一意制約・NOT NULL・CHECK
 
@@ -414,6 +443,8 @@ erDiagram
 - `shipments.order_id` は UNIQUE
 - `users.is_active` は NOT NULL、DEFAULT TRUE
 - `products.version` と `users.version` は NOT NULL、DEFAULT 1
+- `orders.status` は `unallocated`、`allocated`、`shipped`、`cancelled`
+- `purchase_orders.status` は `before_delivery`、`delivered`
 
 主な制約:
 
@@ -425,11 +456,11 @@ erDiagram
 | `products.sku_code` | NOT NULL、UNIQUE |
 | `products.version` | `>= 1` |
 | `inventories` | `on_hand_qty >= 0`、`allocated_qty >= 0`、`allocated_qty <= on_hand_qty` |
-| `orders.status` | CHECK（引当前、引当済、出庫済、キャンセル済） |
+| `orders.status` | CHECK (`unallocated`, `allocated`, `shipped`, `cancelled`) |
 | `orders.channel` | CHECK（店舗、オンライン）の案 |
 | `order_items.quantity` | `> 0` |
 | `order_items.allocated_quantity` | `>= 0` かつ `<= quantity` |
-| `purchase_orders.status` | CHECK（納品前、納品済み） |
+| `purchase_orders.status` | CHECK (`before_delivery`, `delivered`) |
 | `purchase_order_items.ordered_quantity` | `> 0` |
 | `receipts.quantity` | `> 0` |
 | `shipments.order_id` | UNIQUE |
@@ -451,21 +482,21 @@ erDiagram
 - `inventory_movements.product_id` → `products.id`
 - `inventory_movements.changed_by` → `users.id`
 
-検討中の外部キー:
+検討中の外部キー。採否は BD-011:
 
 - `inventory_movements.order_id` → `orders.id`
 - `inventory_movements.purchase_order_id` → `purchase_orders.id`
 
-削除時の動作は、取引と履歴を残すため RESTRICT とする。利用者と、採用後の商品無効化は、物理削除ではなく状態または `is_active` で扱う。
+削除時の動作は、取引と履歴を残すため RESTRICT とする。利用者の無効化は、物理削除ではなく `is_active` で扱う。商品の無効化カラムは MVP では置かない。
 
 単一テーブルの CHECK だけでは、次を保証できない。
 
-- `inventories.allocated_qty` と、状態が引当済の受注明細の `allocated_quantity` 合計が一致すること
-- 発注明細の入庫済み数量と `receipts` の合計が一致すること
-- 全明細が引き当たったときだけ受注が引当済になること
+- `inventories.allocated_qty` と、状態が `allocated` の受注明細の `allocated_quantity` 合計が一致すること
+- 発注状態が、各明細の `receipts.quantity` 合計と整合すること。未入庫の明細は合計 0 とする
+- 全明細が引き当たったときだけ受注が `allocated` になること
 - すべての商品に `inventories` 行があること
 
-これらは、同一トランザクション内の更新と、後続の検証で守る。
+これらは、同一トランザクション内の更新と、後続の検証で守る。入庫済み数量は保存列ではないため、保存値と集計値の突合は行わない。
 
 ## 12. 在庫数量の管理方式
 
@@ -480,18 +511,18 @@ erDiagram
 - 引当在庫 <= 実在庫
 - 受注、発注、入出庫の処理数量は正の整数
 - 受注明細の引当数量は 0 以上、受注数量以下
-- 現在庫の引当数量と、状態が引当済の受注明細の引当合計が一致する
+- 現在庫の引当数量と、状態が `allocated` の受注明細の引当合計が一致する
 
 `order_items.allocated_quantity` は、現在保持している引当数量である。
 
-| 時点 | `allocated_quantity` |
-|---|---|
-| 受注登録直後 | 0 |
-| 引当成功後 | 受注数量と同じ |
-| 出庫完了後 | 0 |
-| キャンセル後 | 0 |
+| 時点 | 受注状態 | `allocated_quantity` |
+|---|---|---|
+| 受注登録直後 | `unallocated` | 0 |
+| 引当成功後 | `allocated` | 受注数量と同じ |
+| 出庫完了後 | `shipped` | 0 |
+| キャンセル後 | `cancelled` | 0 |
 
-受注数量 `quantity` は履歴として保持する。引当後の受注明細の変更と削除は制限する。
+受注数量 `quantity` は履歴として保持する。引当後の受注明細の変更と削除は制限する。確定済みの入庫、出庫、履歴は、後から商品情報を変えても書き換えない。
 
 業務操作と数量変化:
 
@@ -506,24 +537,26 @@ erDiagram
 | 引当済・未出庫の取消 | 変わらない | 減る | 増える | EX-01 |
 | 在庫不足の引当 | 変わらない | 変わらない | 変わらない | FR-009 |
 
-引当は受注の全明細を一括で処理する。1明細でも販売可能在庫が足りなければ、全体を成立させない。出庫も全明細を一括で処理する。出庫時と引当解除時は、`inventories` だけでなく `order_items.allocated_quantity` も更新する。
+引当は受注の全明細を一括で処理する。1明細でも販売可能在庫が足りなければ、全体を成立させない。出庫も全明細を一括で処理する。出庫時と引当解除時は、`inventories` だけでなく `order_items.allocated_quantity` も更新する。状態更新も同じトランザクションに含める。
 
 同一伝票内の同一 SKU 重複は禁止するため、引当判定は明細1行の数量で行う。
 
 商品登録時は、`products` の挿入と、`on_hand_qty = 0`、`allocated_qty = 0` の `inventories` 挿入を同一トランザクションで行う。
 
-入庫済み数量は、対象発注明細の `receipts.quantity` 合計とする。発注が納品済みになる条件は、全明細でその合計が発注数量に達することである。FR-004。
+入庫済み数量は、対象発注明細の `receipts.quantity` 合計とする。入庫が 0 件なら 0 とする。発注が `delivered` になる条件は、全明細でその合計が発注数量に達することである。1明細でも未達なら `before_delivery` のままとする。FR-004。超過入庫の扱いは SCOPE-TBD-007 / BD-017 とする。
 
 ## 13. 受注・発注の状態遷移図
 
-受注で区別する状態:
+受注の保存値と、要件上の区別:
 
-- 引当前
-- 引当済
-- 出庫済
-- キャンセル済
+| 保存値 | 要件上の区別 |
+|---|---|
+| `unallocated` | 引当前 |
+| `allocated` | 引当済 |
+| `shipped` | 出庫済 |
+| `cancelled` | キャンセル済 |
 
-出庫済み受注のキャンセルは MVP 対象外である。
+出庫済み受注のキャンセルは MVP 対象外である。画面表示名は BD-015 で扱う。
 
 ```mermaid
 stateDiagram-v2
@@ -536,22 +569,24 @@ stateDiagram-v2
   cancelled --> cancelled: 再実行。数量は変えない
 ```
 
-発注の MVP 状態:
+発注の保存値と、要件上の区別:
 
-- 納品前
-- 納品済み
+| 保存値 | 要件上の区別 |
+|---|---|
+| `before_delivery` | 納品前 |
+| `delivered` | 納品済み |
 
 ```mermaid
 stateDiagram-v2
   [*] --> before_delivery: 発注登録
-  before_delivery --> before_delivery: 一部入庫。累計が未達
-  before_delivery --> delivered: 全明細の累計が入庫必要数に達する
+  before_delivery --> before_delivery: 一部入庫。いずれかの明細で累計が未達
+  before_delivery --> delivered: 全明細の入庫済み数量が発注数量に達する
   delivered --> [*]
 ```
 
-複数回の入庫を許す。複数商品がある場合は、明細ごとの数量を見る。一部納品という独立状態、システム内承認、発注キャンセルは持たない。超過入庫の扱いは BD-017 で決める。
+複数回の入庫を許す。入庫済み数量は `receipts.quantity` の合計とし、未入庫は 0 とする。一部納品という独立状態、システム内承認、発注キャンセルは持たない。超過入庫の扱いは BD-017 で決める。状態の更新は、第15節の同一トランザクションに含める。
 
-物理値の英語名は提案である。画面表示名は BD-015 で扱う。正式な物理値は BD-010-TBD-011 とする。
+履歴理由の物理値は BD-011 とする。要件上の理由は、入庫、引当、出庫、未出庫の取消である。FR-010。
 
 ## 14. 業務操作と更新対象テーブルの対応
 
@@ -559,14 +594,14 @@ stateDiagram-v2
 |---|---|---|
 | 利用者登録・変更 | `users`。変更時は `version` を確認して更新する | 在庫、履歴 |
 | 商品登録 | `products`、`inventories` | 履歴 |
-| 商品変更 | `products`。`version` を確認して更新する | 在庫数量 |
+| 商品変更 | `products`。`version` を確認して更新する | 在庫数量。確定済みの入庫、出庫、履歴、受注数量 |
 | 仕入先登録 | `suppliers` | 在庫 |
-| 受注登録 | `orders`、`order_items`。`allocated_quantity` は 0 | 在庫、履歴、受注の引当済 |
-| 在庫引当 | `inventories`、`order_items`、`orders`、`inventory_movements` | 実在庫 |
-| 出庫 | `inventories`、`order_items`、`orders`、`shipments`、`inventory_movements` | 販売可能在庫の保存値。保存値自体を持たない |
-| 未出庫取消 | `orders`。引当済なら `inventories`、`order_items`、`inventory_movements` | 実在庫。引当前は数量と履歴 |
-| 発注登録 | `purchase_orders`、`purchase_order_items` | 在庫、履歴 |
-| 入庫 | `receipts`、`purchase_orders`、`inventories`、`inventory_movements` | 引当在庫。`purchase_order_items` の数量列は更新しない |
+| 受注登録 | `orders`、`order_items`。`allocated_quantity` は 0。状態は `unallocated` | 在庫、履歴 |
+| 在庫引当 | `inventories`、`order_items`、`orders`、`inventory_movements`。状態は `allocated` | 実在庫 |
+| 出庫 | `inventories`、`order_items`、`orders`、`shipments`、`inventory_movements`。状態は `shipped` | 販売可能在庫の保存値。保存値自体を持たない |
+| 未出庫取消 | `orders`。状態は `cancelled`。引当済なら `inventories`、`order_items`、`inventory_movements` | 実在庫。引当前は数量と履歴 |
+| 発注登録 | `purchase_orders`、`purchase_order_items`。状態は `before_delivery` | 在庫、履歴 |
+| 入庫 | `receipts`、`purchase_orders`、`inventories`、`inventory_movements` | 引当在庫。`purchase_order_items` の数量列は更新しない。入庫済み数量は保存しない |
 
 履歴は、数量が変わった成功操作について、1業務処理の履歴一式を重複なく登録する。
 
@@ -578,18 +613,19 @@ stateDiagram-v2
 - 一部処理が失敗した場合は全体を ROLLBACK する
 - トランザクションは必要最小限の時間にする
 - 途中失敗で一部だけ反映しない。NFR-REL-001
+- 状態遷移は、対応する数量更新と同じトランザクションで行う
 
 操作ごとの境界:
 
 | 操作 | 同一トランザクションに含めるもの | 失敗時 |
 |---|---|---|
 | 商品登録 | `products` と初期 `inventories` | 商品も在庫行も残さない |
-| 受注登録 | `orders` と `order_items` | 受注を残さない |
-| 在庫引当 | 在庫、明細引当数量、受注状態、履歴一式 | 処理前へ戻す。不足時は何も変えない |
-| 出庫 | 在庫、明細引当数量、受注状態、出庫記録、履歴一式 | 処理前へ戻す |
-| 未出庫取消 | 受注状態。引当済なら在庫、明細引当数量、履歴一式 | 処理前へ戻す |
-| 発注登録 | 発注ヘッダと明細 | 発注を残さない |
-| 入庫 | 入庫記録、発注状態、在庫、履歴一式 | 処理前へ戻す |
+| 受注登録 | `orders` と `order_items`。状態は `unallocated` | 受注を残さない |
+| 在庫引当 | 在庫、明細引当数量、受注状態 `allocated`、履歴一式 | 処理前へ戻す。不足時は何も変えない |
+| 出庫 | 在庫、明細引当数量、受注状態 `shipped`、出庫記録、履歴一式 | 処理前へ戻す |
+| 未出庫取消 | 受注状態 `cancelled`。引当済なら在庫、明細引当数量、履歴一式 | 処理前へ戻す |
+| 発注登録 | 発注ヘッダと明細。状態は `before_delivery` | 発注を残さない |
+| 入庫 | 入庫記録、発注状態、在庫、履歴一式。全明細の合計が達したときだけ `delivered` | 処理前へ戻す |
 
 トランザクションの外で、利用者への通知や画面再表示を行う。ロック待ちのあいだに外部 API を呼ばない。
 
@@ -602,8 +638,8 @@ stateDiagram-v2
 - 在庫引当、入庫、出庫、キャンセルは悲観的ロックを基本とする
 - 複数商品のロック取得順序を統一する
 - 同一受注への引当、出庫、キャンセルの競合を制御する
-- 発注の入庫済み数量の確認と更新を一貫して行う
-- 二重入庫、二重出庫を防止する
+- 発注ロック後に `receipts` を集計し、入庫記録と発注状態の更新を一貫して行う
+- 二重入庫、二重出庫を防ぐ設計方針とする。実装後の確認は BD-021 とする
 
 受注系の処理順序:
 
@@ -623,20 +659,20 @@ stateDiagram-v2
 1. トランザクション開始
 2. 対象の発注レコードをロック
 3. 最新の発注状態を確認
-4. 対象明細の `receipts` を集計し、最新の入庫済み数量を確認
+4. 対象明細の `receipts` を集計し、最新の入庫済み数量を確認する。未入庫は 0 とする
 5. 対象在庫を商品 ID の昇順でロック
-6. 入庫記録、在庫、発注状態、履歴一式を更新
+6. 入庫記録、在庫、発注状態、履歴一式を更新する。入庫済み数量の保存列は更新しない
 7. COMMIT
 
 同一発注への入庫は、このロック規則を使う。
 
-防止する事象:
+設計上の対策:
 
 - Lost Update: 在庫行をロックするか、条件付き UPDATE で更新する。読んだ値の書き戻しだけにしない
-- 二重引当: 受注ロック後に状態を確認し、引当前以外は拒否する
-- 二重出庫: 受注ロック後に引当済以外を拒否し、`shipments.order_id` の UNIQUE でも防ぐ
+- 二重引当: 受注ロック後に状態を確認し、`unallocated` 以外は拒否する
+- 二重出庫: 受注ロック後に `allocated` 以外を拒否し、`shipments.order_id` の UNIQUE でも防ぐ
 - 同時入庫: 発注ロック後に `receipts` を集計する
-- デッドロック: 受注または発注を先にロックし、在庫は `product_id` 昇順にする
+- デッドロック: 受注または発注を先にロックし、在庫は `product_id` 昇順にする。発生可能性を下げる方針であり、完全防止は実装前に保証しない
 - 失敗時: トランザクション全体を取り消す
 
 キャンセル済み受注への再キャンセルは、状態確認の結果、在庫を更新しない。EX-01。
@@ -687,13 +723,15 @@ NFR-PER-002 の 10,000 SKU と NFR-PER-003 の 100,000 件は改善目標であ�
 - データ削除禁止、無効化、状態変更を使い分ける
 - 利用者は物理削除しない。`is_active` で無効化する
 - 無効化された利用者はシステムを利用できない
+- 商品の `is_active` は MVP では置かない
 
 方針:
 
 - 受注、発注、入庫、出庫、履歴は削除しない
 - キャンセルは状態変更で残す
 - 引当後の受注明細は変更・削除しない
-- 商品の無効化は要件に明示が無い。採否は BD-010-TBD-006
+- 確定済みの入庫、出庫、履歴、受注数量は書き換えない
+- 商品の無効化は要件に明示が無い。必要になった時点で検討する
 - 仕入先の無効化は SCOPE-TBD-002 まで行わない
 - 履歴の保存期間は、在庫履歴以外の監査ログと分けて扱う。NFR-TBD-009
 
@@ -722,7 +760,9 @@ NFR-PER-002 の 10,000 SKU と NFR-PER-003 の 100,000 件は改善目標であ�
 ## 20. DBセキュリティ方針
 
 - RDS はインターネットへ直接公開しない。NFR-SEC-003
-- 保存データとバックアップを暗号化する。方式の詳細は BD-007 の未決を維持する。NFR-SEC-002
+- 保存データとバックアップを暗号化する。NFR-SEC-002
+- RDS の保存時暗号化を有効にすることは、BD-007 0.3 Draft の決定済み方針である
+- 暗号化キーは、BD-007 では AWS 管理キー `aws/rds` の提案であり、BD-007-TBD-003 のまま未決とする。Issue の CLOSED や PR の MERGED だけでは、設計書本文の承認とはしない
 - 接続は TLS とする。証明書検証の案は BD-007 Draft を参照する
 - DB 接続情報は FastAPI だけが持つ。Next.js には渡さない。BD-007
 - 秘密情報を Git に置かない。NFR-SEC-007
@@ -731,28 +771,29 @@ NFR-PER-002 の 10,000 SKU と NFR-PER-003 の 100,000 件は改善目標であ�
 - 本書に接続文字列、パスワード、実在の個人情報を書かない
 - 無効化された利用者は、認証後の利用を拒否する。方式は BD-013
 
-認可は Admin と Staff の区分までを要件とし、細目は BD-014 とする。DB ロールだけで画面権限を代替しない。
+認可は Admin と Staff の区分までを要件とし、細目は BD-014 とする。DB ロールだけで画面権限を代替しない。BD-007 本文は更新しない。
 
 ## 21. テスト観点・検証方法
 
-本書の段階では、設計レビューで次を確認する。実装後の試験項目の正本は BD-021 とする。
+本書の段階では、設計レビューで次を確認する。実装後の試験項目の正本は BD-021 とする。デッドロックの完全防止や、同時実行時の全競合解消は、設計方針であり、実装前の保証ではない。
 
 | 観点 | 確認内容 |
 |---|---|
-| 数量三区分 | 実在庫と引当を保存し、販売可能を算出できる |
+| 数量三区分 | 実在庫と引当を保存し、販売可能を算出できる。販売可能 = 実在庫 − 引当 |
 | 商品登録 | 初期在庫 0 が同一トランザクションで作られる |
-| 発注登録 | 在庫数量が変わらない |
-| 入庫 | 実納品数だけ実在庫が増える。複数回入庫できる。累計は `receipts` から算出する |
-| 受注登録 | 在庫数量が変わらない。`allocated_quantity` は 0 |
-| 引当 | 全明細一括。不足時は全体が成立しない。成功時は引当数量が受注数量と同じ |
-| 出庫 | 実在庫と引当が減り、販売可能は変わらない。明細の引当数量は 0 になる |
-| 未出庫取消 | 引当前と引当済で数量規則が分かれ、再実行で二重に変わらない |
-| 状態 | 受注4状態、発注2状態が読める |
+| 発注登録 | 在庫数量が変わらない。状態は `before_delivery` |
+| 入庫 | 実納品数だけ実在庫が増える。複数回入庫できる。入庫済み数量は `receipts` から算出し、未入庫は 0。全明細が達したときだけ `delivered` |
+| 受注登録 | 在庫数量が変わらない。`allocated_quantity` は 0。状態は `unallocated` |
+| 引当 | 全明細一括。不足時は全体が成立しない。成功時は引当数量が受注数量と同じ。状態は `allocated` |
+| 出庫 | 実在庫と引当が減り、販売可能は変わらない。明細の引当数量は 0 になる。状態は `shipped` |
+| 未出庫取消 | 引当前と引当済で数量規則が分かれ、再実行で二重に変わらない。状態は `cancelled` |
+| 状態 | 受注4状態、発注2状態の保存値が読める。表示名は BD-015 |
 | 一意制約 | `sku_code`、伝票内 SKU、`shipments.order_id` |
+| 履歴の不変 | 商品変更後も、確定済みの入庫、出庫、履歴、受注数量が変わらない |
 | 原子性 | 途中失敗で一部だけ残らない。NFR-REL-001 |
 | 非負 | 同時操作でも販売可能在庫を負にしない。NFR-REL-002 |
 | 二重反映 | 同一入出庫を二度反映しない方針がある。条件は BD-021 |
-| 対象外 | 部分引当、部分出庫、一部納品状態、発注キャンセル、返品、棚卸しを追加していない |
+| 対象外 | 部分引当、部分出庫、一部納品状態、発注キャンセル、返品、棚卸し、商品無効化を追加していない |
 
 詳細な同時実行テストと二重反映テストは BD-021 で検討する。
 
@@ -763,6 +804,7 @@ NFR-PER-002 の 10,000 SKU と NFR-PER-003 の 100,000 件は改善目標であ�
 - 複数倉庫が必要になった場合の倉庫キー
 - SaaS 化する場合のテナント分離
 - 返品、棚卸し、発注承認、一部納品状態、発注キャンセル
+- 商品無効化が必要になった場合の持ち方
 - 履歴の記録単位を BD-011 で決めたあとの履歴テーブル見直し
 - 認証方式決定後の資格情報カラムまたは別テーブル
 
@@ -770,24 +812,21 @@ NFR-PER-002 の 10,000 SKU と NFR-PER-003 の 100,000 件は改善目標であ�
 
 ## 23. 未決事項・後続タスク
 
-### 23.1 今回の意思決定で解消した事項
+### 23.1 解消した事項
 
 | ID | 内容 | 解消結果 |
 |---|---|---|
 | BD-010-TBD-002 | 入庫・出庫の管理単位 | 出庫は受注単位。入庫は発注明細単位 |
 | BD-010-TBD-003 | 同一伝票内の同一 SKU | 重複明細を禁止する |
 | BD-010-TBD-004 | SKU の一意キー | `sku_code` を NOT NULL かつ UNIQUE とする |
-| BD-010-TBD-005 | 累計入庫数量の持ち方 | `receipts` から集計する。明細へ重複保存しない |
-| BD-010-TBD-006 の一部 | `users.is_active` | 置く。BOOLEAN、NOT NULL、DEFAULT TRUE |
+| BD-010-TBD-005 | 累計入庫数量の持ち方 | `receipts` から集計する。明細へ重複保存しない。未入庫は 0 |
+| BD-010-TBD-006 | `users.is_active` と `products.is_active` | `users.is_active` は置く。`products.is_active` は MVP では置かない |
 | BD-010-TBD-007 | 楽観ロック用 `version` | `products` と `users` に置く。初期値 1 |
+| BD-010-TBD-011 の状態 | 受注・発注状態の物理値 | 受注は `unallocated` / `allocated` / `shipped` / `cancelled`。発注は `before_delivery` / `delivered`。表示名は BD-015 |
 
 ### 23.2 基本設計完了前に確認する事項
 
-| ID | 内容 | 担当 | 未決理由 | 影響範囲 | 確定時期 |
-|---|---|---|---|---|---|
-| BD-010-TBD-006 | `products.is_active` を置くか | プロジェクト責任者 | 今回の決定は `users` のみ | 商品変更、削除方針 | 本書の最終レビュー |
-| BD-010-TBD-010 | `inventory_movements` の受注・発注 FK を採るか | プロジェクト責任者 | 追跡の便宜と結合の要否が未決 | ER 図、履歴参照 | 本書の最終レビューまたは BD-011 |
-| BD-010-TBD-011 | 状態と履歴理由の物理値 | プロジェクト責任者 | 表示名と保存値を分けてよいか未確認 | CHECK、API、画面 | 本書の最終レビューまたは BD-012 |
+なし。最終レビューで残っていた BD-010 内の確認事項は、第4.3節と第23.1節のとおり解消した。未決の後続事項は完了扱いにしない。
 
 ### 23.3 後続タスクで確定する事項
 
@@ -796,6 +835,8 @@ NFR-PER-002 の 10,000 SKU と NFR-PER-003 の 100,000 件は改善目標であ�
 | BD-010-TBD-001 | VARCHAR の長さ | プロジェクト責任者 | 画面・API の入力上限が未設計 | 全マスタとコード | 詳細設計または実装前 |
 | BD-010-TBD-008 | 販売可能在庫を VIEW でも公開するか | プロジェクト責任者 | API 設計前 | BD-012、在庫一覧 | BD-012 |
 | BD-010-TBD-009 | 受注番号と発注番号を業務キーとして持つか | プロジェクト責任者 | 画面と API の識別方法が未設計 | `orders`、`purchase_orders` | BD-012、BD-015 |
+| BD-010-TBD-010 | `inventory_movements` の受注・発注 FK を採るか | プロジェクト責任者 | 追跡の便宜と結合の要否が未決 | 履歴参照 | BD-011 |
+| BD-010-TBD-011 の履歴理由 | 履歴理由の物理値 | プロジェクト責任者 | 記録単位と合わせて決める | CHECK、履歴一覧 | BD-011 |
 | SCOPE-TBD-002 | 仕入先の変更・無効化 | プロジェクト責任者 | MVP 要件が無い | `suppliers` | 必要になった時点 |
 | SCOPE-TBD-006 | 初期管理者の作成方法 | プロジェクト責任者 | 基本設計の後続 | `users` | BD-014 |
 | SCOPE-TBD-007 | 発注数を超える入庫 | プロジェクト責任者 | 超過分を在庫へ足すか未決 | 入庫、発注状態 | BD-017 |
@@ -804,19 +845,22 @@ NFR-PER-002 の 10,000 SKU と NFR-PER-003 の 100,000 件は改善目標であ�
 | NFR-TBD-009 | 監査ログの範囲と保存期間 | プロジェクト責任者 | 在庫履歴以外が未決 | 運用、保存 | BD-019 |
 | NFR-TBD-016 | 同一入出庫の条件と方式 | プロジェクト責任者 | 試験条件が未決 | 入庫、出庫 | BD-021 |
 | BD-004-TBD-006 | リトライ回数、エラー応答 | プロジェクト責任者 | 実装詳細 | API、テスト | BD-012、BD-021 |
-| BD-007-TBD-003 | RDS の保存時暗号化キー | プロジェクト責任者 | BD-007 が Draft | DB セキュリティ | BD-007 の承認時 |
+| BD-007-TBD-003 | RDS の保存時暗号化キー | プロジェクト責任者 | BD-007 0.3 は Draft。`aws/rds` は提案 | DB セキュリティ | BD-007 の承認時 |
 | BD-007-TBD-004 | PostgreSQL の版 | プロジェクト責任者 | 構築前決定 | 互換性 | 構築前 |
 | BD-009-TBD-013 | DB マイグレーションの実行タイミングと失敗時復旧 | プロジェクト責任者 | 環境設計が Draft | デプロイ、復旧 | BD-018、詳細設計 |
 | OPEN-10 | 売価・仕入値 | プロジェクト責任者 | 未確認 | 金額カラム | 未確認のまま |
 | 無効ユーザーのセッション | 既存セッション・トークンの無効化 | プロジェクト責任者 | 認証方式が未決 | ログイン、認可 | BD-013、BD-014 |
 | 最後の Admin | 最後の Admin を無効化できるか | プロジェクト責任者 | 認可詳細が未決 | `users` | BD-014 |
 | 画面の日時表示 | 表示タイムゾーン | プロジェクト責任者 | 画面設計前 | 画面 | BD-015 |
+| 状態の画面表示名 | 保存値に対する表示名 | プロジェクト責任者 | 画面設計前 | 画面 | BD-015 |
+| 商品無効化 | 必要になった場合の持ち方 | プロジェクト責任者 | MVP 要件が無い | `products` | 必要になった時点 |
 
 ### 23.4 将来の拡張時に検討する事項
 
 - 複数倉庫、マルチテナント
 - 返品、棚卸し、発注承認、一部納品状態、発注キャンセル
 - 部分引当、部分出庫
+- 商品無効化
 
 ## 24. BD-010の完了条件との対応
 
@@ -825,12 +869,14 @@ WBS と Issue #27 の完了条件は、Must の数量三区分が読めること
 | 完了条件 | 本書での対応 |
 |---|---|
 | 商品、仕入先、在庫、受注、発注、履歴、利用者を描く | 第8節、第9節、第10節 |
-| Must の数量三区分が読める | 第12節。実在庫と引当を保存し、販売可能は算出する |
-| 成果物が ER 図を含む | 第9節 |
+| Must の数量三区分が読める | 第12節。実在庫と引当を保存し、販売可能は実在庫 − 引当として算出する |
+| 成果物が ER 図を含む | 第9節。識別関係と非識別関係を区別する |
 
-本書は Draft である。最終レビュー待ちであり、Version 1.0 や承認済みにはしない。未決は完了扱いにしない。
+Version 1.0 は、責任者承認により確定した。後続タスクの未決は完了扱いにしない。Issue #27 は CLOSED のまま維持する。
 
 ## 25. レビュー指摘事項の対応結果
+
+### 25.1 0.2 までの対応
 
 | ID | 指摘 | 0.2 での対応 |
 |---|---|---|
@@ -843,9 +889,24 @@ WBS と Issue #27 の完了条件は、Must の数量三区分が読めること
 | Minor-002 | 日時管理 | TIMESTAMPTZ と UTC、タイムゾーン名を保持しないことを記載した |
 | Minor-003 | インデックス | PK / UNIQUE との重複回避、複合列順、追加候補の限定を記載した |
 
+### 25.2 最終レビュー結果
+
+最終レビューでは、Version 0.2 を基本設計として合格と判定した。残存指摘への対応は次のとおりである。
+
+| 指摘 | 1.0 での対応 |
+|---|---|
+| RDS 暗号化キー | 暗号化は必須とした。キーは BD-007-TBD-003 のまま未決とし、`aws/rds` は BD-007 の提案として参照した。BD-007 本文は更新していない |
+| ER 図の識別関係 | `products` と `inventories` を識別関係、独立主キーを持つ子との関係を非識別関係とした。カーディナリティは維持した |
+| 入庫済み数量 | `receipts.quantity` の合計とし、未入庫は 0 とした。発注状態との整合を書き、超過入庫は BD-017 へ引き継いだ |
+| BD-010-TBD-006 | `products.is_active` は MVP では置かない。`users.is_active` は維持した |
+| BD-010-TBD-010 | 検討中カラムとして残し、採否は BD-011 へ引き継いだ |
+| BD-010-TBD-011 | 状態の物理値を確定した。表示名は BD-015、履歴理由の物理値は BD-011 とした。要件の日本語区分との矛盾は無い |
+| 追加確認 | 販売可能在庫の式、引当・出庫・キャンセルの整合、確定履歴の不変、状態遷移とトランザクションの一致を明記した。デッドロックの完全防止は保証しない |
+
 ## 参考
 
 - 機能要件の数量規則は、承認済み要件として維持する
 - 計画書 1.1 の PostgreSQL / SQLAlchemy 暫定表記は、変更管理の対象になり得る。本書では計画書を更新しない
 - 構成設計 0.3 の「販売可能在庫を更新」は、数量の変化として読む。保存カラムの追加根拠にはしない
 - 構成設計 0.3 の「履歴を1回だけ登録する」は、履歴一式の重複防止として読む。BD-004 本文は更新しない
+- BD-007 0.3 の暗号化キー提案を決定済みへ進める場合は、BD-007 の承認と、必要なら変更管理で扱う。本書では BD-007 を更新しない
