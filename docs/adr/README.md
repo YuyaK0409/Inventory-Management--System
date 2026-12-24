@@ -130,9 +130,12 @@ README の一覧にも、ID、タイトル、Status、関連タスクを載せ�
 | ID | タイトル | Status | 関連タスク | ファイル |
 |---|---|---|---|---|
 | ADR-001 | 在庫変更履歴の記録単位、関連付け、保護、トランザクション | Proposed | BD-011 | [ADR-001-inventory-movement-history.md](ADR-001-inventory-movement-history.md) |
+| ADR-002 | PostgreSQLによるAPI冪等性管理 | Proposed | BD-012 | [ADR-002-api-idempotency.md](ADR-002-api-idempotency.md) |
+| ADR-003 | OpenAPI契約・型定義生成・CI品質ゲート | Proposed | BD-012 | [ADR-003-openapi-contract.md](ADR-003-openapi-contract.md) |
 
 ## 11. 変更履歴
 
 | 日付 | 内容 |
 |---|---|
 | 2026-12-24 | ADR 管理ルール案と ADR-001 を追加した。責任者レビュー前 |
+| 2026-12-25 | BD-012のADR-002、003（Proposed）を追記。 |

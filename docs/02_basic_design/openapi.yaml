@@ -1,0 +1,2761 @@
+openapi: 3.1.0
+info:
+  title: Inventory & Order Management API
+  version: 0.1.0
+  description: BD-012 Draft。MVP Release 0.1の設計契約案。認証スキーム・資格情報の管理はBD-013/014で確定する。x-authentication-required
+    と x-roles は設計上の暫定注記であり、標準security定義の代替ではない。未確定のまま公開・実装しない。
+servers:
+- url: /api/v1
+paths:
+  /auth/login:
+    post:
+      operationId: login
+      summary: ログイン
+      description: 資格情報の形式・Cookie/トークン・ログイン試行制限はBD-013。応答は暫定。未承認の認証方式を実装しない。 認証仕様確定までは公開・実装不可。
+      x-requirement-ids:
+      - FR-018
+      x-authentication-required: false
+      x-roles: []
+      x-auth-design-pending: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      security: []
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: ログアウト
+      description: 認証状態の失効方法はBD-013。 認証仕様確定までは公開・実装不可。
+      x-requirement-ids:
+      - FR-018
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      x-auth-design-pending: true
+      responses:
+        '204':
+          description: 成功（本文なし）
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /users:
+    get:
+      operationId: listUsers
+      summary: ユーザー一覧
+      description: ユーザー一覧
+      x-requirement-ids:
+      - FR-019
+      - FR-020
+      x-authentication-required: true
+      x-roles:
+      - admin
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - name: login_id
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+      - name: is_active
+        in: query
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPage'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+    post:
+      operationId: createUser
+      summary: ユーザー登録
+      description: 資格情報の発行と初期有効化はBD-013/014。
+      x-requirement-ids:
+      - FR-019
+      - FR-020
+      x-authentication-required: true
+      x-roles:
+      - admin
+      x-auth-design-pending: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+      responses:
+        '201':
+          description: 作成成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+            Location:
+              schema:
+                type: string
+                format: uri-reference
+              description: '作成したリソースのURI: /api/v1/users/{id}'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /users/{id}:
+    get:
+      operationId: getUser
+      summary: ユーザー詳細
+      description: ユーザー詳細
+      x-requirement-ids:
+      - FR-019
+      - FR-020
+      x-authentication-required: true
+      x-roles:
+      - admin
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+    patch:
+      operationId: updateUser
+      summary: ユーザー変更
+      description: version必須。無効化・権限変更の詳細ガードはBD-014。
+      x-requirement-ids:
+      - FR-019
+      - FR-020
+      x-authentication-required: true
+      x-roles:
+      - admin
+      x-auth-design-pending: true
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserPatch'
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /products:
+    get:
+      operationId: listProducts
+      summary: 商品一覧・検索
+      description: 商品一覧・検索
+      x-requirement-ids:
+      - FR-001
+      - FR-014
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - name: sku_code
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+      - name: name
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+      - name: color
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+      - name: size
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPage'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+    post:
+      operationId: createProduct
+      summary: 商品登録
+      description: 商品と初期在庫0の行を同一トランザクションで登録する。
+      x-requirement-ids:
+      - FR-001
+      - FR-013
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductCreate'
+      responses:
+        '201':
+          description: 作成成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+            Location:
+              schema:
+                type: string
+                format: uri-reference
+              description: '作成したリソースのURI: /api/v1/products/{id}'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /products/{id}:
+    get:
+      operationId: getProduct
+      summary: 商品詳細
+      description: 商品詳細
+      x-requirement-ids:
+      - FR-001
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+    patch:
+      operationId: updateProduct
+      summary: 商品変更
+      description: version必須。SKUコード変更・無効化はMVP対象外。
+      x-requirement-ids:
+      - FR-014
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductPatch'
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /suppliers:
+    get:
+      operationId: listSuppliers
+      summary: 仕入先一覧
+      description: 仕入先一覧
+      x-requirement-ids:
+      - FR-002
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - name: name
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierPage'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+    post:
+      operationId: createSupplier
+      summary: 仕入先登録
+      description: 仕入先登録
+      x-requirement-ids:
+      - FR-002
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SupplierCreate'
+      responses:
+        '201':
+          description: 作成成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+            Location:
+              schema:
+                type: string
+                format: uri-reference
+              description: '作成したリソースのURI: /api/v1/suppliers/{id}'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /suppliers/{id}:
+    get:
+      operationId: getSupplier
+      summary: 仕入先詳細
+      description: 仕入先詳細
+      x-requirement-ids:
+      - FR-002
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Supplier'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /inventories:
+    get:
+      operationId: listInventories
+      summary: 在庫一覧・検索
+      description: 在庫一覧・検索
+      x-requirement-ids:
+      - FR-006
+      - FR-013
+      - FR-016
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - name: sku_code
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+      - name: name
+        in: query
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryPage'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /inventories/{product_id}:
+    get:
+      operationId: getInventory
+      summary: 商品別在庫
+      description: 商品別在庫
+      x-requirement-ids:
+      - FR-006
+      - FR-016
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - name: product_id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inventory'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /orders:
+    get:
+      operationId: listOrders
+      summary: 受注一覧
+      description: 受注一覧
+      x-requirement-ids:
+      - FR-015
+      - FR-017
+      - EX-01
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - name: status
+        in: query
+        schema:
+          $ref: '#/components/schemas/OrderStatus'
+      - name: channel
+        in: query
+        schema:
+          $ref: '#/components/schemas/Channel'
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPage'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+    post:
+      operationId: createOrder
+      summary: 受注登録
+      description: 全明細必須、同一SKU重複禁止。引当前として登録し、在庫は変えない。
+      x-requirement-ids:
+      - FR-015
+      - FR-013
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCreate'
+      responses:
+        '201':
+          description: 作成成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+            Location:
+              schema:
+                type: string
+                format: uri-reference
+              description: '作成したリソースのURI: /api/v1/orders/{id}'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      summary: 受注詳細
+      description: 受注詳細
+      x-requirement-ids:
+      - FR-017
+      - EX-01
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /orders/{id}/items:
+    get:
+      operationId: listOrderItems
+      summary: 受注明細一覧
+      description: 受注明細一覧
+      x-requirement-ids:
+      - FR-017
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderItemPage'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /orders/{id}/allocate:
+    post:
+      operationId: allocateOrder
+      summary: 在庫引当
+      description: 全明細一括引当。引当前のみ。ロック後に在庫再確認。
+      x-requirement-ids:
+      - FR-007
+      - FR-009
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AllocationResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /orders/{id}/ship:
+    post:
+      operationId: shipOrder
+      summary: 出庫
+      description: 引当済みのみ全明細出庫。部分出庫なし。
+      x-requirement-ids:
+      - FR-008
+      - NFR-REL-003
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: 作成成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+            Location:
+              schema:
+                type: string
+                format: uri-reference
+              description: '作成したリソースのURI: /api/v1/shipments/{id}'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShipmentResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /orders/{id}/cancel:
+    post:
+      operationId: cancelOrder
+      summary: 受注取消・引当解除
+      description: 未出庫のみ。取消済み再操作は200で数量・履歴変更なし。出庫済みは409。 新規キーの再取消でも業務変更なしで成功結果の冪等性情報のみ確定する案（BD-011のROLLBACK案に対する変更管理対象）。
+      x-requirement-ids:
+      - EX-01
+      - FR-017
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderActionResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /purchase-orders:
+    get:
+      operationId: listPurchaseOrders
+      summary: 発注一覧
+      description: 発注一覧
+      x-requirement-ids:
+      - FR-004
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - name: status
+        in: query
+        schema:
+          $ref: '#/components/schemas/PurchaseOrderStatus'
+      - name: supplier_id
+        in: query
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrderPage'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+    post:
+      operationId: createPurchaseOrder
+      summary: 発注登録
+      description: 登録済み仕入先・SKU、正の数量、全明細。納品前として登録。在庫は変えない。
+      x-requirement-ids:
+      - FR-002
+      - FR-004
+      - FR-013
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PurchaseOrderCreate'
+      responses:
+        '201':
+          description: 作成成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+            Location:
+              schema:
+                type: string
+                format: uri-reference
+              description: '作成したリソースのURI: /api/v1/purchase-orders/{id}'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrderDetail'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /purchase-orders/{id}:
+    get:
+      operationId: getPurchaseOrder
+      summary: 発注詳細
+      description: 発注詳細
+      x-requirement-ids:
+      - FR-004
+      - FR-005
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrderDetail'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /purchase-orders/{id}/items:
+    get:
+      operationId: listPurchaseOrderItems
+      summary: 発注明細一覧
+      description: 発注明細一覧
+      x-requirement-ids:
+      - FR-004
+      - FR-005
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PurchaseOrderItemPage'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /receipts:
+    get:
+      operationId: listReceipts
+      summary: 入庫履歴参照
+      description: 再送前の処理結果確認にも利用。
+      x-requirement-ids:
+      - FR-005
+      - FR-010
+      - NFR-REL-003
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - name: purchase_order_item_id
+        in: query
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceiptPage'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+    post:
+      operationId: createReceipt
+      summary: 入庫登録
+      description: 発注明細単位。累計未達は納品前、全明細達成は納品済み。超過は暫定拒否、BD-017で確定。
+      x-requirement-ids:
+      - FR-005
+      - FR-004
+      - FR-010
+      - NFR-REL-003
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReceiptCreate'
+      responses:
+        '201':
+          description: 作成成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+            Location:
+              schema:
+                type: string
+                format: uri-reference
+              description: '作成したリソースのURI: /api/v1/receipts/{id}'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceiptResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /receipts/{id}:
+    get:
+      operationId: getReceipt
+      summary: 入庫詳細
+      description: 入庫詳細
+      x-requirement-ids:
+      - FR-005
+      - FR-010
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Receipt'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /shipments:
+    get:
+      operationId: listShipments
+      summary: 出庫履歴参照
+      description: 出庫履歴参照
+      x-requirement-ids:
+      - FR-008
+      - FR-010
+      - NFR-REL-003
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - name: order_id
+        in: query
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShipmentPage'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /shipments/{id}:
+    get:
+      operationId: getShipment
+      summary: 出庫詳細
+      description: 出庫詳細
+      x-requirement-ids:
+      - FR-008
+      - FR-010
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Shipment'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /inventory-movements:
+    get:
+      operationId: listInventoryMovements
+      summary: 在庫変更履歴一覧
+      description: 在庫変更履歴一覧
+      x-requirement-ids:
+      - FR-010
+      x-authentication-required: true
+      x-roles:
+      - admin
+      - staff
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/PageSize'
+      - name: product_id
+        in: query
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: reason
+        in: query
+        schema:
+          $ref: '#/components/schemas/MovementReason'
+      - name: quantity_type
+        in: query
+        schema:
+          $ref: '#/components/schemas/QuantityType'
+      - name: order_id
+        in: query
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: receipt_id
+        in: query
+        schema:
+          $ref: '#/components/schemas/Id'
+      - name: changed_from
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: changed_to
+        in: query
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: 成功
+          headers:
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryMovementPage'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+components:
+  schemas:
+    Id:
+      type: string
+      pattern: ^[1-9][0-9]{0,18}$
+      description: BIGINT の10進文字列（1〜9223372036854775807）。上限はサーバ側で検証する。JavaScript の整数精度対策案。
+    PositiveQuantity:
+      type: integer
+      minimum: 1
+      maximum: 2147483647
+      description: JSON整数のみ。文字列、真偽値、小数表記はPydanticの厳格な整数検証で拒否する。
+    NonNegativeQuantity:
+      type: integer
+      minimum: 0
+      maximum: 2147483647
+    Role:
+      type: string
+      enum:
+      - admin
+      - staff
+    OrderStatus:
+      type: string
+      enum:
+      - unallocated
+      - allocated
+      - shipped
+      - cancelled
+    PurchaseOrderStatus:
+      type: string
+      enum:
+      - before_delivery
+      - delivered
+    Channel:
+      type: string
+      enum:
+      - store
+      - online
+    MovementReason:
+      type: string
+      enum:
+      - receipt
+      - allocation
+      - shipment
+      - cancellation
+    QuantityType:
+      type: string
+      enum:
+      - on_hand
+      - allocated
+      - available
+    Problem:
+      type: object
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          type: string
+        request_id:
+          type: string
+          format: uuid
+        errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              field:
+                type: string
+              code:
+                type: string
+              message:
+                type: string
+            required:
+            - field
+            - code
+            - message
+      required:
+      - type
+      - title
+      - status
+      - code
+      - request_id
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        login_id:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        password:
+          type: string
+          minLength: 1
+          writeOnly: true
+          format: password
+          description: 認証方式比較前の仮項目。認証情報の具体方式はBD-013。
+      required:
+      - login_id
+      - password
+    LoginResponse:
+      type: object
+      additionalProperties: false
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+      required:
+      - user
+    UserCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        login_id:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        role:
+          $ref: '#/components/schemas/Role'
+      required:
+      - login_id
+      - display_name
+      - role
+      description: 資格情報の発行・初期管理者・有効化手順はBD-013/014で決定する。
+    UserPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        login_id:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        role:
+          $ref: '#/components/schemas/Role'
+        is_active:
+          type: boolean
+      required:
+      - version
+      minProperties: 2
+    User:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        login_id:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        role:
+          $ref: '#/components/schemas/Role'
+        is_active:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - login_id
+      - display_name
+      - role
+      - is_active
+      - version
+      - created_at
+      - updated_at
+    ProductCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        sku_code:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        color:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        size:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+      required:
+      - sku_code
+      - name
+      - color
+      - size
+    ProductPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        color:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        size:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+      required:
+      - version
+      minProperties: 2
+    Product:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        sku_code:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        color:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        size:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - sku_code
+      - name
+      - color
+      - size
+      - version
+      - created_at
+      - updated_at
+    SupplierCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+      required:
+      - name
+    Supplier:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - name
+      - created_at
+      - updated_at
+    Inventory:
+      type: object
+      additionalProperties: false
+      properties:
+        product_id:
+          $ref: '#/components/schemas/Id'
+        sku_code:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        color:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        size:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        on_hand_qty:
+          $ref: '#/components/schemas/NonNegativeQuantity'
+        allocated_qty:
+          $ref: '#/components/schemas/NonNegativeQuantity'
+        available_qty:
+          $ref: '#/components/schemas/NonNegativeQuantity'
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - product_id
+      - sku_code
+      - name
+      - color
+      - size
+      - on_hand_qty
+      - allocated_qty
+      - available_qty
+      - updated_at
+    OrderItemCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        product_id:
+          $ref: '#/components/schemas/Id'
+        quantity:
+          $ref: '#/components/schemas/PositiveQuantity'
+      required:
+      - product_id
+      - quantity
+    OrderCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        channel:
+          $ref: '#/components/schemas/Channel'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItemCreate'
+          minItems: 1
+      required:
+      - channel
+      - items
+    OrderItem:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        order_id:
+          $ref: '#/components/schemas/Id'
+        product_id:
+          $ref: '#/components/schemas/Id'
+        quantity:
+          $ref: '#/components/schemas/PositiveQuantity'
+        allocated_quantity:
+          $ref: '#/components/schemas/NonNegativeQuantity'
+      required:
+      - id
+      - order_id
+      - product_id
+      - quantity
+      - allocated_quantity
+    Order:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        channel:
+          $ref: '#/components/schemas/Channel'
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        ordered_at:
+          type: string
+          format: date-time
+        created_by:
+          $ref: '#/components/schemas/Id'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - channel
+      - status
+      - ordered_at
+      - created_by
+      - created_at
+      - updated_at
+    OrderDetail:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        channel:
+          $ref: '#/components/schemas/Channel'
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        ordered_at:
+          type: string
+          format: date-time
+        created_by:
+          $ref: '#/components/schemas/Id'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+          minItems: 1
+      required:
+      - id
+      - channel
+      - status
+      - ordered_at
+      - created_by
+      - created_at
+      - updated_at
+      - items
+    PurchaseOrderItemCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        product_id:
+          $ref: '#/components/schemas/Id'
+        ordered_quantity:
+          $ref: '#/components/schemas/PositiveQuantity'
+      required:
+      - product_id
+      - ordered_quantity
+    PurchaseOrderCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        supplier_id:
+          $ref: '#/components/schemas/Id'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseOrderItemCreate'
+          minItems: 1
+      required:
+      - supplier_id
+      - items
+    PurchaseOrderItem:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        purchase_order_id:
+          $ref: '#/components/schemas/Id'
+        product_id:
+          $ref: '#/components/schemas/Id'
+        ordered_quantity:
+          $ref: '#/components/schemas/PositiveQuantity'
+        received_quantity:
+          $ref: '#/components/schemas/NonNegativeQuantity'
+      required:
+      - id
+      - purchase_order_id
+      - product_id
+      - ordered_quantity
+      - received_quantity
+    PurchaseOrder:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        supplier_id:
+          $ref: '#/components/schemas/Id'
+        status:
+          $ref: '#/components/schemas/PurchaseOrderStatus'
+        ordered_at:
+          type: string
+          format: date-time
+        created_by:
+          $ref: '#/components/schemas/Id'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - supplier_id
+      - status
+      - ordered_at
+      - created_by
+      - created_at
+      - updated_at
+    PurchaseOrderDetail:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        supplier_id:
+          $ref: '#/components/schemas/Id'
+        status:
+          $ref: '#/components/schemas/PurchaseOrderStatus'
+        ordered_at:
+          type: string
+          format: date-time
+        created_by:
+          $ref: '#/components/schemas/Id'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseOrderItem'
+          minItems: 1
+      required:
+      - id
+      - supplier_id
+      - status
+      - ordered_at
+      - created_by
+      - created_at
+      - updated_at
+      - items
+    ReceiptCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        purchase_order_item_id:
+          $ref: '#/components/schemas/Id'
+        quantity:
+          $ref: '#/components/schemas/PositiveQuantity'
+      required:
+      - purchase_order_item_id
+      - quantity
+    Receipt:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        purchase_order_item_id:
+          $ref: '#/components/schemas/Id'
+        quantity:
+          $ref: '#/components/schemas/PositiveQuantity'
+        received_at:
+          type: string
+          format: date-time
+        received_by:
+          $ref: '#/components/schemas/Id'
+      required:
+      - id
+      - purchase_order_item_id
+      - quantity
+      - received_at
+      - received_by
+      description: 入庫記録。発注状態は発注詳細または作成時のReceiptResultを参照する。
+    ReceiptResult:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        purchase_order_item_id:
+          $ref: '#/components/schemas/Id'
+        quantity:
+          $ref: '#/components/schemas/PositiveQuantity'
+        received_at:
+          type: string
+          format: date-time
+        received_by:
+          $ref: '#/components/schemas/Id'
+        purchase_order_status:
+          $ref: '#/components/schemas/PurchaseOrderStatus'
+        operation_id:
+          type: string
+          format: uuid
+      required:
+      - id
+      - purchase_order_item_id
+      - quantity
+      - received_at
+      - received_by
+      - purchase_order_status
+      - operation_id
+    Shipment:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        order_id:
+          $ref: '#/components/schemas/Id'
+        shipped_at:
+          type: string
+          format: date-time
+        shipped_by:
+          $ref: '#/components/schemas/Id'
+      required:
+      - id
+      - order_id
+      - shipped_at
+      - shipped_by
+    ShipmentResult:
+      type: object
+      additionalProperties: false
+      properties:
+        shipment:
+          $ref: '#/components/schemas/Shipment'
+        order_status:
+          const: shipped
+        operation_id:
+          type: string
+          format: uuid
+      required:
+      - shipment
+      - order_status
+      - operation_id
+    OrderActionResult:
+      type: object
+      additionalProperties: false
+      properties:
+        order:
+          $ref: '#/components/schemas/OrderDetail'
+        operation_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+      required:
+      - order
+      - operation_id
+      description: 数量変更なしの取消・再取消ではoperation_idはnull。
+    InventoryMovement:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        operation_id:
+          type: string
+          format: uuid
+        product_id:
+          $ref: '#/components/schemas/Id'
+        sku_code:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+        changed_at:
+          type: string
+          format: date-time
+        changed_by:
+          $ref: '#/components/schemas/Id'
+        reason:
+          $ref: '#/components/schemas/MovementReason'
+        quantity_type:
+          $ref: '#/components/schemas/QuantityType'
+        change_qty:
+          type: integer
+          minimum: -2147483647
+          maximum: 2147483647
+          not:
+            const: 0
+        before_qty:
+          $ref: '#/components/schemas/NonNegativeQuantity'
+        after_qty:
+          $ref: '#/components/schemas/NonNegativeQuantity'
+        order_id:
+          anyOf:
+          - $ref: '#/components/schemas/Id'
+          - type: 'null'
+        receipt_id:
+          anyOf:
+          - $ref: '#/components/schemas/Id'
+          - type: 'null'
+      required:
+      - id
+      - operation_id
+      - product_id
+      - sku_code
+      - changed_at
+      - changed_by
+      - reason
+      - quantity_type
+      - change_qty
+      - before_qty
+      - after_qty
+      - order_id
+      - receipt_id
+    UserPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+      required:
+      - items
+      - page
+      - page_size
+      - total
+    ProductPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+      required:
+      - items
+      - page
+      - page_size
+      - total
+    SupplierPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Supplier'
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+      required:
+      - items
+      - page
+      - page_size
+      - total
+    InventoryPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Inventory'
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+      required:
+      - items
+      - page
+      - page_size
+      - total
+    OrderPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+      required:
+      - items
+      - page
+      - page_size
+      - total
+    OrderItemPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+      required:
+      - items
+      - page
+      - page_size
+      - total
+    PurchaseOrderPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseOrder'
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+      required:
+      - items
+      - page
+      - page_size
+      - total
+    PurchaseOrderItemPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PurchaseOrderItem'
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+      required:
+      - items
+      - page
+      - page_size
+      - total
+    ReceiptPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Receipt'
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+      required:
+      - items
+      - page
+      - page_size
+      - total
+    ShipmentPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Shipment'
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+      required:
+      - items
+      - page
+      - page_size
+      - total
+    InventoryMovementPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InventoryMovement'
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+      required:
+      - items
+      - page
+      - page_size
+      - total
+    AllocationResult:
+      type: object
+      additionalProperties: false
+      properties:
+        order:
+          $ref: '#/components/schemas/OrderDetail'
+        operation_id:
+          type: string
+          format: uuid
+      required:
+      - order
+      - operation_id
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: page_size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: 同じ論理操作の再試行では同じキー。保存期間24時間。期限超過時は結果確認なしに再送しない。
+  responses:
+    Error400:
+      description: 構文不正・不正なリクエスト
+      headers:
+        X-Request-ID:
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error401:
+      description: 認証されていない／無効な認証
+      headers:
+        X-Request-ID:
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error403:
+      description: 操作権限なし
+      headers:
+        X-Request-ID:
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error404:
+      description: 対象または参照先が存在しない
+      headers:
+        X-Request-ID:
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error409:
+      description: 業務状態・数量・一意制約・更新競合・冪等性競合
+      headers:
+        X-Request-ID:
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error422:
+      description: 入力検証エラー
+      headers:
+        X-Request-ID:
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error429:
+      description: 一時的な要求制限（導入時）
+      headers:
+        X-Request-ID:
+          schema:
+            type: string
+            format: uuid
+        Retry-After:
+          schema:
+            type: string
+          description: 利用可能な場合の待機秒数またはHTTP日時
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error500:
+      description: 内部エラー
+      headers:
+        X-Request-ID:
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error503:
+      description: 一時的な利用不可
+      headers:
+        X-Request-ID:
+          schema:
+            type: string
+            format: uuid
+        Retry-After:
+          schema:
+            type: string
+          description: 利用可能な場合の待機秒数またはHTTP日時
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
