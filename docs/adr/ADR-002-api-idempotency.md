@@ -7,7 +7,9 @@
 
 ## 2. ステータス
 
-Proposed（BD-012 STEP 8の方針は採用済み。設計書0.1 Draftの詳細と本ADRは責任者レビュー前。）
+Proposed
+
+本 ADR は責任者レビュー前である。Issue #29 の Close と PR #62 のマージだけでは Accepted にしない。`api-design.md` は 0.1 Draft である。
 
 ## 3. 作成日
 
@@ -19,8 +21,8 @@ Proposed（BD-012 STEP 8の方針は採用済み。設計書0.1 Draftの詳細�
 
 ## 5. 関連タスク・Issue
 
-- BD-012 / [#29](https://github.com/YuyaK0409/Inventory-Management--System/issues/29)
-- Pull Request: 本BD-012 PR（作成前は番号未確定）
+- BD-012 / [#29](https://github.com/YuyaK0409/Inventory-Management--System/issues/29)（CLOSED。設計書 1.0 承認とは別）
+- Pull Request: BD-012 設計書（[#62](https://github.com/YuyaK0409/Inventory-Management--System/pull/62)）。本 ADR 追記の Pull Request は未作成
 - 関連要件: NFR-REL-001〜003、FR-005、FR-007〜010、EX-01
 
 ## 6. 背景・課題
@@ -39,10 +41,28 @@ STEP 8で比較した案: PostgreSQL管理テーブル、Redis、既存業務テ
 
 ## 9. 採用した方針
 
-- PostgreSQLにidempotency_keysを追加し、在庫・履歴と同一トランザクション。
-- 24時間保持、期限超過後は手動で処理結果確認。
-- 最大3回のリトライ、指数バックオフ・ジッター。同じ論理操作は同じキー。
-- 具体的な一意制約・ハッシュ・成功レスポンス・再取消のno-op記録はAPI設計書第7節のDraft。
+本 ADR の Status は Proposed である。以下は、設計書が記録している区分であり、ADR の Accepted を意味しない。
+
+### 9.1 設計書が STEP 8 の方針として記録している事項
+
+`api-design.md` 0.1 第2節は、次を STEP 8 の回答で採用した方針と書いている。責任者による ADR 承認記録は、本更新時点では確認できない。
+
+- BD-012-D07: PostgreSQL に冪等性管理テーブルを追加する
+- BD-012-D08: 24時間保存し、期限超過時は手動で処理結果を確認する
+- BD-012-D09: 最大3回のリトライ、指数バックオフ、ジッター。同じ論理操作は同じキーを使う
+- 在庫更新・履歴登録と同一トランザクションで扱う、という設計書の記述
+
+### 9.2 未承認の詳細提案
+
+次は `api-design.md` 0.1 第7節の Draft である。確定仕様としては扱わない。
+
+- テーブル名 `idempotency_keys` とカラム、型、UNIQUE、CHECK、インデックス
+- リクエストハッシュの対象と正規化規則
+- 成功応答の保存項目と、処理中行を COMMIT しない規約
+- キー確保を業務ロックより先にする順序
+- 受注登録・発注登録への冪等性キー必須化。設計書は AI 詳細提案と書いている
+- 再取消で業務・在庫・履歴を変えず、冪等性情報だけ COMMIT する案。BD-011 0.2 の再取消 ROLLBACK 案との差は BD-012-TBD-006
+- 期限切れ行の定期削除、待機上限、復元後の扱い
 
 ## 10. 採用理由
 
@@ -86,3 +106,4 @@ Redisは別ストアと業務DB間の整合性を別途設計する必要があ�
 | 日付 | 内容 |
 |---|---|
 | 2026-12-25 | 初版、Proposed |
+| 2026-12-25 | 関連 PR #62 を追記した。STEP 8 方針と Draft 詳細を分けた。Status は Proposed のまま |
