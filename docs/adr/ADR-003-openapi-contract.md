@@ -7,7 +7,9 @@
 
 ## 2. ステータス
 
-Proposed（BD-012 STEP 8の方針は採用済み。設計書0.1 Draftの詳細と本ADRは責任者レビュー前。）
+Proposed
+
+本 ADR は責任者レビュー前である。Issue #29 の Close と PR #62 のマージだけでは Accepted にしない。`api-design.md` と `openapi.yaml` は Draft である。
 
 ## 3. 作成日
 
@@ -19,8 +21,8 @@ Proposed（BD-012 STEP 8の方針は採用済み。設計書0.1 Draftの詳細�
 
 ## 5. 関連タスク・Issue
 
-- BD-012 / [#29](https://github.com/YuyaK0409/Inventory-Management--System/issues/29)
-- Pull Request: 本BD-012 PR（作成前は番号未確定）
+- BD-012 / [#29](https://github.com/YuyaK0409/Inventory-Management--System/issues/29)（CLOSED。設計書 1.0 承認とは別）
+- Pull Request: BD-012 設計書（[#62](https://github.com/YuyaK0409/Inventory-Management--System/pull/62)）。本 ADR 追記（[#63](https://github.com/YuyaK0409/Inventory-Management--System/pull/63)）
 - 関連要件: FR-018〜020、NFR-SEC-004、NFR-REL-001〜003、BD-012-D12〜14
 
 ## 6. 背景・課題
@@ -39,10 +41,28 @@ STEP 8で比較: Design FirstとCode Firstの併用、Design Firstのみ、Code 
 
 ## 9. 採用した方針
 
-- 設計段階でOpenAPI仕様を合意。FastAPI実装から生成したOpenAPIを検証し、検証済み生成仕様からopenapi-typescriptで型定義を生成。
-- pytest、テスト用PostgreSQL、API契約と互換性チェックをCIに組み込む。
-- 設計と実装の差分は変更管理し、生成物で設計仕様を無断上書きしない。
-- 具体的なツール版・生成パス・互換性ゲートはBD-020/Phase 3で確定。
+本 ADR の Status は Proposed である。以下は、設計書が記録している区分であり、ADR の Accepted を意味しない。
+
+### 9.1 設計書が STEP 8 の方針として記録している事項
+
+`api-design.md` 0.1 第2節は、次を STEP 8 の回答で採用した方針と書いている。責任者による ADR 承認記録は、本更新時点では確認できない。
+
+- BD-012-D12: Design First と Code First を併用する
+- BD-012-D13: OpenAPI から TypeScript 型定義を生成する
+- BD-012-D14: CI で単体・結合・契約・互換性テストを行う
+- 設計と実装の差分は変更管理し、生成物で設計仕様を無断上書きしない、という設計書の記述
+
+### 9.2 未承認の詳細提案
+
+次は `api-design.md` 0.1 第12節と `openapi.yaml` の Draft である。確定仕様としては扱わない。
+
+- OpenAPI 3.1.0 を候補とし、版を固定する案
+- 生成物の配置例 `generated/openapi.json`
+- 型生成元を検証済み実装 OpenAPI へ一本化する案
+- oasdiff 等による互換性チェック
+- Swagger UI / OpenAPI の公開範囲
+- ツール版、生成パス、互換性ゲート、ブランチ保護。確定時期は BD-020 / Phase 3
+- 認証確定後の契約更新。BD-013 / BD-014
 
 ## 10. 採用理由
 
@@ -85,3 +105,4 @@ BD-013/014の認証、BD-020のCI/CD、BD-021テスト設計、Phase 3のツー�
 | 日付 | 内容 |
 |---|---|
 | 2026-12-25 | 初版、Proposed |
+| 2026-12-25 | 関連 PR #62 を追記した。STEP 8 方針と Draft 詳細を分けた。Status は Proposed のまま |
