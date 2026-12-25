@@ -22,7 +22,7 @@ Proposed
 ## 5. 関連タスク・Issue
 
 - BD-012 / [#29](https://github.com/YuyaK0409/Inventory-Management--System/issues/29)（CLOSED。設計書 1.0 承認とは別）
-- Pull Request: BD-012 設計書（[#62](https://github.com/YuyaK0409/Inventory-Management--System/pull/62)）。本 ADR 追記の Pull Request は未作成
+- Pull Request: BD-012 設計書（[#62](https://github.com/YuyaK0409/Inventory-Management--System/pull/62)）。本 ADR 追記（[#63](https://github.com/YuyaK0409/Inventory-Management--System/pull/63)）
 - 関連要件: FR-018〜020、NFR-SEC-004、NFR-REL-001〜003、BD-012-D12〜14
 
 ## 6. 背景・課題
