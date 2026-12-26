@@ -1,13 +1,13 @@
 # BD-014 権限マトリクス
 
 - 文書ID: BD-DOC-014-PM
-- Version: 0.3
-- Status: Draft（最終レビュー指摘を反映。正式承認前）
+- Version: 1.0
+- Status: Approved（2026-12-26。親文書と同時に確定）
 - 作成日: 2026-12-26
 - 親文書: [認証・認可基本設計書](authentication-authorization-design.md)
 - 対象 Issue: [BD-014 #31](https://github.com/YuyaK0409/Inventory-Management--System/issues/31)
 
-本書は、既存 OpenAPI 0.1.0 の全 operation と、BD-014 で追加する認証 API の権限案である。認可は FastAPI で行う。Frontend の非表示だけに依存しない。Deny by Default とする。
+本書は、既存 OpenAPI 0.1.0 の全 operation と、BD-014 で追加する認証 API の権限である。認可は FastAPI で行う。Frontend の非表示だけに依存しない。Deny by Default とする。
 
 凡例:
 
@@ -23,7 +23,7 @@
 
 業務更新 API は、開始時の権限だけで確定しない。操作者の `users` 行をロックしたあと、最新のセッション、有効状態、Role を再確認する。再確認で失効していれば 401、権限不足なら 403 とし、業務データは変えない。
 
-CLI による初期 Admin 作成と緊急復旧は、本マトリクスの HTTP operation ではない。Session Manager を使える運用者だけが実行する。詳細は親文書第 6 節とする。
+CLI による初期 Admin 作成と緊急復旧は、本マトリクスの HTTP operation ではない。CLI 実行権限を持つ運用者だけが実行する。Session Manager の接続権限だけでは実行できない。詳細は親文書第 6 節とする。
 
 ## 1. 認証 API
 
@@ -36,7 +36,7 @@ CLI による初期 Admin 作成と緊急復旧は、本マトリクスの HTTP 
 | `changeOwnPassword` | POST `/api/v1/auth/password` | 401 | 許可 | 許可 | 401 | 許可 | FR-018 |
 | `resetUserPassword` | POST `/api/v1/users/{id}/password-reset` | 401 | 403 | 許可 | 401 | 403 | FR-019 |
 
-`getMe`、`getCsrf`、`changeOwnPassword`、`resetUserPassword` は OpenAPI 0.1.0 に未記載の追加候補である。
+`getMe`、`getCsrf`、`changeOwnPassword`、`resetUserPassword` は OpenAPI 0.1.0 に未記載であり、変更管理で契約へ反映する。
 
 ログインは、Cookie のブラウザ識別子と CSRF Token の両方が有効なときだけ進む。失敗後は新しいログイン前 Token が必要である。
 
@@ -105,3 +105,4 @@ Admin と Staff は、Must の業務操作を同じ権限で実行できる。�
 | 2026-12-26 | 0.1 Draft | OpenAPI 0.1.0 の全 operation と追加認証 API の権限案を作成した |
 | 2026-12-26 | 0.2 Draft | 保護 API の 401 / 403 の読み方を追記した。operation の権限自体は変えていない |
 | 2026-12-26 | 0.3 Draft | 業務更新時のロック後再確認と、CLI が HTTP 権限表の対象外であることを追記した。operation の権限自体は変えていない |
+| 2026-12-26 | 1.0 Approved | CLI 実行権限と SSM 接続権限を区別した。operation の権限自体は変えていない |

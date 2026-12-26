@@ -2,15 +2,15 @@
 
 - 文書ID: BD-DOC-014
 - 文書名: 認証・認可基本設計書
-- Version: 0.3
-- Status: Draft（最終レビュー指摘と追加意思決定 5 項目を反映。正式承認と TBD の解消は未実施）
+- Version: 1.0
+- Status: Approved（2026-12-26。責任者の最終修正指示に基づき確定。要件定義書本文の TBD 解消と ADR-004 の Accepted は別作業）
 - 作成日: 2026-12-26
 - 対象: [BD-014 / Issue #31](https://github.com/YuyaK0409/Inventory-Management--System/issues/31) / WBS 2.14
 - 依存: BD-013。比較書は 0.3 Draft、ADR-004 は Proposed
 - 関連成果物: [権限マトリクス](permission-matrix.md)、[認証テストケース](authentication-test-cases.md)
 - ADR: [ADR-004](../adr/ADR-004-postgresql-session-authentication.md)（Proposed）
 
-本書は BD-014 の基本設計 Draft である。WBS と Issue #31 の完了条件は、Staff が利用者管理できないことが書いてあることである。本書はその条件を含むが、文書承認、NFR-TBD-010 / 011、OPEN-17、SCOPE-TBD-006 の正式解消は別である。
+本書は BD-014 の基本設計である。WBS と Issue #31 の完了条件は、Staff が利用者管理できないことが書いてあることである。本書はその条件を含む。NFR-TBD-010 / 011、OPEN-17、SCOPE-TBD-006 の要件定義書上の正式解消と、比較書・ADR-004 の状態更新は、本書の承認だけでは完了扱いにしない。
 
 ## 1. 目的・範囲・参照
 
@@ -41,7 +41,8 @@ Admin と Staff の固定 RBAC、サーバー側セッション、初期 Admin�
 
 - 確定方針: 2026-12-26 の BD-014 意思決定 14 項目
 - 追加意思決定: 同日の最終レビューで責任者が承認した 5 項目
-- 追加提案: 設計案承認で採用した BD-014-P01〜P14。P13 は追加意思決定 3 により廃止し、P15 に置き換える。P16 は追加意思決定 5。P17 と P18 は最終レビューへの設計案であり、文書正式承認前である
+- 追加提案: 設計案承認で採用した BD-014-P01〜P14。P13 は追加意思決定 3 により廃止し、P15 に置き換える。P16 は追加意思決定 5。P17 と P18 は 0.3 の設計案であり、1.0 で本文の確定内容とした
+- 最終修正: 2026-12-26 の Version 0.3 最終レビュー対応。試行制限のロック保持、CLI の本パスワード、ログイン前 CSRF の再発行を確定した
 - 未決: 後続または責任者が決める事項
 - 公式制約: 公式資料で確認した動作
 
@@ -67,10 +68,13 @@ Issue #30 は CLOSED だが、比較書は 0.3 Draft、ADR-004 は Proposed、NF
 | BD-014-P14 | 初期化済み判定は `auth_bootstrap` | 2026-12-26 のレビュー対応承認。追加意思決定 4 で再確認 |
 | BD-014-P15 | CLI のパスワードは `getpass` 等の非表示対話入力 | 追加意思決定 3 |
 | BD-014-P16 | 緊急復旧は権限を持つ運用者の明示判断、理由記録、監査 | 追加意思決定 5 |
-| BD-014-P17 | ログイン前 CSRF の消費はログイン本体と別トランザクションで COMMIT する | 最終レビュー M-02 への設計案。文書正式承認前 |
-| BD-014-P18 | 業務更新は操作者 `users` 行を先にロックし、COMMIT まで保持する | 最終レビュー M-01 への設計案。文書正式承認前 |
+| BD-014-P17 | ログイン前 CSRF の消費はログイン本体と別トランザクションで COMMIT する | 0.3 の設計案。1.0 本文で確定 |
+| BD-014-P18 | 業務更新は操作者 `users` 行を先にロックし、COMMIT まで保持する | 0.3 の設計案。1.0 本文で確定 |
+| BD-014-P19 | アカウント試行制限は判定から検証・カウンタ確定まで行ロックを保持する | 2026-12-26 の最終修正指示 |
+| BD-014-P20 | CLI で設定するパスワードは本パスワード。復旧後は変更必須にしない | 同上。BD-014-TBD-007 を解消 |
+| BD-014-P21 | ログイン前 CSRF は同一ブラウザ 1 行を再発行時に原子的更新する | 同上 |
 
-これらの承認は設計案または追加方針の承認であり、本書の正式承認ではない。過去に未承認だった事項を、今回の反映だけで承認済みにはしない。
+過去に承認根拠を確認できない事項は、承認済みとして扱わない。P01〜P12、P14〜P16 の根拠は上表のとおりである。
 
 ### 1.2 追加意思決定 5 項目
 
@@ -130,26 +134,33 @@ Next.js と FastAPI は、ブラウザから同一 Origin で使う。Staging / 
 
 共通規則。先に取る資源から書く。
 
-1. 最後の Admin 判定、初期化 CLI、緊急復旧 CLI は、共通の transaction advisory lock を先に取る
-2. 関係する `users` 行は ID 昇順で `FOR UPDATE` する。操作者と対象が異なる場合も ID 昇順を守る
-3. その後、対象の `sessions` 行を更新する
-4. 業務更新では、続けて BD-010 / BD-012 の業務ロックへ進む。受注系は冪等性キー、受注ヘッダ、在庫を `product_id` 昇順。入庫系は冪等性キー、発注ヘッダ、対象明細と在庫
-5. 認証・利用者管理だけのトランザクションでは、受注行と在庫行をロックしない
-6. 業務更新のトランザクションでは、認証系ロックを業務ロックより先に取る。逆順は使わない
+認証関連のロックは、次の順以外を使わない。短い独立トランザクションは、次の資源を取る前に COMMIT して解放する。
+
+1. IP の `login_attempts` 行。ログイン要求の短い独立トランザクションだけで取る
+2. ログイン前 CSRF 行。消費または再発行の短い独立トランザクションだけで取る
+3. アカウントの `login_attempts` 行。制限判定からパスワード検証、結果に応じたカウンタ確定まで保持する
+4. 最後の Admin 判定、初期化 CLI、緊急復旧 CLI は、共通の transaction advisory lock
+5. 関係する `users` 行は ID 昇順で `FOR UPDATE` する。操作者と対象が異なる場合も ID 昇順を守る
+6. その後、対象の `sessions` 行を更新する
+7. 業務更新では、続けて BD-010 / BD-012 の業務ロックへ進む。受注系は冪等性キー、受注ヘッダ、在庫を `product_id` 昇順。入庫系は冪等性キー、発注ヘッダ、対象明細と在庫
+8. 認証・利用者管理だけのトランザクションでは、受注行と在庫行をロックしない
+9. 業務更新のトランザクションでは、認証系ロックを業務ロックより先に取る。逆順は使わない
 
 この順序により、ログアウトや無効化が `users` を先に取り、業務更新が在庫を先に取ってから `users` を待つ、という交差を避ける。デッドロックの完全防止は保証しない。発生時は PostgreSQL が一方を中止し、アプリは安全側に失敗を返す。
 
-ログイン成功後:
+ログイン処理:
 
-1. ログイン前 CSRF を別トランザクションで消費し、COMMIT する
-2. 試行制限を別トランザクションで判定・更新し、COMMIT する
-3. FastAPI が Argon2id で検証する。この間は `users` 行をロックしない
-4. 失敗なら試行制限トランザクションでカウンタを保存し、401 または 429。失敗監査は別トランザクション
-5. 成功なら対象 `users` 行を `FOR UPDATE` する
-6. `password_hash`、`password_changed_at`、`is_active`、`role`、`must_change_password`、仮パスワード期限を、ロック後の `clock_timestamp()` で再検証する
-7. 不一致ならセッションを作らず失敗にする
-8. 期限切れ未失効セッションを失効し、Last Login Wins で旧セッションを失効する
-9. 新セッションを INSERT し、成功監査をして COMMIT する
+1. IP 要求回数を短い独立トランザクションで一度だけ加算し、COMMIT する。CSRF 検証で拒否する要求も含める
+2. ログイン前 CSRF を別トランザクションで消費し、COMMIT する
+3. アカウント試行制限行を `FOR UPDATE` し、制限中なら 429。このロックは解放しない
+4. FastAPI が Argon2id で検証する。この間もアカウント行ロックを保持する。`users` 行はまだロックしない
+5. 失敗なら同じトランザクションで失敗カウンタを更新し、COMMIT してから 401 または 429 を返す。画面へのエラー応答で ROLLBACK しない。失敗監査は別トランザクション
+6. パスワード検証に成功しても、ログイン完了前に失敗カウンタを消さない
+7. 対象 `users` 行を `FOR UPDATE` する
+8. `password_hash`、`password_changed_at`、`is_active`、`role`、`must_change_password`、仮パスワード期限を、ロック後の `clock_timestamp()` で再検証する
+9. 不一致ならセッションを作らず失敗にする。失敗カウンタは消さない
+10. 期限切れ未失効セッションを失効し、Last Login Wins で旧セッションを失効する
+11. アカウント行ロックを保持したまま、新セッションを INSERT し、当該アカウントの失敗カウンタを消し、成功監査をして COMMIT する
 
 ログアウト、無効化、Role 変更、パスワード変更・リセットでも、対象 `users` をロックしてからセッションを失効する。パスワード変更は、ロック後に現行ハッシュを再検証する。ロックは更新と必要な監査の COMMIT または ROLLBACK まで保持する。
 
@@ -178,31 +189,38 @@ sequenceDiagram
     participant F as FastAPI
     participant D as PostgreSQL
     U->>F: GET /auth/csrf
-    F->>D: ログイン CSRF を保存して COMMIT
+    F->>D: ログイン CSRF を 1 行で保存または再発行して COMMIT
     F-->>U: Token と __Host-login-csrf
     U->>F: POST /auth/login と CSRF、Origin
-    F->>D: CSRF を原子的に消費して COMMIT
-    alt CSRF 消費失敗
-        F-->>U: 403。新しい Token の取得が必要
-    else CSRF 消費成功
-        F->>D: 試行制限を判定・更新して COMMIT
-        alt 制限中
-            F-->>U: 429
-        else 制限なし
-            F->>F: Argon2id で検証
-            alt 検証失敗
-                F->>D: 失敗カウンタと失敗監査を COMMIT
-                F-->>U: 401。消費済み CSRF は再利用不可
-            else 検証成功
-                F->>D: users 行ロックと再検証
-                alt 再検証失敗
-                    F->>D: ROLLBACK
+    F->>D: IP 要求回数を一度だけ加算して COMMIT
+    alt IP 制限中
+        F-->>U: 429
+    else IP 制限なし
+        F->>D: CSRF を原子的に消費して COMMIT
+        alt CSRF 消費失敗
+            F-->>U: 403。新しい Token の取得が必要。IP 回数は残る
+        else CSRF 消費成功
+            F->>D: アカウント試行行を FOR UPDATE
+            alt アカウント制限中
+                F->>D: 制限判定の結果を COMMIT
+                F-->>U: 429。パスワード検証へ進まない
+            else 制限なし
+                F->>F: Argon2id で検証。アカウント行ロックは保持
+                alt 検証失敗
+                    F->>D: 失敗カウンタを更新して COMMIT
                     F->>D: 失敗監査を別トランザクションで COMMIT
-                    F-->>U: 401
-                else 再検証成功
-                    F->>D: 旧セッション失効、新セッション、成功監査
-                    F->>D: COMMIT
-                    F-->>U: __Host-session を発行し login-csrf を破棄
+                    F-->>U: 401。消費済み CSRF は再利用不可
+                else 検証成功
+                    F->>D: users 行ロックと再検証
+                    alt 再検証失敗
+                        F->>D: セッションは作らず COMMIT。失敗カウンタは消さない
+                        F->>D: 失敗監査を別トランザクションで COMMIT
+                        F-->>U: 401
+                    else 再検証成功
+                        F->>D: 旧セッション失効、新セッション、失敗カウンタ消去、成功監査
+                        F->>D: COMMIT
+                        F-->>U: __Host-session を発行し login-csrf を破棄
+                    end
                 end
             end
         end
@@ -217,7 +235,7 @@ sequenceDiagram
     F-->>U: Cookie 削除
 ```
 
-ログイン本体が失敗または ROLLBACK しても、先に COMMIT した CSRF 消費と試行回数は残る。
+ログイン本体が失敗しても、先に COMMIT した IP 要求回数、CSRF 消費、失敗カウンタは残る。エラー応答処理でこれらを ROLLBACK しない。
 
 ### 3.6 実行中の業務操作と失効
 
@@ -259,8 +277,11 @@ sequenceDiagram
 - ログイン失敗後は、新しい Token を `GET /auth/csrf` で取り直す
 - ログイン成功時に `__Host-login-csrf` を破棄する
 - 期限切れ行は定期削除する
-- 同一ブラウザ識別子の未消費 Token は最大 1 件とする追加提案である。再発行時は旧行を消費済みにする。複数タブは、最後に発行した Token を使う
-- `GET /auth/csrf` の発行制限は必要である。具体の回数と窓は BD-014-TBD-005 とし、未承認の数値は確定しない
+- 同一ブラウザ識別子につき `login_csrf_tokens` は 1 行とする。`browser_id_hash` の UNIQUE と一致させる
+- 再発行時は、既存行の Token ハッシュ、有効期限、`consumed_at` を同一 UPDATE で原子的に置き換える。`consumed_at` は NULL に戻す
+- 旧 Token ハッシュは行から消えるため、旧 Token ではログインできない
+- 複数タブで再発行が競合した場合は、行ロックで直列化する。最後に COMMIT した Token だけが有効である
+- `GET /auth/csrf` の発行制限は必要である。具体の回数と窓は BD-014-TBD-005 とし、実装開始前に決める
 
 ### 4.3 ログイン後 CSRF
 
@@ -302,7 +323,7 @@ sequenceDiagram
 - 平文を返してよいのは、`POST /users` と `POST /users/{id}/password-reset` の成功応答だけ
 - これらの応答も `Cache-Control: no-store` とする
 - 画面での受け渡し方法は BD-015
-- CLI はこの仮パスワード発行方式を使わない。CLI は運用者が非表示入力したパスワードをハッシュ保存する
+- CLI はこの仮パスワード発行方式を使わない。初期 Admin と緊急復旧で設定するパスワードは、非表示入力による本パスワードとする
 
 秘密を応答に含めてよい操作:
 
@@ -318,7 +339,7 @@ sequenceDiagram
 
 ## 6. 初期 Admin と緊急復旧
 
-SCOPE-TBD-006 への設計案である。承認まで要件上の未決は残す。
+SCOPE-TBD-006 への設計結論である。要件定義書本文への記録は変更管理で行う。
 
 初期化済み判定は `auth_bootstrap` の単一行で行う。`initialized_at` が入っていれば初期化済みとする。
 
@@ -329,10 +350,13 @@ SCOPE-TBD-006 への設計案である。承認まで要件上の未決は残す
 - DB マイグレーションとは分ける
 - パスワードは Python の `getpass.getpass` など、端末でエコーしない対話入力とする
 - 確認のため 2 回入力し、一致した場合だけ進む
+- 対象 Admin、実行理由、対象環境、パスワードなどの操作者入力は、トランザクション開始前に終える。入力待ちで DB ロックを保持しない
 - 平文の標準出力、コマンドライン引数、環境変数への事前設定、一時ファイル保存、SSM セッションログへの出力を禁止する
 - AWS 公式は、Session Manager が入力コマンドと出力を記録し得ること、秘密入力時はエコーを止めることを案内している。`getpass` がエコーなし入力を使えない場合は `GetPassWarning` となり、その実行は失敗扱いにする
 - パスワード方針は第 5 節と同じ
 - 同じ advisory lock を使う
+- Session Manager へ接続できることと、CLI を実行できることは別権限とする。SSM 接続権限だけでは復旧操作を許可しない
+- CLI 実行権限の具体的な強制方法は、インフラ構築前の必須確認事項とする。BD-014-TBD-008
 
 初期化 CLI:
 
@@ -342,39 +366,41 @@ SCOPE-TBD-006 への設計案である。承認まで要件上の未決は残す
 - 途中失敗は ROLLBACK する。`initialized_at` も Admin 行も残さない
 - 固定パスワードは禁止する
 - 初期化済みなら再実行を拒否する
-- 初期化で設定したパスワードは本パスワードとし、`must_change_password = false` とする案。画面登録の仮パスワードとは分ける。この区分は追加提案である
+- 初期化で設定したパスワードは本パスワードとする。`must_change_password = false`、`temporary_password_expires_at = NULL`、`password_changed_at` を更新する。画面登録の仮パスワードとは分ける
 
 緊急復旧 CLI:
 
 - 初期化 CLI とは別コマンド
 - システムがパスワード忘れを自動判定しない
-- 実行できるのは、Session Manager を使える権限を持つ運用者だけである。IAM 設計 0.3 Draft では Inventory-Operator と Inventory-InfraAdmin が Session Manager を使える案である
+- 実行できるのは、CLI 実行権限を持つ運用者だけである。Session Manager の接続権限だけでは実行できない
+- IAM 設計 0.3 Draft では Inventory-Operator と Inventory-InfraAdmin が Session Manager を使える案である。この接続可否と CLI 実行可否は同一視しない
 - 運用者が必要性を明示判断し、対象 Admin、実行理由、対象環境を入力する。理由が空なら実行しない
+- 復旧対象は、既存の正当な Admin である。Staff や存在しない利用者は対象にしない
 - 実行条件: 初期化済み、かつ操作可能な有効 Admin が 0 人
 - 操作可能とは、有効かつパスワードを知っている Admin が画面から操作できる状態を指す。この判定は運用者の申告と DB 上の有効 Admin 状態を組み合わせ、アプリが忘れを推定しない
 - 通常の利用者登録 API の代わりにはしない
-- 成功時は対象 Admin のパスワードハッシュを更新し、既存セッションをすべて失効し、監査を同一トランザクションで COMMIT する
-- 監査項目: 対象 Admin、実行者、実行理由、対象環境、結果
+- 成功時は対象を `role = admin`、`is_active = true`、`must_change_password = false`、`temporary_password_expires_at = NULL` とし、パスワードハッシュと `password_changed_at` を更新し、既存セッションをすべて失効し、監査を同一トランザクションで COMMIT する
+- 監査項目: 操作者、対象 Admin、対象環境、実行理由、結果
 - 失敗時は ROLLBACK し、失敗監査を別トランザクションで残す
 - 最後の Admin 保護と矛盾させない。復旧は有効 Admin を 0 人のまま残す操作ではない
 - 詳細な運用手順は BD-018 と BD-019 へ渡す
 
 ```mermaid
 flowchart TD
-    A[権限を持つ運用者が SSM で EC2 に入る] --> B{初期化か緊急復旧か}
-    B -->|初期化| C[共通 advisory lock]
-    B -->|緊急復旧| R[理由と対象環境を入力]
-    R --> C
-    C --> D{実行条件を満たすか}
-    D -->|いいえ| E[拒否監査を COMMIT]
-    D -->|はい| F[getpass でパスワードを非表示入力]
-    F --> G{入力と方針を満たすか}
-    G -->|いいえ| H[更新せず終了]
-    G -->|はい| I[ハッシュ保存。緊急復旧なら既存セッション失効]
+    A[CLI 実行権限を持つ運用者が操作する] --> B{初期化か緊急復旧か}
+    B -->|初期化| C[対象環境と本パスワードを非表示入力]
+    B -->|緊急復旧| R[対象 Admin、理由、環境、本パスワードを入力]
+    C --> D[入力完了後にトランザクション開始]
+    R --> D
+    D --> E[共通 advisory lock]
+    E --> F{実行条件を満たすか}
+    F -->|いいえ| G[拒否監査を COMMIT]
+    F -->|はい| H[本パスワードのハッシュを保存]
+    H --> I[緊急復旧なら Admin 状態を戻し既存セッションを全失効]
     I --> J[成功監査を同一トランザクションで COMMIT。初期化なら initialized_at も入れる]
     J --> K{COMMIT 成功?}
-    K -->|いいえ| RLB[ROLLBACK]
-    K -->|はい| L[平文を出力せず終了]
+    K -->|いいえ| L[ROLLBACK]
+    K -->|はい| M[平文を出力せず終了]
 ```
 
 ## 7. ユーザー管理
@@ -394,11 +420,12 @@ stateDiagram-v2
     active --> disabled: Admin が無効化
     disabled --> pending_password: Admin が再有効化。旧セッションは戻さない
     active --> pending_password: Admin がパスワードリセット
-    disabled --> pending_password: 緊急復旧 CLI。旧セッションは戻さない
-    active --> pending_password: 緊急復旧 CLI。操作可能な Admin が 0 人のとき
+    disabled --> active: 緊急復旧 CLI。本パスワード。旧セッションは戻さない
+    active --> active: 緊急復旧 CLI。本パスワード。既存セッションは失効
+    pending_password --> active: 緊急復旧 CLI。本パスワード
 ```
 
-`pending_password` は `must_change_password = true` で表す。独立した status 列は置かない案とする。初期化 CLI で作る最初の Admin は、追加提案どおり `active` から開始する。
+`pending_password` は `must_change_password = true` で表す。独立した status 列は置かない案とする。初期化 CLI で作る最初の Admin は `active` から開始する。緊急復旧後は `role = admin`、`is_active = true`、`must_change_password = false` とする。
 
 ## 8. 最後の Admin 保護
 
@@ -449,24 +476,32 @@ PostgreSQL で管理する。永久ロックはしない。アカウント制限
 | アカウント | 固定窓 15 分以内に 5 回失敗 | 15 分 |
 | IP | 固定窓 5 分間に 60 回のログイン要求 | 窓が終わるまで |
 
-処理。試行制限はログイン本体と別トランザクションにする。
+処理。IP 側は短い独立トランザクション、アカウント側は検証完了までロックを保持する。
 
-1. IP 行を `INSERT ... ON CONFLICT DO NOTHING` し、`SELECT ... FOR UPDATE` する
-2. `locked_until` が `clock_timestamp()` より未来なら、窓の初期化をせず 429
-3. IP の窓が 5 分を超えていれば、要求回数だけを初期化する。有効な `locked_until` は消さない
-4. IP 制限中なら 429。この応答でも、そこまでの要求回数は COMMIT して残す
-5. アカウント行も同様に確保する。未登録 `login_id` でも作る
-6. アカウントの `locked_until` が未来なら 429。窓初期化でロックを早期解除しない
-7. アカウントの窓が 15 分を超えていれば、失敗回数だけを初期化する
-8. ここまでの判定と IP 要求回数の加算を COMMIT する
-9. FastAPI がパスワードを検証する
-10. 失敗なら別トランザクションでアカウント失敗回数を増やす。5 回到達で `locked_until = clock_timestamp() + 15 分`。401 を返す場合も回数を COMMIT する
-11. 成功なら当該アカウントの失敗カウンタを消す。IP の要求回数は消さない
-12. IP の要求回数は、成否にかかわらずログイン要求ごとに増やす
+IP:
+
+1. `POST /auth/login` を受けたら、CSRF 検証より前に IP 行を確保する
+2. IP 行を `INSERT ... ON CONFLICT DO NOTHING` し、`SELECT ... FOR UPDATE` する
+3. `locked_until` が `clock_timestamp()` より未来なら、窓の初期化をせず、要求回数を一度加算して COMMIT し、429
+4. IP の窓が 5 分を超えていれば、要求回数だけを初期化する。有効な `locked_until` は消さない
+5. 要求回数を一度だけ加算する。CSRF 拒否、認証失敗、成功のいずれでも加算は 1 回だけ
+6. 加算後に上限を超えていれば制限を設定し、COMMIT して 429
+7. 制限内なら COMMIT して次へ進む
+
+アカウント:
+
+1. CSRF 消費に成功したあと、アカウント行を同様に確保する。未登録 `login_id` でも作る
+2. アカウントの `locked_until` が未来なら 429。窓初期化でロックを早期解除しない。パスワード検証へ進まない
+3. アカウントの窓が 15 分を超えていれば、失敗回数だけを初期化する
+4. 行ロックを保持したまま FastAPI がパスワードを検証する
+5. 失敗なら失敗回数を増やす。5 回到達で `locked_until = clock_timestamp() + 15 分`。COMMIT してから 401 または 429 を返す
+6. 5 回目の失敗が COMMIT されたあと、待機していた次の要求はロック取得後に 429 となり、パスワード検証へ進まない
+7. 失敗カウンタのリセットは、セッション発行まで含めてログインが成功した場合に限る
+8. 成功しても IP の要求回数は消さない
 
 - 制限時は 429 `RATE_LIMITED` とし、`Retry-After` に解除までの秒数を付ける
-- 同時リクエストで上限を超えて検証に進まないよう、行ロック中に判定と更新を行う
-- ログイン本体の失敗や ROLLBACK で、COMMIT 済みの試行回数を消さない
+- カウンタ更新は認証失敗時にも COMMIT する。エラー応答で ROLLBACK しない
+- ロック待機のタイムアウト、トランザクションタイムアウト、DB 障害では認証を続けず、安全側に失敗させる。503 または制限時の 429 とし、検証成功扱いにしない
 - 期限切れ行は定期削除する
 - クライアント IP は、ALB が `append` した `X-Forwarded-For` の右端を使う。ALB の既定は `append` である
 
@@ -551,7 +586,7 @@ DB 1.0 本文は更新しない。以下は変更候補である。認証用の�
 |---|---|---|
 | BD-010 1.0 | `users`、`products`、`suppliers`、`inventories`、`inventory_movements`、`orders`、`order_items`、`shipments`、`purchase_orders`、`purchase_order_items`、`receipts` | 11 |
 | BD-012 Draft | `idempotency_keys` | 1 |
-| BD-014 Draft | `sessions`、`login_attempts`、`audit_logs`、`login_csrf_tokens`、`auth_bootstrap` | 5 |
+| BD-014 | `sessions`、`login_attempts`、`audit_logs`、`login_csrf_tokens`、`auth_bootstrap` | 5 |
 | 合計 | 変更管理後の候補 | 17 |
 
 `users` への列追加はテーブル数に含めない。
@@ -609,7 +644,7 @@ erDiagram
 | 論理名 | 物理名 | 型 | NULL | 制約 | 役割 |
 |---|---|---|---|---|---|
 | パスワードハッシュ | `password_hash` | VARCHAR | 不可 | なし | Argon2id の PHC 文字列 |
-| パスワード変更必須 | `must_change_password` | BOOLEAN | 不可 | なし | 登録時 TRUE |
+| パスワード変更必須 | `must_change_password` | BOOLEAN | 不可 | なし | 画面登録時 TRUE。CLI の本パスワードでは FALSE |
 | 仮パスワード期限 | `temporary_password_expires_at` | TIMESTAMPTZ | 可 | なし | 発行 + 24 時間 |
 | パスワード更新日時 | `password_changed_at` | TIMESTAMPTZ | 可 | なし | 再検証用 |
 
@@ -653,10 +688,10 @@ erDiagram
 | 物理名 | 型 | 制約 |
 |---|---|---|
 | `id` | BIGINT IDENTITY | PK |
-| `browser_id_hash` | CHAR(64) | UNIQUE |
-| `token_hash` | CHAR(64) | UNIQUE |
-| `expires_at` | TIMESTAMPTZ | NOT NULL |
-| `consumed_at` | TIMESTAMPTZ | NULL 可 |
+| `browser_id_hash` | CHAR(64) | UNIQUE。同一ブラウザは 1 行 |
+| `token_hash` | CHAR(64) | UNIQUE。再発行時に置き換える |
+| `expires_at` | TIMESTAMPTZ | NOT NULL。再発行時に更新する |
+| `consumed_at` | TIMESTAMPTZ | NULL 可。再発行時は NULL に戻す |
 
 ### 14.5 audit_logs
 
@@ -700,44 +735,59 @@ erDiagram
 
 | 要件・未決 | 本書での扱い | 正式解消 |
 |---|---|---|
-| NFR-TBD-010 | PostgreSQL セッションを前提にする | 比較書と本書の承認時 |
-| NFR-TBD-011 / OPEN-17 | 権限マトリクス Draft を置く | 本書承認時 |
-| SCOPE-TBD-006 | CLI による初期 Admin 案 | 本書承認時 |
+| NFR-TBD-010 | PostgreSQL セッションを前提にする | 要件定義書への記録は変更管理。比較書承認と ADR Accepted は別 |
+| NFR-TBD-011 / OPEN-17 | 権限マトリクス 1.0 を置く | 要件定義書への記録は変更管理 |
+| SCOPE-TBD-006 | CLI による初期 Admin を本書で確定 | 要件定義書への記録は変更管理 |
 | NFR-TBD-009 | 監査 90 日は設計方針 | BD-019 と要件判断 |
 | NFR-OPS-002 | 30 日は暫定。設計はアプリログ 14 日 | BD-019 |
 | NFR-TBD-013 | 脆弱性検査の合格基準 | Phase 3 |
 | Issue #30 CLOSED と Draft 文書 | 差を記録する | BD-022 まで |
 
-変更管理 Issue の候補名: `BD-CHANGE-004：BD-014 認証・認可設計に伴う DB / API / 関連設計書の更新`。
+変更管理 Issue の候補:
+
+- ID: BD-CHANGE-004
+- タイトル: `BD-013・BD-014 認証・認可設計に伴う関連設計書の更新`
+- BD-013 と BD-014 の反映を同一 Issue にまとめ、重複起票を防ぐ
 
 確認結果:
 
-- GitHub 上の変更管理 Issue は #54 `BD-CHANGE-001` だけが OPEN
+- GitHub 上の変更管理 Issue は #54 `BD-CHANGE-001` だけが OPEN。対象は S3 Gateway Endpoint であり、本候補と重複しない
 - 文書上の候補として BD-CHANGE-002 が BD-011 にある。Issue としては存在しない
 - BD-CHANGE-003 は文書上も Issue 上も未使用
-- 比較書 0.3 Draft は同じ BD-CHANGE-004 番号で、名称が `BD-013 PostgreSQL セッション認証に伴う関連設計書の更新` になっている
-- 起票時は番号と、BD-013 分を同一 Issue に含めるかを責任者が決める。今回は起票しない
+- 比較書 0.3 Draft は同じ BD-CHANGE-004 番号で別名を使っている。起票時は本タイトルへ揃える
+- 今回は起票しない
+
+対象:
+
+- DB: 17 テーブル構成候補。`users` 列追加、認証 5 テーブル、冪等性 1 テーブル
+- API 契約: securitySchemes、追加 API、Cookie、CSRF、エラー、no-store
+- ADR-004: 方式の詳細参照。Status 更新は別承認
+- 関連要件: NFR-TBD-010 / 011、OPEN-17、SCOPE-TBD-006 の要件本文への記録
+- ロック順序: 業務更新の前に認証系ロックを取る順序
 
 ## 16. 未決事項
 
-| ID | 内容 | 担当 | 決定時期 |
-|---|---|---|---|
-| NFR-TBD-010 | 認証方式の正式結論 | プロジェクト責任者 | 比較書と本書の承認時 |
-| NFR-TBD-011 / OPEN-17 | 権限マトリクスの承認 | プロジェクト責任者 | 本書の承認時 |
-| SCOPE-TBD-006 | 初期 Admin 作成方法の承認 | プロジェクト責任者 | 本書の承認時 |
-| NFR-TBD-009 | 監査範囲と保存期間 | プロジェクト責任者 | BD-019 |
-| NFR-TBD-013 | 脆弱性検査の失敗条件 | プロジェクト責任者 | Phase 3 |
-| BD-014-TBD-001 | pepper の採否 | プロジェクト責任者 | 実装前 |
-| BD-014-TBD-002 | 失効セッションの保持日数 | プロジェクト責任者 | BD-018 / BD-019 |
-| BD-014-TBD-003 | 弱いパスワード拒否リストの正本 | プロジェクト責任者 | 実装前 |
-| BD-014-TBD-004 | `csrf_secret` の保管場所 | プロジェクト責任者 | 実装前。Secrets Manager 候補 |
-| BD-014-TBD-005 | ログイン前 CSRF 発行の回数と窓 | プロジェクト責任者 | 本書承認前または実装前 |
-| BD-014-TBD-006 | HMAC キーローテーション時に旧キーを残す時間 | プロジェクト責任者 | 実装前。案は 8 時間 |
-| BD-014-TBD-007 | 初期化 CLI で設定したパスワードの初回変更要否 | プロジェクト責任者 | 本書承認前。案は変更不要 |
-| BD-010-TBD-001 | `login_id` の長さ | プロジェクト責任者 | DB 変更管理 |
-| BD-006-TBD-007 | Session Manager のログ保存 | プロジェクト責任者 | BD-019 または構築前 |
-| Issue #30 | Close 済みだが比較書は Draft | プロジェクト責任者 | BD-022 |
-| BD-CHANGE-004 | 候補番号の名称衝突と比較書分の扱い | プロジェクト責任者 | 起票時 |
+| ID | 内容 | 担当 | 決定時期 | 完了条件 |
+|---|---|---|---|---|
+| NFR-TBD-010 | 認証方式の要件上の正式結論 | プロジェクト責任者 | 変更管理 / BD-022 | 公開前。要件本文へ結論を残す |
+| NFR-TBD-011 / OPEN-17 | 権限細目の要件上の記録 | プロジェクト責任者 | 変更管理 / BD-022 | 公開前。権限マトリクス 1.0 と矛盾しない |
+| SCOPE-TBD-006 | 初期 Admin 方法の要件上の記録 | プロジェクト責任者 | 変更管理 / BD-022 | 公開前。本書第 6 節と矛盾しない |
+| NFR-TBD-009 | 監査範囲と保存期間 | プロジェクト責任者 | BD-019 | 公開前。監査 90 日方針との差を解消または保留記録 |
+| NFR-TBD-013 | 脆弱性検査の失敗条件 | プロジェクト責任者 | Phase 3 | 実装開始前ではなく、CI 本運用前 |
+| BD-014-TBD-001 | pepper の採否 | プロジェクト責任者 | 実装前 | 実装開始前 |
+| BD-014-TBD-002 | 失効セッションの保持日数 | プロジェクト責任者 | BD-018 / BD-019 | 公開前 |
+| BD-014-TBD-003 | 弱いパスワード拒否リストの正本 | プロジェクト責任者 | 実装前 | 実装開始前 |
+| BD-014-TBD-004 | `csrf_secret` の保管場所 | プロジェクト責任者 | 実装前。Secrets Manager 候補 | 実装開始前 |
+| BD-014-TBD-005 | ログイン前 CSRF 発行の回数と窓 | プロジェクト責任者 | 実装前 | 実装開始前 |
+| BD-014-TBD-006 | HMAC キーローテーション時に旧キーを残す時間 | プロジェクト責任者 | 実装前。案は 8 時間 | 実装開始前 |
+| BD-014-TBD-008 | CLI 実行権限と SSM 接続権限の強制方法 | プロジェクト責任者 | インフラ構築前 | 公開前。SSM 接続だけでは CLI を実行できない |
+| BD-010-TBD-001 | `login_id` の長さ | プロジェクト責任者 | DB 変更管理 | 実装開始前 |
+| BD-006-TBD-007 | Session Manager のログ保存 | プロジェクト責任者 | BD-019 または構築前 | 公開前 |
+| Issue #30 | Close 済みだが比較書は Draft | プロジェクト責任者 | BD-022 | 基本設計承認時 |
+| ADR-004 | Proposed のまま | プロジェクト責任者 | BD-022 | 基本設計承認時 |
+| BD-CHANGE-004 | 関連設計書への反映 | プロジェクト責任者 | 起票承認後 | 実装開始前 |
+
+BD-014-TBD-007 は、CLI パスワードを本パスワードとする決定により解消した。
 
 ## 17. 参照した公式仕様
 
@@ -763,3 +813,4 @@ erDiagram
 | 2026-12-26 | 0.1 Draft | 意思決定 14 項目と追加提案 P01〜P10 に基づき、認証・認可の基本設計案を作成した。承認済み文書は更新していない |
 | 2026-12-26 | 0.2 Draft | 初回レビューの M-01〜M-06 と Minor を反映した。同時実行、CSRF、試行制限、仮パスワード、初期 Admin、監査の多重度、P01〜P14 の一覧を更新した。正式承認は未実施 |
 | 2026-12-26 | 0.3 Draft | 最終レビューの M-01〜M-04 と Minor、追加意思決定 5 項目を反映した。業務更新の行ロック、CSRF 消費の独立 COMMIT、試行回数の保持、CLI の非表示入力、P13 廃止、17 テーブル候補を書いた。正式承認は未実施 |
+| 2026-12-26 | 1.0 Approved | 0.3 最終レビューの残指摘を反映した。アカウント試行制限のロック保持、IP 要求回数の独立加算、CLI 本パスワードと復旧後状態、CSRF 再発行、BD-CHANGE-004 の統合案を確定した。テストは未実施。要件定義書と ADR-004 の状態は更新していない |
