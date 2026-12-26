@@ -132,7 +132,7 @@ README の一覧にも、ID、タイトル、Status、関連タスクを載せ�
 | ADR-001 | 在庫変更履歴の記録単位、関連付け、保護、トランザクション | Proposed | BD-011 | [ADR-001-inventory-movement-history.md](ADR-001-inventory-movement-history.md) |
 | ADR-002 | PostgreSQLによるAPI冪等性管理 | Proposed | BD-012 | [ADR-002-api-idempotency.md](ADR-002-api-idempotency.md) |
 | ADR-003 | OpenAPI契約・型定義生成・CI品質ゲート | Proposed | BD-012 | [ADR-003-openapi-contract.md](ADR-003-openapi-contract.md) |
-| ADR-004 | Cognitoによる認証とRedisによるアプリセッション管理 | Proposed | BD-013 | [ADR-004-cognito-redis-authentication.md](ADR-004-cognito-redis-authentication.md) |
+| ADR-004 | FastAPI と PostgreSQL によるセッション認証 | Proposed | BD-013 | [ADR-004-postgresql-session-authentication.md](ADR-004-postgresql-session-authentication.md) |
 
 ## 11. 変更履歴
 
@@ -142,3 +142,4 @@ README の一覧にも、ID、タイトル、Status、関連タスクを載せ�
 | 2026-12-25 | BD-012のADR-002、003（Proposed）を追記。 |
 | 2026-12-25 | ADR-002、ADR-003 に PR #62 を追記し、STEP 8 方針と Draft 詳細を分けた。Status は Proposed のまま |
 | 2026-12-26 | ADR-004 を Proposed で追加した。責任者レビュー前 |
+| 2026-12-26 | ADR-004 を FastAPI と PostgreSQL によるセッション認証へ更新し、ファイル名を変更した。Status は Proposed のまま |

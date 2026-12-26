@@ -2,20 +2,20 @@
 
 - 文書ID: BD-DOC-013
 - 文書名: 認証方式比較書
-- Version: 0.2
-- Status: Draft（レビュー指摘を反映。文書の正式承認と NFR-TBD-010 の解消は未実施）
+- Version: 0.3
+- Status: Draft（責任者の方式変更を反映。文書の正式承認と NFR-TBD-010 の解消は未実施）
 - 作成日: 2026-12-26
 - 対象: [BD-013 / Issue #30](https://github.com/YuyaK0409/Inventory-Management--System/issues/30) / WBS 2.13
 - 後続: [BD-014 / Issue #31](https://github.com/YuyaK0409/Inventory-Management--System/issues/31)
-- ADR: [ADR-004](../adr/ADR-004-cognito-redis-authentication.md)（Proposed）
+- ADR: [ADR-004](../adr/ADR-004-postgresql-session-authentication.md)（Proposed）
 
-本書は BD-013 の方式比較と結論案である。WBS と Issue #30 の完了条件は、未決 NFR-TBD-010 への結論案があることである。STEP 8 の選択記録、本書の承認、ADR の Accepted は別である。
+本書は BD-013 の方式比較と結論案である。WBS と Issue #30 の完了条件は、未決 NFR-TBD-010 への結論案があることである。責任者の方式変更、本書の承認、ADR の Accepted は別である。
 
 ## 1. 目的・範囲・完了条件
 
 NFR-TBD-010（認証方式、計画書 TBD-004）への結論案を残す。FR-018（ログイン・ログアウト）、FR-019（Adminのみユーザー登録・変更）、FR-020（Admin/Staffの区分）、NFR-SEC-004（外部公開前の認証・認可）を維持する。Admin/StaffともMust業務操作を許可し、発注承認はShouldのまま。仕入先変更・無効化は既存APIの対象外。履歴の直接変更・削除を許さない。
 
-BD-013は方式比較・基本方針・影響整理まで。初期Admin、最後のAdmin保護、権限マトリクス全件、API契約・DDL、設定値の最終確定、実装とクラウド構築は後続で扱う。Cognito採用で未承認のSaaS・外部IdP連携や新機能を追加しない。
+BD-013は方式比較・基本方針・影響整理まで。初期Admin、最後のAdmin保護、権限マトリクス全件、API契約・DDL、設定値の最終確定、実装とクラウド構築は後続で扱う。未承認のSaaS・外部IdP連携や新機能は追加しない。
 
 前提: Next.js/TypeScript、FastAPI、PostgreSQL、単一企業・単一倉庫、同時利用者10人。初期EC2/Docker Compose、将来ECS/Fargate。AWS Organizations全体で税込5,000円/月以内（通常計画4,500円、予備500円）。学習時のみ稼働、無承認起動禁止。Staging/Productionは分離し、CIはAWS停止中も実行できるようにする。
 
@@ -23,49 +23,82 @@ BD-013は方式比較・基本方針・影響整理まで。初期Admin、最後
 
 文中の区分は次のとおりとする。
 
-- 選択記録: 比較書が STEP 8 および追加回答として記録した方針。Issue #30 に回答原本は無い
+- 責任者方針: 2026-12-26 にプロジェクト責任者が示した方式変更。比較書 Draft への記録であり、文書の正式承認ではない
 - 提案: 詳細設計の候補。未承認
+- 検討: 採否を後続で決める案
 - 未決: 後続タスクまたは責任者が決める事項
-- 公式制約: 公式資料で確認した Cognito 等の動作。本書の承認事項とは分けて書く
+- 公式制約: 公式資料で確認した動作。本書の承認事項とは分けて書く
+- 履歴: 0.2 Draft までの Cognito + Redis 選択案。現行の結論案ではない
 
 ## 2. 比較と結論案
 
-| 評価軸 | 自前セッション＋PostgreSQL | 自前JWT＋Refresh Token | Cognito＋Redis（選択案） |
+| 評価軸 | FastAPI＋PostgreSQLセッション（選択案） | 自前JWT＋Refresh Token | Cognito＋Redis |
 |---|---|---|---|
-| 認証基盤 | 自前 | 自前 | Managed Login / User Pool |
-| パスワード運用 | 自前ハッシュ・再設定 | 同左 | Cognitoへ委任 |
+| 認証基盤 | FastAPI が資格情報を検証 | 自前 | Managed Login / User Pool |
+| パスワード運用 | Argon2id と利用者ごとの Salt | 同左 | Cognitoへ委任 |
+| セッション管理 | PostgreSQL | トークン更新管理 | Redis |
 | 失効 | 共有DBで即時拒否 | JWT単独では追加対策 | アプリセッション失効＋Cognito失効 |
-| アプリ負荷 | DB照会 | JWT検証・更新管理 | Redis＋DB照会、外部認証依存 |
-| 初期費用・運用 | 比較的少ない | トークン管理が増える | User Pool、Redis資源・ネットワーク、ログ等の再見積もり |
-| 学習 | セッション内部 | JWT内部 | AWS認証、OIDC、キャッシュ/セッション運用 |
-| 拡張 | 共有DB | 検証鍵共有 | Redis共有ストア、将来ElastiCache |
-| リスク | 資格情報管理 | 再利用・失効・鍵管理 | サービス依存、プロバイダと業務DBの整合、複雑化 |
+| アプリ負荷 | 保護APIごとにDB照会 | JWT検証・更新管理 | Redis＋DB照会、外部認証依存 |
+| 初期費用・運用 | 既存RDSを使う。追加AWSサービスは不要 | トークン管理が増える | User Pool、Redis資源・ネットワーク、ログ等の再見積もり |
+| 学習 | セッション、ハッシュ、CSRF、試行制限 | JWT内部 | AWS認証、OIDC、キャッシュ/セッション運用 |
+| 拡張 | 共有DB。将来の外部IdPは別判断 | 検証鍵共有 | Redis共有ストア、将来ElastiCache |
+| リスク | 資格情報とハッシュの自前管理 | 再利用・失効・鍵管理 | サービス依存、プロバイダと業務DBの整合、複雑化 |
 
-単純さでは自前セッションに利点がある。比較書は、AWS・インフラを重点学習する方針のもと、Cognito＋Redis を選択案として記録する。MVP の規模に Redis が必須という判断ではない。Cognito Identity Pool は使わない案とする。利用者へ AWS 資格情報を発行しないためである。DB は業務データの正本とし、Redis を在庫や冪等性の正本にしない。
+選択案は FastAPI によるセッション認証と、PostgreSQL によるセッション管理である。既存の承認済み構成に PostgreSQL があり、同時利用者 10 人の規模では共有 DB で失効と最新権限を確認できる。Cognito、Redis、JWT、ElastiCache は初期開発で採用しない。将来の拡張候補として残す。
 
-この選択案は、BD-003 の承認済み選定一覧、BD-004 の承認済み構成、NFR-TBD-010 をまだ解消しない。正式な結論は、責任者の文書承認と変更管理の後とする。
+採用理由:
 
-## 3. 選択記録
+- 承認済みの RDS PostgreSQL を使い、認証用の追加 AWS サービスを初期構成へ足さない
+- ログアウト、無効化、権限変更のあと、サーバー側で直ちに拒否できる
+- API 0.1 Draft の仮契約 `POST /auth/login`（`login_id`, `password`）および `POST /auth/logout` と整合しやすい
+- 資格情報、セッション、試行制限、監査をアプリと DB の責務として学習できる
 
-D01〜D12 は比較書が STEP 8 の回答として記録した項目、D13〜D15 は追加回答として記録した項目である。Issue #30 に回答原本は確認できない。選択記録と、詳細設計の候補値・未決を区別する。
+この選択案は、計画書 TBD-004、NFR-TBD-010、BD-004 の「認証方式は未決」をまだ解消しない。正式な結論は、責任者の文書承認の後とする。
 
-| ID | 選択記録として書いた方針 | 候補値・未決 |
+### 2.1 Cognito＋Redis を初期開発で採用しない理由
+
+0.2 Draft では、AWS・インフラ学習を理由に Cognito + Redis を選択案としていた。責任者は 2026-12-26 に初期導入を取りやめた。不採用理由は次のとおり。
+
+- User Pool、Managed Login、App Client、環境別秘密、外向き通信の追加が必要になる
+- 業務 DB の `users` と Cognito 利用者の同期が必要になる
+- Redis を同一 EC2 に置くと、メモリと単一障害点が増える。初期候補の `t3.small` は 2 GiB である
+- Cognito の費用、残存 User Pool、Redis 同居を BD-008 で再見積しないと予算判定ができない
+- MVP の規模に Redis が必須という根拠はない
+
+Cognito と Redis の学習自体は将来候補として残す。初期開発の認証基盤にはしない。
+
+### 2.2 JWT を初期開発で採用しない理由
+
+自前 JWT + Refresh Token は、署名検証だけでは即時失効を保証しにくい。更新、再利用検知、鍵管理の運用が増える。初期開発ではサーバー側セッションを使う。
+
+## 3. 責任者方針
+
+2026-12-26 の方式変更を記録する。詳細値と検討事項は右列に分ける。
+
+| ID | 責任者方針 | 候補値・未決・検討 |
 |---|---|---|
-| D01 | Amazon Cognito User Pool | Identity Poolなし。プランは未決 |
-| D02 | Redisでアプリセッション管理 | トークン保持・暗号化・キー設計はBD-014 |
-| D03 | HTTPS、HttpOnly、Secure、SameSite=Lax、CSRF対策 | Cookie名、Path、CSRFトークン方式はBD-014 |
-| D04 | Idle 30分、最大8時間を候補 | Access 15分、ID 15分、Refresh 8時間は詳細案。CognitoのSSO期限と区別 |
-| D05 | サーバー側失効、保護APIで最新の利用者状態・権限を確認 | Redis削除とDB状態反映、競合・障害時整合性はBD-014 |
-| D06 | 当初Argon2id＋Salt、追加回答でパスワード管理はCognitoへ委任 | usersにハッシュを追加しない。自前ハッシュは代替案 |
-| D07 | 最小15文字、文字種強制・定期変更なしを基本 | 最大128文字を強制する標準ポリシーは採用しない。サービス上限と検証仕様をBD-014で確定 |
-| D08 | Redisで試行制限 | Cognito直接のパスワード試行はCognitoの制限。Redisはアプリ側のみ |
-| D09 | 固定RBAC、users.role | 権限細則・最後のAdminはBD-014 |
-| D10 | AWS管理者MFA必須、アプリMFA/WAF/外部IdPは段階導入 | Cognito 本体の採否は本書の結論案であり、一次開発の承認済み選定ではない |
-| D11 | ログイン成否、ログアウト、ユーザー/権限変更、拒否の監査、秘密非記録 | 自前側とCognito側の取得可能なログ・保持・費用をBD-019で照合 |
-| D12 | pytest、実PostgreSQL結合、Playwright、検査、必須テスト成功をマージ条件 | Redis実結合も提案。詳細CI・品質基準はBD-020/021 |
-| D13 | ローカル/初期EC2はDocker Compose上のRedis、ECS移行時ElastiCache検討 | ElastiCacheは現時点で構築しない |
-| D14 | Managed Login＋Authorization Code Flow＋PKCE、FastAPIサーバー側セッション | confidential client、S256、state、nonceの具体設計はBD-014。Managed Login は Essentials 以上 |
-| D15 | パスワード設定・試行制限・監査ログをサービス仕様に合わせる | 仕様で満たせない項目は差分として責任者へ提示 |
+| D01 | FastAPI によるセッション認証 | Cookie 名、Path は BD-014 |
+| D02 | PostgreSQL でセッションを管理する | `sessions` の列定義は BD-014 と DB 変更管理 |
+| D03 | HTTPS、HttpOnly、Secure、SameSite=Lax | Cookie 接頭辞は BD-014 |
+| D04 | CSRF Token および Origin 検証 | Token の持ち方は BD-014 |
+| D05 | Idle Timeout 30 分、Absolute Timeout 8 時間 | 両方をサーバー側で強制する。最大期限は延長しない |
+| D06 | ログイン成功時に Session ID を再生成する | 権限変更時の再生成も BD-014 で確認する |
+| D07 | Session ID は十分な乱数で生成する | DB にはハッシュ値を保存する方針を検討する。採否は未決 |
+| D08 | ログアウト時にサーバー側で失効する | 全端末失効の要否は BD-014 |
+| D09 | Argon2id と利用者ごとの Salt | パラメータ、pepper の採否は BD-014 |
+| D10 | パスワードは最小 15 文字、最大 128 文字 | 文字種強制、定期変更は原則不要 |
+| D11 | PostgreSQL でログイン試行を制限する | 回数、対象、解除は BD-014 |
+| D12 | Admin / Staff の固定 RBAC。`users.role` | 権限細則、最後の Admin は BD-014 |
+| D13 | 保護 API で最新の利用者状態と権限を確認する | 無効化・権限変更後のセッション扱いは BD-014 |
+| D14 | 自己ユーザー登録は禁止する | FR-019 の維持。招待・初期パスワードは BD-014 |
+| D15 | 認証および認可の監査ログを残す | 保存先、項目、保存期間は BD-014 / BD-019。NFR-TBD-009 は未決のまま |
+| D16 | pytest、実 PostgreSQL 結合、Playwright | 詳細 CI・品質基準は BD-020/021 |
+| D17 | AWS 管理者の MFA 必須を維持する | アプリ MFA、WAF、外部 IdP は段階導入のまま |
+| D18 | Cognito、Redis、JWT、ElastiCache は初期開発で採用しない | 将来の拡張候補として記録する |
+
+### 3.1 履歴: 0.2 Draft までの選択記録
+
+0.1 / 0.2 Draft は、STEP 8 および追加回答として Cognito User Pool、Redis セッション、Managed Login、パスワードの Cognito 委任を記録していた。Issue #30 にその回答原本は確認できない。0.3 Draft では、これらを現行方針から外し、履歴として残す。
 
 ## 4. 論理構成・責務
 
@@ -76,22 +109,16 @@ flowchart TD
     U[ブラウザ] -->|HTTPS| A[ALB]
     A -->|画面| N[Next.js]
     A -->|API| F[FastAPI]
-    U <-->|Managed Loginとリダイレクト| C[Amazon Cognito User Pool]
-    F <-->|HTTPS OIDCコード交換・失効| C
-    F <-->|内部ネットワーク| R[(Redis セッション・試行制限)]
-    F <-->|内部ネットワーク| D[(PostgreSQL users・業務データ)]
+    F -->|内部ネットワーク| D[(PostgreSQL users・sessions・業務データ)]
     F --> L[監査・アプリログ]
 ```
 
-- Cognito: 資格情報、ログイン、JWT発行、再設定、サービス側ロックアウト。
-- FastAPI: OIDCクライアント、認証コールバック、アプリセッション、CSRF防御、毎回の認可、業務操作。
-- Next.js: 画面・ナビゲーション。権限UIは補助のみ。Redis へ直接接続しない案とする。
-- Redis: 一時セッション/ログイン処理中のstate等/アプリ側制限。永続的業務データやパスワードを置かない。
-- PostgreSQL: `users.id` と Cognito `iss` / `sub` の一意な関連付け、`role`、`is_active`、`version`。未登録IDを自動で利用可能にしない。Admin/StaffはAWS IAM権限と別。
-- 既存 DB 1.0 の `users.login_id` と、Cognito の username / email の対応は未決。BD-014 と DB 変更管理で決める。
-- Cognito の自己登録は許可しない案とする。確定は責任者承認後。Managed Login から第三者が利用者を作れないことを方式条件の候補にする。
-- Cognito接続はAWS環境の既存外向き通信経路で可能か検証する。プライベートEC2の外部HTTPS通信、コールバックのHTTPS公開URL、登録済みURI、DNS/TLSを変更管理する。ブラウザの Managed Login は ALB を経由せず Cognito ドメインへ向かう。
-- Staging/Productionは別User Pool・App Client・Redis・DB・秘密とする案。環境設計 0.1 Draft の4アカウント分離と合わせる。Local及びCIにProduction資格情報を使わない。
+- FastAPI: ログイン受付、パスワード検証、セッション発行・失効、CSRF 防御、毎回の認可、試行制限、業務操作。
+- Next.js: 画面・ナビゲーション。権限 UI は補助のみ。PostgreSQL へ直接接続しない。
+- PostgreSQL: `users` の `login_id`、`role`、`is_active`、`version`、および追加候補の `password_hash` とセッション。業務データの正本でもある。
+- ブラウザ: Session ID を HttpOnly Cookie で保持する。JWT や Refresh Token は初期開発で使わない。
+- Cognito、Redis、ElastiCache は初期構成に含めない。
+- Staging / Production は別 DB・別秘密とする案。環境設計 0.1 Draft の 4 アカウント分離と合わせる。Local 及び CI に Production 資格情報を使わない。
 
 ## 5. 認証フロー（詳細案）
 
@@ -99,137 +126,143 @@ flowchart TD
 sequenceDiagram
     participant U as ブラウザ
     participant F as FastAPI
-    participant C as Cognito
-    participant R as Redis
     participant D as PostgreSQL
-    U->>F: ログイン開始
-    F->>R: 一時的state・nonce・PKCE verifier保存
-    F-->>U: Cognitoへのリダイレクト
-    U->>C: Managed Loginで認証
-    C-->>U: 登録済みCallbackにcode・stateを返す
-    U->>F: Callback
-    F->>R: state照合・一回限り消費
-    F->>C: code・verifier・クライアント認証
-    C-->>F: ID / Access / Refresh Token
-    F->>F: トークン検証
-    F->>D: iss/sub で利用者検索、is_active確認
-    F->>R: 新規アプリセッション登録
-    F-->>U: HttpOnly Cookie・画面へリダイレクト
-    U->>F: 保護API + Cookie
-    F->>R: セッション期限・失効確認
-    F->>D: 最新のユーザー状態・権限確認
+    U->>F: POST login_id と password
+    F->>D: login_id で利用者検索
+    F->>F: Argon2id で password を検証
+    F->>D: 試行制限を確認・更新
+    F->>D: is_active と role を確認
+    F->>F: Session ID を再生成
+    F->>D: セッションを登録
+    F-->>U: HttpOnly Cookie
+    U->>F: 保護API と Cookie、CSRF Token
+    F->>D: セッション期限・失効を確認
+    F->>D: 最新の is_active と role を確認
     F-->>U: 権限内の応答
+    U->>F: ログアウト
+    F->>D: サーバー側でセッション失効
+    F-->>U: Cookie 削除
 ```
 
-- 認可コードのみ、PKCE S256。stateは元のブラウザと束縛・短期・単回使用、nonceもID Tokenで照合。Redirect URIの完全一致、外部URLへの任意リダイレクト禁止。
-- CognitoのJWKS/許可アルゴリズム・署名・iss・exp・token_useを検証。ID Tokenはaud、Access Tokenはclient_idと必要なscope、audがリソース用に付く場合はそのaudを確認する。鍵ローテーション、時刻ずれ、エラー処理は詳細設計。ID Tokenを業務APIのBearer認証に流用しない。
-- ブラウザに生JWTやRefresh Tokenを渡す構成にしない。推測困難なランダムなアプリSession IDをCookieで扱い、サーバー側でセッション参照する。CookieのSecure/HttpOnly/SameSite=Lax、CSRFトークン・Origin検証等を組み合わせる。認証レスポンスはキャッシュしない。
-- 30分idleと8時間absoluteを両方強制する案。TTL更新で最大8時間を延長しない。CognitoのManaged Login SSO Cookieの有効期間は別であり、自動再ログインで最大期限が形骸化しないよう、明示ログイン時の再認証要求（prompt=login等）の適用と確認をBD-014で決める。
-- Access/Refresh Tokenをサーバー側で利用する必要性、更新方法・Rotationの採否・多重更新防止をBD-014で確定。保持する秘密は暗号化・アクセス制限・ログ非出力。生Session IDもログに出さない。
-- ログアウトは先にアプリセッションを失効、Cookie削除。必要なCognito Refresh Token失効とブラウザでのCognito logoutを別に行う。外部失効失敗でもアプリセッションを復活させず、再試行/運用確認を定義する。JWT署名検証だけでは即時失効を保証しない。
-- ユーザー無効化・Role変更ではDB最新状態による拒否を必須とし、関連セッション失効、Cognitoアカウント同期、失敗時の復旧、最後のAdmin保護を設計する。
-- Redis/DBが利用不能なら認証を迂回せず安全側に失敗（サービス障害503等の契約はBD-014）。再起動・データ消失時は再ログイン。バックアップ復元で旧セッションを復活させない。
+- ログイン成功時に Session ID を再生成する。未認証時の ID を認証後に使い回さない。
+- Session ID は暗号学的乱数で作る。OWASP は少なくとも 64 bit、自前生成なら 128 bit 以上を推奨している。具体長は BD-014。
+- DB へ Session ID のハッシュを保存する案を検討する。OWASP は、セッション保管先の読み取り漏えいを脅威に含める場合、一方向の検証値保存を挙げている。採否とアルゴリズムは未決。生の Session ID はログに出さない。
+- Cookie は Secure / HttpOnly / SameSite=Lax。CSRF Token と Origin 検証を組み合わせる。SameSite だけを CSRF 対策の代わりにしない。認証レスポンスはキャッシュしない。
+- Idle 30 分と Absolute 8 時間を両方強制する。操作による Idle 延長は Absolute を延ばさない。
+- 保護 API では、セッションの有効性と、DB 上の最新 `is_active` / `role` を確認する。
+- ログアウトはサーバー側失効のあと Cookie を削除する。失効済み Cookie の再利用は拒否する。
+- 利用者の無効化、Role 変更では、最新状態による拒否を必須とする。関連セッションの失効範囲は BD-014。
+- DB が利用不能なら認証を迂回せず安全側に失敗する。503 等の契約は BD-014。バックアップ復元で旧セッションを復活させない方針は BD-014 / BD-018 で確認する。
+- パスワード、ハッシュ、Cookie、CSRF Token は応答とログに出さない。
 
-## 6. 管理・インフラ・コスト
+## 6. PostgreSQL への追加・変更候補
 
-初期RedisはEC2内Docker Composeで動作させる案とする。方式条件の候補は次のとおり。確定は責任者承認後。
+DB 1.0 は 11 テーブル構成で、`users` にパスワード列を置いていない。認証方式に依存するセッション等は BD-013 以降で検討する、と書いている。以下は変更候補であり、DB 1.0 本文は更新しない。
 
-- ホストポートをインターネットへ公開しない
-- FastAPI 専用とし、Next.js から到達させない
-- Redis 認証を必須とする
-- メモリ上限を置く
-- 専用内部ネットワーク、必要な暗号化、TTL、eviction、永続化方針、停止時の再認証は BD-014 で詳細化する
+| 候補 | 内容 | 扱い |
+|---|---|---|
+| `users.password_hash` | Argon2id のハッシュ。平文は置かない | 追加候補。型と長さは BD-014 / DB 変更管理 |
+| `sessions` | 利用者、作成時刻、最終操作時刻、Absolute 期限、失効。Session ID 本体ではなくハッシュ保存を検討 | 新規テーブル候補。11 テーブル構成の変更になる |
+| ログイン試行制限 | 失敗回数、対象、解除時刻 | 専用テーブルか `users` の列かは未決 |
+| 監査ログ | ログイン成否、ログアウト、利用者・権限変更、拒否。秘密は残さない | 専用テーブルかアプリログかは未決。NFR-TBD-009 と合わせる |
 
-Redis障害は業務データを破壊しないが、ログイン・全保護APIの停止につながる。初期候補の EC2 は BD-007 0.3 Draft の `t3.small`（2 GiB）である。Redis 追加後にメモリが足りるかは未検証であり、CPU/メモリの競合を測定する。ECS移行時に共有ElastiCache（Redis OSS互換方式、サービス選択は未決）を検討する。
+既存の `login_id`、`display_name`、`role`、`is_active`、`version` は維持する。利用者の物理削除禁止も維持する。Cognito の `iss` / `sub` 対応は、今回の選択案では不要である。
 
-費用は再見積もり前であり予算内とは断定しない。本書の正式承認前に、BD-008 の再見積を必須条件とする。確認対象は次のとおり。
+## 7. 管理・インフラ・コスト
 
-- Cognito のプラン。新しい User Pool の既定は Essentials。Lite / Essentials は、直接サインインまたはソーシャル IdP の利用者について、アカウントまたは AWS 組織あたり月 10,000 MAU の無料枠がある。Plus に無料枠は無い
-- Managed Login を使う場合は Essentials 以上が必要、という公式制約
-- MAU、メール / SMS、ログ
-- 既存EC2の増強必要性
-- Secrets Manager の追加。BD-008 0.1 Draft の参考値は 2 シークレットで、認証方式決定後に見直すとしている
-- NAT 経由の通信
-- EC2 / RDS 停止後も残り得る User Pool
-- 税・為替と4アカウント合算
+初期開発では Cognito、Redis、ElastiCache を追加しない。AWS 予算方針は維持する。税込 5,000 円/月、通常計画 4,500 円、予備 500 円、学習時のみ稼働、無承認起動禁止。
 
-ElastiCache/WAFは導入前に別途試算・承認する。通常計画4,500円を超える場合は構成・同時稼働時間を見直す。AWS管理者MFA、OIDC短期資格情報、最小権限は既存要件を維持する。東京リージョンの単価と、現行構成での加算額は未確認である。
+Cognito プラン、MAU、Managed Login、Redis メモリ、ElastiCache は、本書の承認前再見積条件から外す。残す確認は次のとおり。金額は今回試算しない。
 
-Cognitoの管理APIを使うユーザー登録・変更では、必要なUser Pool操作のみをEC2用Role等へ付与する候補。Secrets ManagerにApp Client Secret等を環境別管理し、Frontendの公開環境変数には入れない。監査はアプリで観測可能なイベントとCognito内イベントを区別し、CloudTrailが全ログイン失敗を収集するとは仮定しない。Plus等のログ機能と費用はBD-019で確認する。
+- 既存 RDS / EC2 でセッション参照が増えても、現行の費用前提を維持できるか
+- 監査ログの保存先と保持によるログ費用
+- Secrets Manager に pepper 等を足すか。採否は未決。BD-008 0.1 Draft の参考値は 2 シークレット
+- 通常計画 4,500 円を超える場合は、構成・同時稼働時間を見直す
 
-公式制約:
+AWS 管理者 MFA、OIDC 短期資格情報、最小権限、DB 非公開は既存要件を維持する。アプリ利用者向けの Cognito 管理 API 権限は不要になる。
 
-- Cognito のパスワード最小長は最大 99 まで設定できる。利用者が設定できるパスワード上限は 256 文字
-- Access Token の有効期間は App Client ごとに 5 分から 1 日まで設定できる
-- Managed Login 利用時、短い Access / ID Token 期限だけではサインイン継続時間を制限しない。SSO Cookie の扱いは BD-014 で確認する
+公式制約・推奨（2026-12-26 確認）:
 
-## 7. 品質・テスト方針
+- OWASP Password Storage: パスワードは平文保存しない。Argon2id を第一候補とし、利用者ごとに Salt を使う。pepper は追加防御であり、Salt の代わりにはならない
+- OWASP の Argon2id 最小構成の一例は memory 19 MiB、iteration 2、parallelism 1。プロジェクトで使う値は BD-014 で決め、対象環境で測る
+- OWASP Session Management: Session ID は CSPRNG。Cookie に Secure / HttpOnly。SameSite は CSRF Token の代替にしない。ログイン等の権限変化時に Session ID を再生成する。Idle と Absolute をサーバー側で強制する
+
+## 8. 品質・テスト方針
 
 | 仮テストID | 検証対象 | 期待結果 |
 |---|---|---|
-| BD-013-TV-01 | state/nonce/PKCE、Callback不正、異環境Token | 拒否・セッション発行なし |
-| BD-013-TV-02 | Cookie、CSRF、未ログイン | 保護API拒否、業務DB変更なし |
-| BD-013-TV-03 | Idle 30分、最大8時間、期限直前/境界/直後 | 最大期限を延長しない |
-| BD-013-TV-04 | ログアウト後の旧Cookie再利用、無効化・権限変更 | 拒否、データ不変 |
-| BD-013-TV-05 | Staffのユーザー管理、未登録Cognitoユーザー、自己登録 | 拒否、データ不変 |
-| BD-013-TV-06 | Redis/DB停止、同時更新/失効競合 | 認証回避なし・状態整合 |
-| BD-013-TV-07 | 監査ログ・応答 | 秘密情報なし、拒否理由を安全に記録 |
-| BD-013-TV-08 | Managed Login実環境、SSOとアプリ期限、ログアウト | Stagingの隔離済み架空アカウントで検証 |
-| BD-013-TV-09 | Redis 認証なし接続、Next.js からの到達 | 拒否 |
+| BD-013-TV-01 | 正しい `login_id` / password、誤り、未知の `login_id` | 成功時のみセッション発行。失敗理由で利用者の有無を漏らさない |
+| BD-013-TV-02 | Cookie、CSRF、Origin、未ログイン | 保護 API 拒否、業務 DB 変更なし |
+| BD-013-TV-03 | Idle 30 分、最大 8 時間、期限直前/境界/直後 | 最大期限を延長しない |
+| BD-013-TV-04 | ログアウト後の旧 Cookie 再利用、無効化・権限変更 | 拒否、データ不変 |
+| BD-013-TV-05 | Staff のユーザー管理、自己登録 | 拒否、データ不変 |
+| BD-013-TV-06 | ログイン成功時の Session ID 再生成 | 旧 ID では保護 API を使えない |
+| BD-013-TV-07 | 試行制限の到達、解除前の再試行 | 拒否。制限値は BD-014 |
+| BD-013-TV-08 | DB 停止、同時ログイン/失効競合 | 認証回避なし・状態整合 |
+| BD-013-TV-09 | 監査ログ・応答 | パスワード、ハッシュ、Cookie、Session ID なし |
+| BD-013-TV-10 | 最小 15 文字未満、最大 128 文字超 | 登録・変更を拒否 |
 
-CIはpytest、実PostgreSQL・実Redis結合、Playwright、契約・互換性とセキュリティ検査。外部OIDCはCI用fake IdP/検証用鍵等で決定的にテストする案（署名確認を単なるMockで全部省略しない）。Cognito固有の動作は稼働・費用承認済みStagingで検証し、CI成功だけで実環境も検証済みとしない。必須失敗を隠蔽せずマージ/公開しない。RTM・品質ゲート具体値はBD-020/021。すべて未実施の設計項目。
+CI は pytest、実 PostgreSQL 結合、Playwright、契約・互換性とセキュリティ検査。必須失敗を隠蔽せずマージ/公開しない。RTM・品質ゲート具体値は BD-020/021。すべて未実施の設計項目。Redis 結合と Cognito Staging 検証は、初期開発の対象から外す。
 
-## 8. 変更管理候補・未決事項
+## 9. 変更管理候補・未決事項・BD-014 引継ぎ
 
 承認済み本文と API Draft は、変更管理の承認まで更新しない。
 
 | 対象 | 変更候補 | 管理先 |
 |---|---|---|
-| BD-003/004/005/006/007 | Cognito・Redis・外向き経路・IAM/秘密管理・EC2容量と障害点 | 変更管理Issue候補 |
-| BD-008/009 | Cognito/Redis費用・環境別構成、停止時残存、予算判定 | 変更管理Issue候補。本書の正式承認前に BD-008 再見積 |
-| BD-010 | usersのiss/sub一意性、`login_id` 対応、Cognitoとの同期、ハッシュ非保持 | ER/マイグレーション変更候補 |
-| BD-012 | login/logoutの既存仮契約をOIDC開始/Callbackに変更、Cookie securitySchemes、401/403、303等 | OpenAPI契約変更候補 |
-| BD-012 | Redisを業務キャッシュに導入しない方針を保持し、認証専用に限定することを明文化 | 既存API方針との整合 |
-| BD-014 | 初期Admin、安全な招待・再設定、自己登録禁止の確定、最後のAdmin保護、認可細則 | Issue #31 |
-| BD-014 | Cookie/CSRF、ログイン/ログアウト契約、全端末失効、Redisキー詳細、試行制限値、トークン更新、秘密管理、Cognitoプラン | Issue #31 |
-| BD-019/020/021 | ログ依存・監視、CI・Redis/IdP環境、品質ゲート・RTM | 各後続Issue |
+| BD-003/004 | 認証方式の未決記述。Cognito / Redis を選定一覧へ足す必要はない | 変更管理 Issue 候補。影響は Cognito 追加時より小さい |
+| BD-005/006/007 | Cognito 用外向き経路、User Pool、Redis 同居は初期構成から外す | 影響なし、または記述確認 |
+| BD-008/009 | Cognito / Redis / ElastiCache の再見積条件を外す。セッションと監査の保存量は後で見る | 予算方針は維持 |
+| BD-010 | `password_hash`、`sessions`、試行制限、監査の追加候補 | ER / マイグレーション変更候補 |
+| BD-012 | 仮の login / logout は維持できる。Cookie、CSRF、401/403 の確定が必要 | OpenAPI 契約変更候補 |
+| BD-014 | テーブル定義、Cookie 詳細、セッション失効、権限マトリクス、初期 Admin、試行制限値、監査ログ、テスト仕様 | Issue #31 |
+| BD-019/020/021 | 監査の保存、CI、品質ゲート・RTM | 各後続 Issue |
 
-変更管理 Issue の候補名: `BD-CHANGE-004：BD-013 Cognito / Redis 採用に伴う関連設計書の更新`。番号は起票時に既存 Issue を照合する。既存の OPEN な変更管理 Issue は #54 BD-CHANGE-001 だけである。履歴用・冪等性用の変更管理 Issue は未作成であり、まとめるかは責任者が決める。今回は起票しない。
+変更管理 Issue の候補名: `BD-CHANGE-004：BD-013 PostgreSQL セッション認証に伴う関連設計書の更新`。番号は起票時に既存 Issue を照合する。旧候補名の「Cognito / Redis 採用」は使わない。今回は起票しない。
+
+BD-014 で詳細化するもの:
+
+- `users.password_hash`、`sessions`、試行制限、監査のテーブル定義
+- Cookie 名、Path、CSRF Token の持ち方
+- Idle / Absolute の実装、Session ID 再生成、ログアウトと無効化時の失効
+- Session ID ハッシュ保存の採否
+- Argon2id パラメータ、pepper の採否
+- 権限マトリクス、初期 Admin、最後の Admin
+- 試行制限の回数、対象、解除
+- 監査ログの項目、保存先、保存期間
+- パスワード再設定
+- テスト仕様
 
 | ID | 内容 | 担当 | 確定時期 |
 |---|---|---|---|
 | NFR-TBD-010 | 認証方式の正式結論 | プロジェクト責任者 | 本書の承認時 |
-| BD-013-TBD-001 | Cognito プラン（Lite / Essentials / Plus） | プロジェクト責任者 | 本書の承認前、または BD-014 |
-| BD-013-TBD-002 | `login_id` と Cognito username / email の対応 | プロジェクト責任者 | BD-014、DB 変更管理 |
-| BD-013-TBD-003 | 自己登録禁止の確定 | プロジェクト責任者 | 本書の承認時、詳細は BD-014 |
-| BD-013-TBD-004 | Redis を初期構成に含める最終承認 | プロジェクト責任者 | 本書の承認時 |
-| BD-013-TBD-005 | `t3.small` 上の Redis メモリ | プロジェクト責任者 | 負荷試験または BD-007 見直し |
+| BD-013-TBD-006 | Session ID を DB にハッシュ保存するか | プロジェクト責任者 | BD-014 |
+| BD-013-TBD-007 | Argon2id のパラメータ | プロジェクト責任者 | BD-014 |
+| BD-013-TBD-008 | 試行制限の回数、対象、解除 | プロジェクト責任者 | BD-014 |
+| BD-013-TBD-009 | 監査ログを DB に置くか、アプリログにするか | プロジェクト責任者 | BD-014 / BD-019。NFR-TBD-009 と合わせる |
+| BD-013-TBD-010 | パスワード再設定の手順 | プロジェクト責任者 | BD-014 |
 | SCOPE-TBD-006 | 初期管理者の作成方法 | プロジェクト責任者 | BD-014 |
 | OPEN-17 / NFR-TBD-011 | Admin / Staff の細かい許可 | プロジェクト責任者 | BD-014 |
 | 最後の Admin | 最後の Admin を無効化できるか | プロジェクト責任者 | BD-014 |
+| Cookie / CSRF 詳細 | 名前、Path、Token 方式 | プロジェクト責任者 | BD-014 |
 
-責任者が各変更の担当・予定工程・承認要否を確定する。現時点でIssue作成、マージ、Cognito/Redis構築は行っていない。正式承認の際はNFR-TBD-010の判断記録、ADR Accepted の可否、WBS/Issue整合、残未決、BD-008 再見積を確認する。
+0.2 Draft の Cognito プラン、`login_id` と Cognito の対応、Redis 最終承認、`t3.small` 上の Redis メモリは、今回の方針では対象外とする。
 
-## 9. 参照した公式仕様
+責任者が各変更の担当・予定工程・承認要否を確定する。現時点で Issue 作成、マージ、認証基盤の構築は行っていない。正式承認の際は NFR-TBD-010 の判断記録、ADR Accepted の可否、WBS / Issue 整合、残未決を確認する。
 
-- AWS Cognito: [Authorization endpoint](https://docs.aws.amazon.com/cognito/latest/developerguide/authorization-endpoint.html)
-- [JWT検証](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-jwt.html)
-- [Access Token](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-access-token.html)
-- [Refresh TokenとManaged Loginセッション](https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-the-refresh-token.html)
-- [Token revocation](https://docs.aws.amazon.com/cognito/latest/developerguide/token-revocation.html) / [Logout endpoint](https://docs.aws.amazon.com/cognito/latest/developerguide/logout-endpoint.html)
-- [パスワードポリシー](https://docs.aws.amazon.com/cognito/latest/developerguide/managing-users-passwords.html) / [認証試行制限](https://docs.aws.amazon.com/cognito/latest/developerguide/authentication-flow-things-to-know.html)
-- [User Pool の機能プラン](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-sign-in-feature-plans.html)
-- [Managed Login](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-managed-login.html)
-- [Cognito 料金](https://aws.amazon.com/cognito/pricing/)
-- [Cognitoログ出力](https://docs.aws.amazon.com/cognito/latest/developerguide/exporting-quotas-and-usage.html)
+## 10. 参照した公式仕様
+
 - [OWASP Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
+- [OWASP Password Storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
+- [OWASP CSRF Prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
 - [NIST SP 800-63-4 FAQ](https://pages.nist.gov/800-63-4-Implementation-Resources/faqs/index.html)
 
-公式仕様は 2026-12-26 時点の設計根拠。実際のサービス設定・プラン・価格は実装/構築前に再確認する。東京リージョン単価は本書では未確認。
+公式仕様は 2026-12-26 時点の設計根拠。実装前に再確認する。Cognito 公式資料は、初期開発の採用根拠としては使わない。
 
-## 10. 変更履歴
+## 11. 変更履歴
 
 | 日付 | 版 | 内容 |
 |---|---|---|
 | 2026-12-26 | 0.1 Draft | STEP 8の12項目・追加3項目、比較、責務、影響と未決を記録 |
 | 2026-12-26 | 0.2 Draft | レビュー指摘を反映した。採用表現、Cognito プラン未決、`login_id` 対応、自己登録、Redis 条件、費用未試算、公式リンク、未決一覧を更新した。選択案と承認済み仕様は区別したままとする |
+| 2026-12-26 | 0.3 Draft | 責任者の方式変更を反映した。FastAPI + PostgreSQL セッションを選択案とし、Cognito / Redis / JWT / ElastiCache は初期開発で採用しない。比較、図、DB 変更候補、費用条件、BD-014 引継ぎを更新した。文書の正式承認と NFR-TBD-010 の解消は未実施 |
