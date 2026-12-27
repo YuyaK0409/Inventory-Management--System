@@ -1,13 +1,13 @@
 # 画面遷移
 
 - 文書ID: BD-DOC-015-FLOW
-- Version: 0.1
+- Version: 0.2
 - Status: Draft
 - 作成日: 2026-12-27
 - 親文書: [画面基本設計書](screen-design.md)
 - 関連: [画面一覧](screen-list.md)
 
-画面IDとURLは [画面一覧](screen-list.md) を正とする。遷移先は、同一覧に存在する画面だけを書く。
+画面IDとURLは [画面一覧](screen-list.md) を正とする。遷移先は、同一覧の画面またはダイアログだけを書く。失敗時は、表に書いた場合を除き同じ画面に留まる。
 
 ## 1. サイトマップ
 
@@ -98,11 +98,13 @@ flowchart TD
   LogoutApi -->|401| Login
   Action -->|無操作30分または最大8時間| Expired[次の API が 401]
   Action -->|他端末で再ログイン| Expired
-  Action -->|無効化、Role 変更、パスワード変更、リセット| Expired
+  Action -->|無効化、Role 変更、ログインID変更、パスワード変更、リセット| Expired
   Expired --> Clear[画面の保護データを破棄]
   Clear --> Login
   Login --> Relogin[再ログインが必要]
 ```
+
+ログインID変更時のセッション失効は BD-015-F06 の安全案である。認証設計本文への反映は変更管理とする。
 
 ### 2.4 受注
 
@@ -110,14 +112,18 @@ flowchart TD
 flowchart TD
   List[SCR-ORD-001 受注一覧] --> New[SCR-ORD-003 受注登録]
   List --> Detail[SCR-ORD-002 受注詳細]
+  New -->|キャンセル| List
   New -->|登録成功。引当前| Detail
+  Detail -->|確認ダイアログで実行| Detail
+  Detail -->|確認ダイアログでキャンセル| Detail
   Detail -->|引当成功。引当済| Detail
   Detail -->|出庫成功。出庫済| Detail
   Detail -->|取消成功。キャンセル済み| Detail
   Detail -->|出庫記録を見る| Ship[SCR-SHP-002 出庫詳細]
   Detail --> List
   Ship --> Detail
-  List --> ShipList[SCR-SHP-001 出庫一覧]
+  Ship -->|一覧へ戻る| ShipList[SCR-SHP-001 出庫一覧]
+  List --> ShipList
   ShipList --> Ship
 ```
 
@@ -127,13 +133,35 @@ flowchart TD
 flowchart TD
   List[SCR-POR-001 発注一覧] --> New[SCR-POR-003 発注登録]
   List --> Detail[SCR-POR-002 発注詳細]
+  New -->|キャンセル| List
   New -->|登録成功。納品前| Detail
+  Detail -->|確認ダイアログで実行| Detail
+  Detail -->|確認ダイアログでキャンセル| Detail
   Detail -->|入庫成功| Detail
   Detail -->|入庫記録を見る| Receipt[SCR-RCV-002 入庫詳細]
   Detail --> List
-  Receipt --> Detail
-  List --> ReceiptList[SCR-RCV-001 入庫一覧]
+  Receipt -->|契約反映後。purchase_order_id| Detail
+  Receipt -->|一覧へ戻る| ReceiptList[SCR-RCV-001 入庫一覧]
+  List --> ReceiptList
   ReceiptList --> Receipt
+```
+
+入庫詳細から発注詳細への遷移は、`GET /api/v1/receipts/{id}` への `purchase_order_id` 追加が契約反映されたあとに成立する。現行 OpenAPI 0.1.0 では未反映である。
+
+### 2.6 登録・変更とダイアログ
+
+```mermaid
+flowchart TD
+  PrdNew[SCR-PRD-003 商品登録] -->|キャンセル| PrdList[SCR-PRD-001 商品一覧]
+  PrdEdit[SCR-PRD-004 商品変更] -->|キャンセル| PrdDetail[SCR-PRD-002 商品詳細]
+  SupNew[SCR-SUP-003 仕入先登録] -->|キャンセル| SupList[SCR-SUP-001 仕入先一覧]
+  UsrNew[SCR-USR-003 利用者登録] -->|キャンセル| UsrList[SCR-USR-001 利用者一覧]
+  UsrEdit[SCR-USR-004 利用者変更] -->|キャンセル| UsrDetail[SCR-USR-002 利用者詳細]
+  UsrNew -->|登録成功| TempDlg[DLG-USR-001 仮パスワード]
+  UsrDetail -->|リセット成功| TempDlg
+  TempDlg -->|閉じる| UsrDetail
+  Confirm[DLG-CMN-001 確認] -->|キャンセル| Stay[起動元画面]
+  Confirm -->|実行| Api[対象API]
 ```
 
 ## 3. 画面遷移表
@@ -172,7 +200,7 @@ flowchart TD
 | TR-028 | SCR-ORD-002 | 一覧へ戻る | なし | SCR-ORD-001 |
 | TR-029 | SCR-ORD-001 | 出庫一覧 | なし | SCR-SHP-001 |
 | TR-030 | SCR-SHP-001 | 詳細 | 対象あり | SCR-SHP-002 |
-| TR-031 | SCR-SHP-002 | 受注詳細 | 対象あり | SCR-ORD-002 |
+| TR-031 | SCR-SHP-002 | 受注詳細 | `order_id` あり | SCR-ORD-002 |
 | TR-032 | SCR-CMN-001 | 発注管理 | 認証済み、変更不要 | SCR-POR-001 |
 | TR-033 | SCR-POR-001 | 詳細 | 対象あり | SCR-POR-002 |
 | TR-034 | SCR-POR-001 | 登録 | なし | SCR-POR-003 |
@@ -182,16 +210,31 @@ flowchart TD
 | TR-038 | SCR-POR-002 | 一覧へ戻る | なし | SCR-POR-001 |
 | TR-039 | SCR-POR-001 | 入庫一覧 | なし | SCR-RCV-001 |
 | TR-040 | SCR-RCV-001 | 詳細 | 対象あり | SCR-RCV-002 |
-| TR-041 | SCR-RCV-002 | 発注詳細 | 対象あり | SCR-POR-002 |
+| TR-041 | SCR-RCV-002 | 発注詳細 | 契約反映後の `purchase_order_id` | SCR-POR-002 |
 | TR-042 | SCR-CMN-001 | ユーザー管理 | Admin | SCR-USR-001 |
 | TR-043 | SCR-USR-001 | 詳細 | 対象あり | SCR-USR-002 |
 | TR-044 | SCR-USR-001 | 登録 | なし | SCR-USR-003 |
 | TR-045 | SCR-USR-002 | 変更 | 対象あり | SCR-USR-004 |
-| TR-046 | SCR-USR-003 | 登録成功 | 201。仮パスワードを一度表示 | SCR-USR-002 |
+| TR-046 | SCR-USR-003 | 登録成功 | 201 | DLG-USR-001 |
 | TR-047 | SCR-USR-004 | 保存成功 | 200 | SCR-USR-002 |
 | TR-048 | SCR-USR-002 | 一覧へ戻る | なし | SCR-USR-001 |
 | TR-049 | SCR-CMN-001 | ログアウト | 204 | SCR-AUTH-001 |
 | TR-050 | SCR-PRD-002 | 在庫詳細 | 対象商品あり | SCR-INV-002 |
+| TR-051 | SCR-RCV-002 | 一覧へ戻る | なし | SCR-RCV-001 |
+| TR-052 | SCR-SHP-002 | 一覧へ戻る | なし | SCR-SHP-001 |
+| TR-053 | SCR-USR-002 | パスワードリセット成功 | 200 | DLG-USR-001 |
+| TR-054 | DLG-USR-001 | 閉じる | 登録成功後 | SCR-USR-002 |
+| TR-055 | DLG-USR-001 | 閉じる | リセット成功後 | SCR-USR-002 |
+| TR-056 | SCR-PRD-003 | キャンセル | なし | SCR-PRD-001 |
+| TR-057 | SCR-PRD-004 | キャンセル | なし | SCR-PRD-002 |
+| TR-058 | SCR-SUP-003 | キャンセル | なし | SCR-SUP-001 |
+| TR-059 | SCR-ORD-003 | キャンセル | なし | SCR-ORD-001 |
+| TR-060 | SCR-POR-003 | キャンセル | なし | SCR-POR-001 |
+| TR-061 | SCR-USR-003 | キャンセル | なし | SCR-USR-001 |
+| TR-062 | SCR-USR-004 | キャンセル | なし | SCR-USR-002 |
+| TR-063 | DLG-CMN-001 | 実行 | 確認済み | 起動元画面で API 実行 |
+| TR-064 | DLG-CMN-001 | キャンセル | なし | 起動元画面。API は呼ばない |
+| TR-065 | SCR-INV-001 | 検索 | SKU または商品名 | SCR-INV-001。page は 1 |
 
 ### 3.2 異常系
 
@@ -210,9 +253,19 @@ flowchart TD
 | TR-E11 | 受注詳細 | 出庫済の取消 | 409。取消できないと表示 | SCR-ORD-002 |
 | TR-E12 | 発注詳細 | 409 OVER_RECEIPT | 超過入庫を受け付けないと表示 | SCR-POR-002 |
 | TR-E13 | 入力画面 | 422 | 項目エラーと画面エラー | 同じ画面 |
-| TR-E14 | キー必須操作 | 通信エラー、タイムアウト、500系 | 結果不明。同じキーでの再送確認 | 同じ画面 |
+| TR-E14 | キー必須操作 | 通信エラー、タイムアウト | 結果不明。同一キーと同一内容を維持し、DLG-CMN-002 | 同じ画面 |
 | TR-E15 | キー無し更新 | 通信エラー、タイムアウト、500系 | 自動再送しない。再取得を求める | 同じ画面 |
 | TR-E16 | 任意画面 | 403 CSRF_REJECTED | CSRF を取り直し、再操作を求める | 同じ画面 |
+| TR-E17 | キー必須操作 | 汎用 500 | 自動再送しない。結果確認を求める | 同じ画面 |
+| TR-E18 | キー必須操作 | 409 IDEMPOTENCY_KEY_CONFLICT | 再送も新規キー実行もしない。手動照合 | 同じ画面 |
+| TR-E19 | キー必須操作 | 409 IDEMPOTENCY_KEY_EXPIRED | 自動再送しない。手動照合 | 同じ画面 |
+| TR-E20 | キー必須操作 | 503 OPERATION_IN_PROGRESS | 同一キーと同一内容を維持する | 同じ画面 |
+| TR-E21 | キー必須操作 | キー喪失、再起動、期限超過 | 自動再送しない。手動照合 | 同じ画面 |
+| TR-E22 | 登録・変更画面 | 登録または保存の失敗 | 入力を残し、エラーを表示する | 同じ画面 |
+| TR-E23 | SCR-CMN-001 | ログアウト失敗 | 成功扱いにしない | 同じ画面 |
+| TR-E24 | SCR-RCV-002 | 契約未反映で発注IDが無い | 発注詳細へ進めない旨を出し、入庫一覧へ戻れる | SCR-RCV-002 |
+| TR-E25 | SCR-USR-004 | 409 DUPLICATE_LOGIN_ID | ログインIDの重複を表示する | SCR-USR-004 |
+| TR-E26 | DLG-CMN-002 | キー競合、期限切れ、キー喪失 | 再送ボタンを出さない | 起動元画面 |
 
 ## 4. 主要業務操作フロー
 
@@ -230,7 +283,7 @@ flowchart TD
 
 ### 4.2 初回パスワード変更
 
-1. Admin が利用者を登録し、仮パスワードを一度確認する
+1. Admin が利用者を登録し、DLG-USR-001 で仮パスワードを一度確認する
 2. 対象利用者が仮パスワードでログインする
 3. パスワード変更画面以外の業務画面は使えない
 4. 本パスワードへ変更する
@@ -239,7 +292,7 @@ flowchart TD
 ### 4.3 受注、引当、出庫、取消
 
 1. 商品と在庫がある状態で受注を登録する。状態は引当前。在庫は変わらない
-2. 受注詳細で引当する。成功すると引当済。実在庫は変わらず、引当在庫が増え、販売可能在庫が減る
+2. 受注詳細で確認ダイアログを経て引当する。成功すると引当済。実在庫は変わらず、引当在庫が増え、販売可能在庫が減る
 3. 販売可能在庫が足りなければ引当は成立しない
 4. 引当済の受注を出庫する。実在庫と引当在庫が減り、販売可能在庫は変わらない
 5. 未出庫の受注は取消できる。引当済なら引当を戻す。出庫済は取消できない
@@ -249,8 +302,8 @@ flowchart TD
 1. 仕入先と商品を登録する
 2. 発注を登録する。状態は納品前。在庫は変わらない
 3. 発注詳細で実納品数を入庫する。実在庫と販売可能在庫が増える
-4. 全明細の累計が入庫数に達するまで納品前のままとする
-5. 達したとき納品済みにする
+4. 1明細でも累計入庫数量が発注数量に達していなければ、納品前のままとする
+5. 全発注明細について、累計入庫数量が各明細の発注数量に達したとき納品済みにする
 
 ## 5. 認可による表示差
 
@@ -268,3 +321,4 @@ Frontend の非表示は補助である。最終判定は Backend とする。
 | Version | 日付 | 変更 |
 |---|---|---|
 | 0.1 | 2026-12-27 | サイトマップ、遷移図、遷移表、認証・失効・主要業務フローを書いた |
+| 0.2 | 2026-12-27 | 入庫・出庫詳細の一覧戻り、仮パスワード表示、キャンセル、確認ダイアログ、冪等性の異常系を追加した。納品済み判定を全明細達成に直した |
