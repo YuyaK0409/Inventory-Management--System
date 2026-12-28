@@ -133,6 +133,7 @@ README の一覧にも、ID、タイトル、Status、関連タスクを載せ�
 | ADR-002 | PostgreSQLによるAPI冪等性管理 | Proposed | BD-012 | [ADR-002-api-idempotency.md](ADR-002-api-idempotency.md) |
 | ADR-003 | OpenAPI契約・型定義生成・CI品質ゲート | Proposed | BD-012 | [ADR-003-openapi-contract.md](ADR-003-openapi-contract.md) |
 | ADR-004 | FastAPI と PostgreSQL によるセッション認証 | Proposed | BD-013 | [ADR-004-postgresql-session-authentication.md](ADR-004-postgresql-session-authentication.md) |
+| ADR-005 | 超過入庫の拒否と納品完了判定 | Accepted | BD-017 | [ADR-005-over-receipt-rejection.md](ADR-005-over-receipt-rejection.md) |
 
 ## 11. 変更履歴
 
@@ -143,3 +144,4 @@ README の一覧にも、ID、タイトル、Status、関連タスクを載せ�
 | 2026-12-25 | ADR-002、ADR-003 に PR #62 を追記し、STEP 8 方針と Draft 詳細を分けた。Status は Proposed のまま |
 | 2026-12-26 | ADR-004 を Proposed で追加した。責任者レビュー前 |
 | 2026-12-26 | ADR-004 を FastAPI と PostgreSQL によるセッション認証へ更新し、ファイル名を変更した。Status は Proposed のまま |
+| 2026-12-29 | ADR-005 を Accepted で追加した。関連設計書は BD-017 の delivery-receipt-design.md 1.0 Approved。関連文書への本文反映は BD-CHANGE-006（#71）で未完了 |
