@@ -9,7 +9,7 @@
 
 Proposed
 
-関連設計書は `ci-cd-design.md` Version 0.1、Status Draft である。設計書の最終承認前に Accepted にはしない。
+関連設計書は `ci-cd-design.md` Version 0.2、Status Draft である。設計書の最終承認前に Accepted にはしない。
 
 ## 3. 作成日
 
@@ -23,7 +23,7 @@ Proposed
 
 - タスク: BD-020。後続は BD-021、BD-022、BD-023、BD-024、BD-025、Phase 3
 - Issue: BD-020（[#37](https://github.com/YuyaK0409/Inventory-Management--System/issues/37)）
-- Pull Request: 未作成
+- Pull Request: BD-020 設計書（[#76](https://github.com/YuyaK0409/Inventory-Management--System/pull/76)）
 - 関連要件: NFR-CICD-001〜008、NFR-SEC-005、007〜009、NFR-REC-007、008、NFR-REL-001〜003
 - 変更管理: 関連文書への本文反映は BD-CHANGE-009 候補。起票は未実施
 
@@ -56,6 +56,10 @@ A を採用する。
 - Build Once, Deploy Many と Digest の組み合わせ管理
 - OIDC と環境別 Role
 - 停止中のデプロイ保留と、手動起動後の再検証
+- リリース記録は Shared S3 に追記方式で保存し、書き込み権限を処理ごとに分ける
+- マイグレーションは専用 DB Role と SSM 経由の専用処理で行い、重要変更直前のバックアップ成功を確認する
+- 稼働中、ロールバック用、有効な保留候補のイメージを ECR の削除から保護する
+- Critical と High の脆弱性は原則ブロックする
 
 ## 10. 採用理由
 
@@ -94,8 +98,8 @@ GitHub Flow は個人学習の短い作業単位に合う。OIDC は長期キー
 
 | 文書 | Version | Status | 扱い |
 |---|---|---|---|
-| [ci-cd-design.md](../02_basic_design/ci-cd-design.md) | 0.1 | Draft | 本 ADR の関連設計書 |
-| [ci-cd-runbook.md](../02_basic_design/ci-cd-runbook.md) | 0.1 | Draft | 運用手順 |
+| [ci-cd-design.md](../02_basic_design/ci-cd-design.md) | 0.2 | Draft | 本 ADR の関連設計書 |
+| [ci-cd-runbook.md](../02_basic_design/ci-cd-runbook.md) | 0.2 | Draft | 運用手順 |
 | [environment-design.md](../02_basic_design/environment-design.md) | 0.1 | Draft | アカウントと ECR |
 | [iam-security-design.md](../02_basic_design/iam-security-design.md) | 0.3 | Draft | OIDC と Role |
 | [monitoring-logging-design.md](../02_basic_design/monitoring-logging-design.md) | 1.0 | Approved | 監視テスト |
@@ -109,7 +113,8 @@ GitHub Flow は個人学習の短い作業単位に合う。OIDC は長期キー
 | BD-CHANGE-009 候補 | 関連文書へ反映する。起票は未実施 |
 | BD-021 | テストケースと RTM |
 | BD-022 | 設計と要件の突合 |
-| BD-023、BD-024 | OIDC、保留、再開、ロールバックの検証 |
+| BD-023〜BD-025 | 完了条件は変えない。CI/CD 関連費用の見込みだけを BD-023 へ渡す |
+| Phase 3、Phase 5 | CI、OIDC、保留、再開、ロールバックの実装と検証 |
 | Phase 3 | Workflow と保護設定の実装 |
 
 ## 17. 将来の見直し条件
@@ -124,3 +129,4 @@ GitHub Flow は個人学習の短い作業単位に合う。OIDC は長期キー
 | 日付 | 内容 |
 |---|---|
 | 2026-12-29 | 初版。Status は Proposed。関連設計書は BD-020 の ci-cd-design.md 0.1 Draft |
+| 2026-12-29 | 追加意思決定 A1〜A9 と PR #76 を反映した。Status は Proposed のまま。関連設計書は ci-cd-design.md 0.2 Draft |

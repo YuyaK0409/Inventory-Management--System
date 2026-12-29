@@ -152,3 +152,4 @@ README の一覧にも、ID、タイトル、Status、関連タスクを載せ�
 | 2026-12-29 | ADR-007 を Proposed で追加した。関連設計書は BD-019 の monitoring-logging-design.md 0.2 Draft。Accepted にはしていない |
 | 2026-12-29 | ADR-007 を Accepted に更新した。関連設計書は BD-019 の monitoring-logging-design.md 1.0 Approved。関連文書への本文反映は BD-CHANGE-008（#75）で未完了 |
 | 2026-12-29 | ADR-008 を Proposed で追加した。関連設計書は BD-020 の ci-cd-design.md 0.1 Draft。Accepted にはしていない |
+| 2026-12-29 | ADR-008 に追加意思決定 A1〜A9 と PR #76 を反映した。Status は Proposed のまま。関連設計書は ci-cd-design.md 0.2 Draft |
