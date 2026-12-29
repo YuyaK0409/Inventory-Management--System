@@ -7,9 +7,9 @@
 
 ## 2. ステータス
 
-Proposed
+Accepted
 
-関連設計書は `monitoring-logging-design.md` Version 0.2、Status Draft である。設計書の最終承認前に Accepted にはしない。方式の採用判断は済んでいるが、実装と検証は未実施である。
+関連設計書は `monitoring-logging-design.md` Version 1.0、Status Approved である。プロジェクト責任者の承認に基づき Accepted とした。実装と検証は未実施である。
 
 ## 3. 作成日
 
@@ -17,7 +17,7 @@ Proposed
 
 ## 4. 意思決定日
 
-2026-12-29。プロジェクト責任者が BD-019 の追加意思決定 D1 として採用した。
+2026-12-29。プロジェクト責任者が BD-019 の追加意思決定 D1 として採用し、同日の最終レビュー後に本 ADR を Accepted とした。
 
 ## 5. 関連タスク・Issue
 
@@ -25,7 +25,7 @@ Proposed
 - Issue: BD-019（[#36](https://github.com/YuyaK0409/Inventory-Management--System/issues/36)）
 - Pull Request: BD-019 設計書（[#74](https://github.com/YuyaK0409/Inventory-Management--System/pull/74)）
 - 関連要件: NFR-OPS-001、NFR-OPS-007、NFR-OPS-010、NFR-OPS-011、NFR-REC-001〜005、NFR-SEC-005、NFR-CST-001
-- 変更管理: 関連文書への本文反映は BD-CHANGE-008 案。起票は未実施
+- 変更管理: 関連文書への本文反映は BD-CHANGE-008（[#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75)）。反映は未実施
 
 ## 6. 背景・課題
 
@@ -107,7 +107,7 @@ Lambda を VPC の外に置けば、EC2 と NAT Gateway が無い状態でも AW
 
 | 文書 | Version | Status | 扱い |
 |---|---|---|---|
-| [monitoring-logging-design.md](../02_basic_design/monitoring-logging-design.md) | 0.2 | Draft | 本 ADR の関連設計書 |
+| [monitoring-logging-design.md](../02_basic_design/monitoring-logging-design.md) | 1.0 | Approved | 本 ADR の関連設計書 |
 | [backup-recovery-design.md](../02_basic_design/backup-recovery-design.md) | 0.2 | Draft | 取得記録と保護世代 |
 | [aws-service-selection.md](../02_basic_design/aws-service-selection.md) | 0.3 | 承認済み | サービス選定の反映先 |
 | [iam-security-design.md](../02_basic_design/iam-security-design.md) | 0.3 | Draft | 監視権限の反映先 |
@@ -119,7 +119,7 @@ Lambda を VPC の外に置けば、EC2 と NAT Gateway が無い状態でも AW
 
 | タスク | 影響 |
 |---|---|
-| BD-CHANGE-008 案 | 関連文書へ反映する。起票は未実施 |
+| BD-CHANGE-008（#75） | BD-022 までに関連文書へ反映する |
 | BD-020 | 判定ロジックの CI テスト |
 | BD-021 | 監視テストの RTM |
 | BD-022 | 設計と要件の突合 |
@@ -143,3 +143,4 @@ Lambda を VPC の外に置けば、EC2 と NAT Gateway が無い状態でも AW
 | 日付 | 内容 |
 |---|---|
 | 2026-12-29 | 初版。Status は Proposed。関連設計書は BD-019 の monitoring-logging-design.md 0.2 Draft |
+| 2026-12-29 | 責任者承認により Accepted に更新。関連設計書は monitoring-logging-design.md 1.0 Approved。BD-CHANGE-008（#75）へのリンクを追加 |

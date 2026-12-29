@@ -2,14 +2,14 @@
 
 - 文書ID: BD-DOC-019
 - 文書名: 監視・ログ基本設計書
-- Version: 0.2
-- Status: Draft（最終レビュー前。Version 1.0 / Approved にはしない）
+- Version: 1.0
+- Status: Approved（2026-12-29。最終レビューの完了を受け、プロジェクト責任者が承認した）
 - タスクID: BD-019 / WBS 2.19 / [Issue #36](https://github.com/YuyaK0409/Inventory-Management--System/issues/36)
 - 作成日: 2026-12-29
 - 基準: [計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.4、[スコープ](../01_requirements/scope.md) 0.4、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[要件レビュー](../01_requirements/requirements-review.md) 0.4、[AWSサービス選定](aws-service-selection.md) 0.3、[システム構成](system-architecture.md) 0.3、[DB設計](database-design.md) 1.0、[認証・認可](authentication-authorization-design.md) 1.0、[納品完了・超過入庫](delivery-receipt-design.md) 1.0（以上、承認済みまたは Approved）
 - 参照 Draft: [ネットワーク](network-design.md) 0.2、[IAM・SG](iam-security-design.md) 0.3、[計算・ストレージ](compute-storage-design.md) 0.3、[コスト](aws-cost-design.md) 0.1、[環境](environment-design.md) 0.1、[在庫](inventory-design.md) 0.2、[API](api-design.md) 0.1、[OpenAPI](openapi.yaml)、[認証方式比較](authentication-comparison.md) 0.3、[バックアップ・復旧](backup-recovery-design.md) 0.2
-- ADR: [ADR-001](../adr/ADR-001-inventory-movement-history.md)、[ADR-002](../adr/ADR-002-api-idempotency.md)、[ADR-003](../adr/ADR-003-openapi-contract.md)、[ADR-004](../adr/ADR-004-postgresql-session-authentication.md)、[ADR-006](../adr/ADR-006-backup-and-restore.md)、[ADR-007](../adr/ADR-007-independent-backup-monitoring.md) は Proposed。[ADR-005](../adr/ADR-005-over-receipt-rejection.md) は Accepted
-- 変更管理: 関連文書の本文更新は未実施。候補は第21節。既存の OPEN は [#54](https://github.com/YuyaK0409/Inventory-Management--System/issues/54)、[#66](https://github.com/YuyaK0409/Inventory-Management--System/issues/66)、[#71](https://github.com/YuyaK0409/Inventory-Management--System/issues/71)、[#73](https://github.com/YuyaK0409/Inventory-Management--System/issues/73)
+- ADR: [ADR-001](../adr/ADR-001-inventory-movement-history.md)、[ADR-002](../adr/ADR-002-api-idempotency.md)、[ADR-003](../adr/ADR-003-openapi-contract.md)、[ADR-004](../adr/ADR-004-postgresql-session-authentication.md)、[ADR-006](../adr/ADR-006-backup-and-restore.md) は Proposed。[ADR-005](../adr/ADR-005-over-receipt-rejection.md)、[ADR-007](../adr/ADR-007-independent-backup-monitoring.md) は Accepted
+- 変更管理: 関連文書の本文更新は未実施。BD-CHANGE-008（[#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75)）で管理する。第21節。既存の OPEN は [#54](https://github.com/YuyaK0409/Inventory-Management--System/issues/54)、[#66](https://github.com/YuyaK0409/Inventory-Management--System/issues/66)、[#71](https://github.com/YuyaK0409/Inventory-Management--System/issues/71)、[#73](https://github.com/YuyaK0409/Inventory-Management--System/issues/73)
 
 本書は BD-019 の監視・ログ基本設計である。WBS と Issue #36 の完了条件は、スコープ第9節の MVP必須と一次開発後半の区分が一致することである。アプリケーション実装、監視スクリプト、IaC、AWS リソースの作成・起動・変更は対象外である。
 
@@ -30,6 +30,7 @@
 |---|---|---|
 | 0.1 | 2026-12-29 | BD-019 の初版 Draft。最終意思決定 15 項目、監視項目、アラーム設定、監視テスト、要件トレーサビリティ、未決事項、変更管理候補を記載した |
 | 0.2 | 2026-12-29 | 初回レビューを反映した。M-001 バックアップ未実施と RPO 超過の分離、M-002 計画停止状態と実リソース状態の突合、M-003 監視処理自体の正常性確認。m-001 SLO の測定範囲、m-002 欠損データと継続判定、m-003 認証・認可監査ログ。追加意思決定 D1〜D14 の反映。ADR-007 の追加。BD-CHANGE-008 の変更管理対象の整理。監視テスト ML-T15〜T25 の追加 |
+| 1.0 | 2026-12-29 | 最終レビュー完了（Critical 0件、Major 0件、Minor 2件、D1〜D14 反映確認済み）。m-004 バックアップ監視フロー図の修正、m-005 MON-004 の RPO 判定の明確化。ADR-007 を Accepted に更新。BD-CHANGE-008（#75）へのリンクを追加。責任者承認により Approved |
 
 ## 2. 目的・対象範囲
 
@@ -39,7 +40,7 @@
 | 対象範囲 | Staging と Production のメトリクス、ログ、通知、バックアップ監視、計画停止、SLO、障害対応、監視テスト。Development はログ方針のみ |
 | 対象外 | AWS 操作、実装、IaC、要件本文の更新、既存 TBD の独断解消 |
 | 後続 | BD-020 CI/CD、BD-021 テスト方針・品質設計、BD-022 基本設計レビュー・承認、BD-023〜BD-025 AWS 先行検証 |
-| 承認 | 本書は Draft である。最終承認はプロジェクト責任者が行う |
+| 承認 | 2026-12-29 にプロジェクト責任者が承認した。残存 TBD は後続工程へ引き継ぐ |
 
 ## 3. 前提条件と15項目の意思決定
 
@@ -99,7 +100,7 @@
 | D11 | CloudTrail は初期段階ではイベント履歴を使う。長期保存用の証跡は必要性と費用を評価して判断する | 第9.5節 | 証跡の採否 |
 | D12 | 学習時間外の有人障害対応は保証しない。監視通知の実行時間と有人対応時間を区別する | 第16.3節 | 学習時間の具体的な曜日と時刻は NFR-TBD-002 |
 | D13 | 監視処理自体の正常完了 Heartbeat、実行失敗、配信失敗を監視する。導入前に費用を評価する | 第12.6節、第20節 | Alarm 構成と再試行設定 |
-| D14 | BD-CHANGE-008 を起票する。ADR-007 に独立バックアップ監視の意思決定を記録する | 第21節 | Issue 起票は別途指示後 |
+| D14 | BD-CHANGE-008 を起票する。ADR-007 に独立バックアップ監視の意思決定を記録する | 第21節 | [#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75) として起票済み。関連文書への反映は未実施 |
 
 ## 4. MVP・一次開発後半・将来拡張の区分
 
@@ -528,7 +529,7 @@ D11 により、初期段階では CloudTrail のイベント履歴を使う。
 | MON-003C | NFR-OPS-007、011 | Scheduler の配信失敗を通知 | SEV-2 | MVP | 維持 | ML-T19 |
 | MON-003D | NFR-OPS-007、011 | 正常完了 Heartbeat の欠落を通知 | SEV-2 | MVP | 維持 | ML-T21 |
 | MON-003E | NFR-OPS-007、011 | SNS の配信失敗を確認 | SEV-2 | 候補 | 維持 | ML-T22 |
-| MON-004 | NFR-REC-001、003 | RPO 24時間超過を通知 | SEV-1 | MVP | 実停止を確認できた場合だけ抑制 | ML-T15 |
+| MON-004 | NFR-REC-001、003 | 保護された論理バックアップを基準に RPO 24時間超過を通知 | SEV-1 | MVP | 実停止を確認できた場合だけ抑制 | ML-T15 |
 | MON-005 | NFR-OPS-011、NFR-REC-002 | バックアップ情報の取得不能・保護世代の欠落を通知 | SEV-2 | MVP | 維持 | ML-T16 |
 | MON-006 | NFR-OPS-001、010、NFR-CST-001 | 記録状態と実リソース状態の不一致、状態取得不能を通知 | SEV-2 | MVP | 維持 | ML-T18 |
 | MON-101 | NFR-OPS-003 | EC2 CPU 高負荷 | SEV-3 | 一次開発後半 | 通知を抑制 | ML-T07 |
@@ -730,7 +731,7 @@ CloudWatch Alarm は状態が変わったときにだけアクションを実行
 |---|---|---|---|
 | バックアップ実行失敗 | MON-001 | 取得、保存、ハッシュ確認、保護更新、スナップショット作成のいずれかが失敗した | NFR-OPS-007 |
 | 予定バックアップの未実施・期限超過 | MON-002 | 取得予定時刻と猶予時間を過ぎても新しい正常世代が無い | NFR-OPS-011 |
-| RPO 24時間超過 | MON-004 | 最新の正常世代の取得データ時点から 24時間を超えた | NFR-REC-001、003 |
+| RPO 24時間超過 | MON-004 | 保護された最新の正常な論理バックアップの取得データ時点から 24時間を超えた | NFR-REC-001、003 |
 | バックアップ情報取得不能 | MON-005 | 取得記録、保護世代、スナップショット情報を読めない、または保護世代が欠落している | NFR-OPS-011、NFR-REC-002 |
 
 4つの判定は独立して行う。失敗が続いている場合でも、予定超過と RPO 超過はそれぞれ通知する。
@@ -784,6 +785,10 @@ D2 により、稼働中は 20時間ごとにバックアップ取得を予定�
 - 監視は 1時間ごとなので、検知は期限から最大で約 1時間遅れる。
 - 20時間ごとの取得を起動する主体は未決である。BD-018 0.2 は Session Manager による実行を提案している。
 - 稼働が 20時間未満の場合は、停止前バックアップで停止時点のデータを残す。
+
+MON-004 は、`protected/` に保護された論理バックアップの取得データ時点を基準とする保守的な RPO 超過監視である。RDS 自動バックアップや PITR でより新しい時点へ戻せる場合でも、論理バックアップが 24時間を超えれば通知する。
+
+実際の RPO 達成可否は、RDS 自動バックアップ、PITR、手動スナップショット、論理バックアップなど利用可能な復旧手段と、BD-018 の復元テストで確認する。RPO 24時間を MVP必須の品質条件とする扱いは変えない。
 
 ### 12.4 定期バックアップと停止前バックアップ
 
@@ -864,7 +869,12 @@ Heartbeat は、次がすべて終わった後にだけ出す。
 | 稼働中で取得予定時刻と猶予時間を超過 | MON-002 |
 | 稼働中で取得データ時点から 24時間超 | MON-004 |
 | バックアップ情報を取得できない | MON-005 |
-| 計画停止かつ実停止を確認 | MON-002 と MON-004 を抑制。MON-005 は維持 |
+| 計画停止かつ実停止を確認 | MON-002 と MON-004 を抑制。保護世代の確認と MON-005 は維持 |
+
+- 記録状態と実状態の突合（MON-006）と、バックアップ情報の確認（MON-005）は両方行う。一方で異常があっても、もう一方の確認を続ける。
+- MON-002 と MON-004 は、それぞれ独立して判定する。
+- 稼働予定だが停止中の場合も、予定外停止として MON-002 と MON-004 の判定を続ける案とする。
+- 計画停止だが稼働中の場合は、MON-006 に加えて MON-002 と MON-004 も判定する案とする。
 
 同じ異常を毎回通知するか、間隔を空けるかは未決である。
 
@@ -889,42 +899,47 @@ BD-018 第16節は、長期計画停止中に業務更新が無い場合を通�
 
 ```mermaid
 flowchart TB
-  run["バックアップ処理を実行"] --> ok{"成功したか"}
-  ok -->|"いいえ"| failN["MON-001 を試行ごとに通知"]
+  run["バックアップを取得"] --> daily["daily/ へ保存しハッシュ確認"]
+  daily --> save["別権限で protected/ へ保護更新"]
+  save --> ok{"全段階が成功したか"}
+  run -->|"失敗"| failN["MON-001 を試行ごとに通知"]
+  daily -->|"失敗"| failN
+  ok -->|"いいえ"| failN
   failN --> retry{"合計 3回未満か"}
   retry -->|"はい"| wait["5分待って再試行"]
   wait --> run
   retry -->|"いいえ"| hand["運用者が調査し成功まで対応<br/>計画停止へ進まない"]
-  ok -->|"はい"| daily["daily/ へ保存しハッシュ確認"]
-  daily --> save["別権限で protected/ へ保護更新"]
+  ok -->|"はい"| gen["正常世代<br/>protected/ の取得記録と Version ID"]
 
   sched["EventBridge Scheduler<br/>1時間ごと"] --> lam["VPC 外 Lambda"]
   ps["Parameter Store"] -->|"記録状態"| lam
   aws["EC2・RDS などの実状態"] -->|"参照"| lam
-  save -->|"取得記録と Version ID"| lam
+  gen -->|"保護世代の情報"| lam
   lam --> st{"記録と実状態は一致か"}
-  st -->|"不一致または取得不能"| mis["MON-006 状態不一致"]
-  st -->|"一致"| read{"バックアップ情報を読めるか"}
-  read -->|"いいえ"| unk["MON-005 情報取得不能"]
-  read -->|"計画停止かつ停止中"| skip["MON-002・004 を抑制"]
-  read -->|"稼働中"| due{"取得予定を超過したか"}
-  due -->|"はい"| miss["MON-002 予定未実施"]
-  due -->|"いいえ"| fine["正常"]
-  miss --> rpo{"RPO 24時間を超過したか"}
-  rpo -->|"はい"| rpoN["MON-004 RPO 超過"]
-  rpo -->|"いいえ"| hb["通知完了後に Heartbeat"]
-  unk --> hb
-  mis --> hb
-  skip --> hb
-  fine --> hb
-  rpoN --> hb
+  st -->|"不一致または取得不能"| mis["MON-006 を通知"]
+  st -->|"一致"| read{"バックアップ情報と<br/>保護世代は正常か"}
+  mis --> read
+  read -->|"いいえ"| unk["MON-005 を通知"]
+  read -->|"はい"| stop{"計画停止かつ<br/>実停止を確認したか"}
+  stop -->|"はい"| skip["MON-002・004 を抑制"]
+  stop -->|"いいえ"| due{"取得予定を超過したか"}
+  stop -->|"いいえ"| rpo{"論理バックアップの取得データ時点から<br/>24時間を超過したか"}
+  due -->|"はい"| miss["MON-002 を通知"]
+  rpo -->|"はい"| rpoN["MON-004 を通知"]
+  due -->|"いいえ"| done["必要な判定と通知が完了"]
+  rpo -->|"いいえ"| done
+  miss --> done
+  rpoN --> done
+  skip --> done
+  unk --> done
+  done --> hb["Heartbeat を出力"]
   hb --> self["自己監視 Alarm<br/>MON-003A〜E"]
   sched -.->|"配信メトリクス"| self
   auto["バックアップ運用の追加自動化"] -.-> run
 
   classDef mvp fill:#e8f5e9,stroke:#2e7d32
   classDef fut fill:#eeeeee,stroke:#757575,stroke-dasharray: 5 5
-  class run,ok,failN,retry,wait,hand,daily,save,sched,lam,ps,aws,read,unk,st,mis,skip,due,miss,fine,rpo,rpoN,hb,self mvp
+  class run,daily,save,ok,failN,retry,wait,hand,gen,sched,lam,ps,aws,st,mis,read,unk,stop,skip,due,rpo,miss,rpoN,done,hb,self mvp
   class auto fut
 ```
 
@@ -1492,17 +1507,18 @@ MVP必須のログ保存とバックアップ通知は削らない。
 | BD-018、ADR-006 | BD-CHANGE-007 が未起票の記載 | #73 で参照更新 |
 | メンテナンス時の HTTP 契約 | 5xx なら監視件数に混ざる | #73 と連携 |
 
-### 21.2 変更管理 Issue 案
+### 21.2 変更管理 Issue
 
-D14 により BD-CHANGE-008 を起票する。起票は別途指示の後に行い、起票前に最新の Issue 一覧で番号の重複を確認する。2026-12-29 時点で BD-CHANGE-008 の Issue は無い。
+D14 により、BD-CHANGE-008 を [#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75) として起票した。
 
-| 項目 | 案 |
+| 項目 | 内容 |
 |---|---|
+| Issue | [#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75) |
 | 件名 | BD-CHANGE-008：監視・ログ設計に伴う関連設計書の更新 |
 | 目的 | BD-019 で確定した監視・ログ方針を関連する要件・設計書へ反映する |
 | 期限 | BD-022 まで |
-| 管理情報 | Phase 2、Priority High |
-| 関連 Issue | #36、#39、#54、#66、#71、#73 |
+| 管理情報 | Phase 2、Priority High、Status Backlog |
+| 関連 Issue・PR | #36、#39、#54、#66、#71、#73、PR #74 |
 
 | # | 作業内容 | 主な対象ファイル |
 |---|---|---|
@@ -1519,7 +1535,7 @@ D14 により BD-CHANGE-008 を起票する。起票は別途指示の後に行�
 | 11 | API 設計・OpenAPI との整合 | `api-design.md`、`openapi.yaml` |
 | 12 | バックアップ・復旧設計との整合 | `backup-recovery-design.md` |
 
-完了条件案:
+完了条件:
 
 - 承認済み意思決定が関連文書に反映されている。
 - 関連文書間の矛盾が解消されている。
@@ -1537,7 +1553,7 @@ D14 により BD-CHANGE-008 を起票する。起票は別途指示の後に行�
 
 ### 21.3 ADR
 
-[ADR-007](../adr/ADR-007-independent-backup-monitoring.md) に独立バックアップ監視の意思決定を記録した。Status は Proposed である。
+[ADR-007](../adr/ADR-007-independent-backup-monitoring.md) に独立バックアップ監視の意思決定を記録した。Status は Accepted である。実装と検証は未実施である。
 
 ### 21.4 引継ぎ
 
@@ -1545,7 +1561,7 @@ D14 により BD-CHANGE-008 を起票する。起票は別途指示の後に行�
 |---|---|
 | BD-020 / #37 | 監視テストの CI 組込み、デプロイ失敗時の復旧、Alarm の Dimension 更新 |
 | BD-021 / #38 | ML-T01〜T25 と正式 RTM。認証・認可監査ログの MVP 適用 |
-| BD-022 / #39 | 要件との突合、BD-CHANGE-008、未決の担当と時期 |
+| BD-022 / #39 | 要件との突合、BD-CHANGE-008（#75）、未決の担当と時期 |
 | BD-023 / #40 | 独立監視と自己監視を含む費用上限 |
 | BD-024 / #41 | 起動・停止時の状態記録と実状態の突合 |
 | BD-025 / #42 | バックアップ失敗、未実施、RPO 超過の通知確認 |
@@ -1665,7 +1681,7 @@ SNS Topic 自体の障害では通知が届かない。学習開始時の確認�
 | 計画停止と予定外停止を区別 | 第13節、第14節 |
 | 未決事項と変更管理対象を明示 | 第21節、第22節 |
 
-本書は Draft である。監視テストと AWS 上の検証は未実施である。
+本書は Approved である。残存 TBD は後続工程へ引き継ぐ。AWS 構築、監視テスト、AWS 上の検証は未実施である。
 
 ## 23. 公式参考資料
 
