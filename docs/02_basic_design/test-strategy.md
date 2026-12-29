@@ -3,13 +3,13 @@
 - 文書ID: BD-DOC-021
 - 文書名: テスト方針書
 - Version: 0.2
-- Status: Draft（最終レビュー前。Version 1.0 / Approved にはしない）
+- Status: Draft（最終レビュー指摘を反映済み。Version 1.0 / Approved にはしない）
 - タスクID: BD-021 / WBS 2.21 / [Issue #38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)
 - 作成日: 2026-12-29
 - 基準: [計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.4、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[要件レビュー](../01_requirements/requirements-review.md) 0.4、[DB設計](database-design.md) 1.0、[認証・認可](authentication-authorization-design.md) 1.0、[権限マトリクス](permission-matrix.md) 1.0、[認証テストケース](authentication-test-cases.md) 1.0、[発注境界](purchase-order-boundary.md) 1.0、[納品完了・超過入庫](delivery-receipt-design.md) 1.0、[監視・ログ](monitoring-logging-design.md) 1.0、[CI/CD](ci-cd-design.md) 1.0（以上、承認済みまたは Approved）
-- 参照 Draft: [在庫](inventory-design.md) 0.2、[API](api-design.md) 0.1、[OpenAPI](openapi.yaml)、[画面](screen-design.md) 0.2、[画面一覧](screen-list.md) 0.2、[バックアップ・復旧](backup-recovery-design.md) 0.2、[認証方式比較](authentication-comparison.md) 0.3
+- 参照 Draft: [在庫](inventory-design.md) 0.2、[API](api-design.md) 0.1、[OpenAPI](openapi.yaml)、[画面](screen-design.md) 0.2、[画面一覧](screen-list.md) 0.2、[バックアップ・復旧](backup-recovery-design.md) 0.2、[コスト](aws-cost-design.md) 0.1、[認証方式比較](authentication-comparison.md) 0.3
 - 関連成果物: [基本RTM](requirements-traceability-matrix.md)、[テスト管理ルール](test-management-rules.md)
-- 変更管理: 関連文書の本文更新は未実施。既存の OPEN は [#54](https://github.com/YuyaK0409/Inventory-Management--System/issues/54)、[#66](https://github.com/YuyaK0409/Inventory-Management--System/issues/66)、[#71](https://github.com/YuyaK0409/Inventory-Management--System/issues/71)、[#73](https://github.com/YuyaK0409/Inventory-Management--System/issues/73)、[#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75)、[#77](https://github.com/YuyaK0409/Inventory-Management--System/issues/77)。BD-CHANGE-010 は [#80](https://github.com/YuyaK0409/Inventory-Management--System/issues/80) として起票済み。本文反映は未実施
+- 変更管理: 関連文書の本文更新は未実施。既存の OPEN は [#54](https://github.com/YuyaK0409/Inventory-Management--System/issues/54)、[#66](https://github.com/YuyaK0409/Inventory-Management--System/issues/66)、[#71](https://github.com/YuyaK0409/Inventory-Management--System/issues/71)、[#73](https://github.com/YuyaK0409/Inventory-Management--System/issues/73)、[#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75)、[#77](https://github.com/YuyaK0409/Inventory-Management--System/issues/77)。BD-CHANGE-010 の正式参照は [#80](https://github.com/YuyaK0409/Inventory-Management--System/issues/80)。本文反映は BD-022。同名の [#81](https://github.com/YuyaK0409/Inventory-Management--System/issues/81) は確認時点で duplicate として Closed。本作業では Issue を変更していない
 
 本書は BD-021 のテスト方針である。Issue #38 の完了条件は、EX-04 と EX-05 を機能追加にしないことである。アプリケーション実装、テストコード、依存ライブラリの導入、GitHub Actions の実装、AWS 操作は対象外である。
 
@@ -28,6 +28,7 @@
 |---|---|---|
 | 0.1 | 2026-12-29 | BD-021 の初版 Draft。意思決定 18 項目、追加意思決定 4 項目、テスト戦略、重要業務、認証認可、環境、非機能、CI/CD 連携、検証マトリクスを記載した |
 | 0.2 | 2026-12-29 | 初回レビューを反映した。M-001 必須性能テストの実施時期、M-002 Production Go/No-Go、M-003 要件単位の合格判定、M-004 RTM 検証条件、M-005 テスト結果とリリース判定の分離。m-001 MVP 範囲の表記、m-002 RPO の評価条件、m-003 未解決不具合数、m-004 欠陥流出率。追加意思決定 A1〜A5。BD-CHANGE-010 の起票方針。後続タスクへの引継事項 |
+| 0.2 | 2026-12-29 | 最終レビューを反映した。予算判定を税込 5,000円、予備費 500円、通常計画上限 4,500円とし、意思決定済み・本文反映未完了として区別した。Go/No-Go を BD-018、BD-019、BD-020 に合わせた。BD-CHANGE-010 の正式参照を #80 とした。承認記録は GitHub 上のコメント未確認を事実として残した |
 
 ## 2. 目的・対象範囲・対象外
 
@@ -102,7 +103,7 @@ EX-04 と EX-05 は業務機能として未採用である。品質条件は NFR
 | A4 | BD-CHANGE-010 を既存 Issue と重複確認の上で起票する。要件本文への反映は BD-022 で管理する | 第12節 |
 | A5 | Issue #38 を Reopen する。最終レビュー、Version 1.0 確定、PR マージ後に Close する | 第12節、承認記録 |
 
-BD-021-D01〜D04 の承認は、2026-12-29 の設計案承認として本書に記録している。Issue #38 に独立した承認コメントは無い。
+BD-021-D01〜D04 と A1〜A5 の承認は、2026-12-29 のチャット承認として本書に記録している。確認時点で、Issue #38 と PR #79 に独立した承認コメントは無い。無い履歴は補完しない。GitHub 上の承認記録の正本化は責任者確認事項である。
 
 ## 5. テスト戦略
 
@@ -271,7 +272,7 @@ flowchart LR
 | バックアップ失敗、未取得、独立監視障害 | CI、Staging | 初回と重要変更 | 失敗と未実施を区別する | ML-T08、T09、T19〜T22 | MVP必須 |
 | 計画停止時の通知制御 | CI、Staging | 停止手順の確認時 | 実停止時だけ対象通知を抑制する | ML-T10 | MVP必須 |
 | AWS 残存コスト | AWS | 停止後 | 残存を確認する | 請求内訳 | MVP必須 |
-| AWS 月額見込み | AWS | 初回リリース前、費用影響時 | 月額 5,000円以内の運用見込み。BD-008 の試算、実績、残存料金を使う。請求参照だけでは合格にしない。税込判定はコスト設計の未決を残す | 試算と確認記録 | MVP必須 |
+| AWS 月額見込み | AWS | 初回リリース前、費用影響時 | 税込月額 5,000円以内の運用見込み。予備費 500円、通常計画上限 4,500円。BD-008 の試算、実績、残存料金を使う。請求参照だけでは合格にしない。4,500円超過は見直し対象とし、新しい必須 No-Go にはしない | 試算と確認記録 | MVP必須 |
 | デプロイ失敗・ロールバック | Staging | Phase 5 | 直前の正常な組み合わせへ戻る | CD-T14 | MVP必須 |
 | DB マイグレーション | Local、Staging | CI と Phase 5 | 失敗時は後続を止める | CD-T09、CD-T27 | 手順は MVP必須 |
 
@@ -315,15 +316,15 @@ BD-021-D02 により、Line Coverage の分母は Backend の業務ロジック�
 | 秘密情報検査、依存関係検査の合格 | 必須 | 必須 | 必須 |
 | Critical / High は原則ブロック。例外は期限付き承認 | 必須 | 必須 | 必須 |
 | NFR-PER-001 の実施と合格 | 必須 | 性能影響時 | 性能影響時 |
-| 初回リリース前のバックアップ復元検証 | 必須 | バックアップ方式変更時 | 対象外 |
-| DB マイグレーションの準備と直前バックアップ | 該当時 | 必須 | 該当時 |
+| バックアップ復元検証 | 必須。初回リリース前 | 重要変更後。BD-021-D03 | 対象外。定期は BD-018 |
+| DB マイグレーションの準備と直前バックアップ | スキーマ変更時。BD-020 | スキーマ変更時。BD-020 | スキーマ変更時。BD-020 |
 | ロールバック手順の確認 | 必須 | 必須 | 必須 |
 | 監視・ログ・通知の MVP必須分 | 必須 | 監視の主要変更時 | 確認 |
-| AWS 月額見込みと残存料金 | 必須 | 費用影響時 | 確認 |
+| AWS 月額見込みと残存料金 | 必須。税込 5,000円以内 | 費用影響時 | 確認 |
 | HTTPS、暗号化、DB 非公開、認証認可、MFA | 必須 | 該当変更時 | 確認 |
 | AWS 上で動作すること。起動と停止の手順 | 必須 | 確認 | 確認 |
 | AWS 停止中も CI が実行できること | 必須 | 確認 | 確認 |
-| 停止前バックアップの成功確認 | 必須 | 必須 | 必須 |
+| 停止前バックアップの成功確認 | 計画停止を伴う場合は必須 | 計画停止を伴う場合は必須 | 計画停止を伴う場合は必須 |
 | 責任者の明示的な手動リリース判断 | 必須 | 必須 | 必須 |
 
 ```mermaid
@@ -369,10 +370,12 @@ flowchart TB
 | SCOPE-TBD-007 | BD-017 の拒否を期待値にする。本文反映は #71 |
 | NFR-USE-002 | ブラウザの種類と版は未決 |
 | WCAG 2.2 AA | 画面設計 0.2 の設計目標。必須条件にしない |
-| コストの税込判定 | コスト設計 0.1 の未決。NFR 本文の 5,000円以内は変えない |
+| 予算方針の本文反映 | 税込 5,000円、予備費 500円、通常計画上限 4,500円は意思決定済み。コスト設計 0.1、NFR、計画書、スコープの本文反映は未完了。予備費は #73。要件本文は BD-022 |
 | Issue #38 | A5。確認時点で既に Reopen 済み。Close は最終レビュー、1.0 確定、PR マージ後 |
+| 承認記録 | D1〜D18、BD-021-D01〜D04、A1〜A5 の GitHub 承認コメントは未確認。責任者確認事項 |
+| Issue #81 | 確認時点で duplicate として Closed。本作業では Issue を変更していない |
 
-A4 により、BD-CHANGE-010 を [#80](https://github.com/YuyaK0409/Inventory-Management--System/issues/80) として起票した。対象は NFR-REL-003 の同一条件、NFR-TBD-008 の分母、A2 と A3 に関する文書差分である。#77 は NFR-TBD-013 と 017 であり重複しない。要件本文の反映は BD-022 で管理する。既存文書の本文は本書の更新だけでは変えない。
+A4 により、BD-CHANGE-010 の正式参照は [#80](https://github.com/YuyaK0409/Inventory-Management--System/issues/80) である。対象は NFR-REL-003 の同一条件、NFR-TBD-008 の分母、A2 と A3 に関する文書差分である。#77 は NFR-TBD-013 と 017 であり重複しない。要件本文の反映は BD-022 で管理する。既存文書の本文は本書の更新だけでは変えない。#81 は本作業では変更していない。
 
 ADR は、既存 ADR-001〜008 と重複しない場合だけ検討する。今回の判定補強は設計書で足りるため、新規 ADR は作らない。ADR-002 は Proposed のままとする。
 
@@ -394,5 +397,6 @@ ADR は、既存 ADR-001〜008 と重複しない場合だけ検討する。今�
 | 承認者 | 未承認 |
 | 承認日 | 未記入 |
 | Issue #38 | 確認時点で Reopen 済み。Close は最終レビュー、Version 1.0 確定、PR マージ後 |
+| GitHub 承認コメント | 確認時点で Issue #38 と PR #79 に無い。チャット承認の記録はある。無い履歴は補完しない |
 
 本書は Draft である。テストの実装と実行は未実施である。
