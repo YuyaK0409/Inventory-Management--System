@@ -2,20 +2,20 @@
 
 - 文書ID: BD-DOC-021
 - 文書名: テスト方針書
-- Version: 0.1
+- Version: 0.2
 - Status: Draft（最終レビュー前。Version 1.0 / Approved にはしない）
 - タスクID: BD-021 / WBS 2.21 / [Issue #38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)
 - 作成日: 2026-12-29
 - 基準: [計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.4、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[要件レビュー](../01_requirements/requirements-review.md) 0.4、[DB設計](database-design.md) 1.0、[認証・認可](authentication-authorization-design.md) 1.0、[権限マトリクス](permission-matrix.md) 1.0、[認証テストケース](authentication-test-cases.md) 1.0、[発注境界](purchase-order-boundary.md) 1.0、[納品完了・超過入庫](delivery-receipt-design.md) 1.0、[監視・ログ](monitoring-logging-design.md) 1.0、[CI/CD](ci-cd-design.md) 1.0（以上、承認済みまたは Approved）
 - 参照 Draft: [在庫](inventory-design.md) 0.2、[API](api-design.md) 0.1、[OpenAPI](openapi.yaml)、[画面](screen-design.md) 0.2、[画面一覧](screen-list.md) 0.2、[バックアップ・復旧](backup-recovery-design.md) 0.2、[認証方式比較](authentication-comparison.md) 0.3
 - 関連成果物: [基本RTM](requirements-traceability-matrix.md)、[テスト管理ルール](test-management-rules.md)
-- 変更管理: 関連文書の本文更新は未実施。既存の OPEN は [#54](https://github.com/YuyaK0409/Inventory-Management--System/issues/54)、[#66](https://github.com/YuyaK0409/Inventory-Management--System/issues/66)、[#71](https://github.com/YuyaK0409/Inventory-Management--System/issues/71)、[#73](https://github.com/YuyaK0409/Inventory-Management--System/issues/73)、[#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75)、[#77](https://github.com/YuyaK0409/Inventory-Management--System/issues/77)
+- 変更管理: 関連文書の本文更新は未実施。既存の OPEN は [#54](https://github.com/YuyaK0409/Inventory-Management--System/issues/54)、[#66](https://github.com/YuyaK0409/Inventory-Management--System/issues/66)、[#71](https://github.com/YuyaK0409/Inventory-Management--System/issues/71)、[#73](https://github.com/YuyaK0409/Inventory-Management--System/issues/73)、[#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75)、[#77](https://github.com/YuyaK0409/Inventory-Management--System/issues/77)。BD-CHANGE-010 は [#80](https://github.com/YuyaK0409/Inventory-Management--System/issues/80) として起票済み。本文反映は未実施
 
 本書は BD-021 のテスト方針である。Issue #38 の完了条件は、EX-04 と EX-05 を機能追加にしないことである。アプリケーション実装、テストコード、依存ライブラリの導入、GitHub Actions の実装、AWS 操作は対象外である。
 
 文中の区分は次のとおりとする。
 
-- 承認済み意思決定: 責任者が BD-021 の D1〜D18、または追加意思決定 BD-021-D01〜D04 として示した事項
+- 承認済み意思決定: 責任者が BD-021 の D1〜D18、追加意思決定 BD-021-D01〜D04、またはレビュー後の追加意思決定 A1〜A5 として示した事項
 - 承認済み要件・設計: 既存の承認済み文書
 - Draft 参照: 参照先が Draft の設計
 - 提案: 承認前の詳細案
@@ -27,6 +27,7 @@
 | Version | 日付 | 変更内容 |
 |---|---|---|
 | 0.1 | 2026-12-29 | BD-021 の初版 Draft。意思決定 18 項目、追加意思決定 4 項目、テスト戦略、重要業務、認証認可、環境、非機能、CI/CD 連携、検証マトリクスを記載した |
+| 0.2 | 2026-12-29 | 初回レビューを反映した。M-001 必須性能テストの実施時期、M-002 Production Go/No-Go、M-003 要件単位の合格判定、M-004 RTM 検証条件、M-005 テスト結果とリリース判定の分離。m-001 MVP 範囲の表記、m-002 RPO の評価条件、m-003 未解決不具合数、m-004 欠陥流出率。追加意思決定 A1〜A5。BD-CHANGE-010 の起票方針。後続タスクへの引継事項 |
 
 ## 2. 目的・対象範囲・対象外
 
@@ -42,11 +43,13 @@
 
 | 要件 ID | 内容 | 適用 |
 |---|---|---|
-| FR-001〜FR-020、EX-01 | MVP の機能 | Release 0.1 |
+| FR-001、FR-002、FR-004〜FR-010、FR-013〜FR-020、EX-01 | MVP の機能 | Release 0.1 |
+| FR-003、FR-011、FR-012 | 発注承認、返品、棚卸 | Release 1.0。MVP 対象外 |
 | NFR-REL-001〜003 | 原子性、同時実行、二重反映防止 | MVP必須または品質条件 |
 | NFR-SEC-004、007、009 | 認証認可、秘密情報、依存関係検査 | MVP必須 |
 | NFR-CICD-001、005、006 | AWS 非依存 CI、カバレッジ、必須確認 | 005 は改善目標 |
-| NFR-PER-001 | 同時利用者 10人 | MVP必須 |
+| NFR-PER-001 | 同時利用者 10人 | MVP必須。初回リリース前に検証 |
+| NFR-PER-002〜005 | 保持件数、画面・API 応答時間 | 改善目標 |
 | NFR-REC-001〜008 | バックアップと復旧 | 手順は MVP必須。4時間は改善目標 |
 
 EX-04 と EX-05 は業務機能として未採用である。品質条件は NFR-REL-003 と NFR-REL-002 である。
@@ -86,6 +89,20 @@ EX-04 と EX-05 は業務機能として未採用である。品質条件は NFR
 | BD-021-D02 | カバレッジの分母は Backend の業務ロジックとする。生成コード、Migration、テストコードは除外する。80% は改善目標のまま | 第10節 |
 | BD-021-D03 | 重要変更は、DB 構造、認証認可、バックアップ方式、デプロイ方式、監視の主要変更とする | 第9節 |
 | BD-021-D04 | 既存の `BD-014-TV-*`、`BD-011-TV-*`、`BD-012-TV-*`、`BR-T*`、`ML-T*`、`CD-T*` を再利用する。新規は `BD-021-TV-*` とする | 管理ルール |
+
+### 4.3 レビュー後の追加意思決定
+
+2026-12-29 に責任者が承認した追加意思決定である。D1〜D18 と BD-021-D01〜D04 は維持する。実装と検証は未実施である。
+
+| ID | 承認済み方針 | 本書での反映 |
+|---|---|---|
+| A1 | MVP初回リリース前に同時利用者 10人を検証する。詳細な性能改善は段階的に行う | 第9節、第11節 |
+| A2 | 関連する適用対象の必須テストすべてが合格し、必要な証跡が存在することを要件の合格条件とする | RTM、管理ルール |
+| A3 | テスト実行結果、改善目標の達成状況、リリースへの影響を分離して管理する | 管理ルール |
+| A4 | BD-CHANGE-010 を既存 Issue と重複確認の上で起票する。要件本文への反映は BD-022 で管理する | 第12節 |
+| A5 | Issue #38 を Reopen する。最終レビュー、Version 1.0 確定、PR マージ後に Close する | 第12節、承認記録 |
+
+BD-021-D01〜D04 の承認は、2026-12-29 の設計案承認として本書に記録している。Issue #38 に独立した承認コメントは無い。
 
 ## 5. テスト戦略
 
@@ -141,6 +158,7 @@ flowchart TB
 | 超過入庫の拒否 | 全体を拒否し、数量を変えない | BD-017 観点 5 | FR-005、BD-017-D01 |
 | 異なる明細への同時入庫 | 両方成功し得る。状態が矛盾しない | BD-017 観点 9 | NFR-REL-002 |
 | 在庫履歴と現在在庫の突合 | 履歴合計と現在庫が一致する | BD-011-TV-011 | FR-010 |
+| 履歴の Append-only | アプリ用 Role は履歴を更新・削除できない | BD-011-TV-010 | FR-010 |
 | 履歴登録失敗時の ROLLBACK | 数量も履歴も残らない | BD-011-TV-002、BD-011-TV-003 | NFR-REL-001 |
 | 同一冪等性キーの再送 | 2回目は数量が変わらない | BD-012-TV-007、BD-017 観点 11 | NFR-REL-003 |
 | 同一キーで異なるリクエストの拒否 | 409。数量は変わらない | BD-012-TV-007、BD-017 観点 12 | NFR-REL-003 |
@@ -237,8 +255,10 @@ flowchart LR
 
 | 項目 | 実施環境 | 実施タイミング | 合格条件 | 証跡 | 区分 |
 |---|---|---|---|---|---|
-| k6 Smoke と Load | Staging | 一次開発後半を優先 | 10人が操作できること。NFR-PER-001 | k6 結果 | MVP必須は 10人操作 |
-| 画面・API 応答時間 | Staging | 後半 | p95 2秒、500ms は改善目標 | 計測結果 | 改善目標 |
+| k6 Smoke と Load | Staging 実環境 | MVP初回リリース前 | 10人同時、10分間、操作間隔 1〜3秒。必須業務操作が成立し、在庫数量と履歴が崩れない。NFR-PER-001 | k6 結果、数量・履歴の確認記録 | MVP必須 |
+| 画面・API 応答時間 | Staging | 詳細改善は段階的 | p95 2秒、500ms は改善目標。未達だけでは Go を止めない | 計測結果、原因、対応方針 | 改善目標 |
+| 保持件数 | Staging | 詳細改善は段階的 | 10,000 SKU、100,000件は改善目標 | 計測結果 | 改善目標 |
+| Stress、Spike、Soak | Staging | 段階導入 | 新しい必須条件にしない | 実施時の記録 | 段階導入 |
 | エラー率 | Staging | 後半 | 記録する。新しい必須閾値は置かない | 計測結果 | 記録 |
 | CPU・メモリ・DB 接続・SQL | Staging | 後半 | 記録する | メトリクス | 記録 |
 | セキュリティ検査 | CI | 毎回 | 検査の実行は必須。Critical と High は原則ブロック | CI ログ | MVP必須 |
@@ -251,10 +271,13 @@ flowchart LR
 | バックアップ失敗、未取得、独立監視障害 | CI、Staging | 初回と重要変更 | 失敗と未実施を区別する | ML-T08、T09、T19〜T22 | MVP必須 |
 | 計画停止時の通知制御 | CI、Staging | 停止手順の確認時 | 実停止時だけ対象通知を抑制する | ML-T10 | MVP必須 |
 | AWS 残存コスト | AWS | 停止後 | 残存を確認する | 請求内訳 | MVP必須 |
+| AWS 月額見込み | AWS | 初回リリース前、費用影響時 | 月額 5,000円以内の運用見込み。BD-008 の試算、実績、残存料金を使う。請求参照だけでは合格にしない。税込判定はコスト設計の未決を残す | 試算と確認記録 | MVP必須 |
 | デプロイ失敗・ロールバック | Staging | Phase 5 | 直前の正常な組み合わせへ戻る | CD-T14 | MVP必須 |
 | DB マイグレーション | Local、Staging | CI と Phase 5 | 失敗時は後続を止める | CD-T09、CD-T27 | 手順は MVP必須 |
 
-復旧訓練は BD-018 を継承する。実施時期は、初回 AWS 構築後、本番初回リリース前、重要変更後、運用中は 3か月ごとである。保存世代保護、セッション失効、業務整合性確認、再送確認を含める。バックアップ取得成功だけでは復元成功としない。
+A1 により、NFR-PER-001 の未実施、不合格、証跡不足では Production を Go としない。詳細な性能改善は段階的に行う。
+
+復旧訓練は BD-018 を継承する。実施時期は、初回 AWS 構築後、本番初回リリース前、重要変更後、運用中は 3か月ごとである。保存世代保護、セッション失効、業務整合性確認、再送確認を含める。バックアップ取得成功だけでは復元成功としない。通常稼働中の RPO 24時間は BR-T13 で検証する。長期計画停止中の保全は BR-T13L とし、新規業務データが無い場合は経過時間だけで RPO 違反としない。
 
 BD-021-D03 の重要変更は、DB 構造、認証認可、バックアップ方式、デプロイ方式、監視の主要変更である。
 
@@ -277,6 +300,32 @@ BD-020 Version 1.0 を基準とする。
 
 BD-021-D02 により、Line Coverage の分母は Backend の業務ロジックとする。生成コード、Migration、テストコードは除外する。80% は改善目標であり、未達だけではマージを止めない。Branch Coverage も計測する。
 
+### 10.1 Production Go/No-Go チェックリスト
+
+スコープ 0.4 第10.1節と CI/CD 1.0 を参照する。BD-020 のデプロイ仕様は変えない。必須条件の未実施、不合格、証跡不足は Go としない。改善目標の未達だけでは No-Go としない。
+
+| 条件 | 初回リリース | 重要変更 | 通常リリース |
+|---|---|---|---|
+| CI 必須検査と `ci-gate` の成功 | 必須 | 必須 | 必須 |
+| MVP必須の機能・非機能の検証合格と証跡 | 必須 | 影響範囲 | 影響範囲 |
+| Staging の Smoke と E2E 成功 | 必須 | 必須 | 必須 |
+| 検証済み Frontend / Backend Digest の一致 | 必須 | 必須 | 必須 |
+| 信頼できる実行元とリリース証跡 | 必須 | 必須 | 必須 |
+| 重大な未解決欠陥が無いこと | 必須 | 必須 | 必須 |
+| 秘密情報検査、依存関係検査の合格 | 必須 | 必須 | 必須 |
+| Critical / High は原則ブロック。例外は期限付き承認 | 必須 | 必須 | 必須 |
+| NFR-PER-001 の実施と合格 | 必須 | 性能影響時 | 性能影響時 |
+| 初回リリース前のバックアップ復元検証 | 必須 | バックアップ方式変更時 | 対象外 |
+| DB マイグレーションの準備と直前バックアップ | 該当時 | 必須 | 該当時 |
+| ロールバック手順の確認 | 必須 | 必須 | 必須 |
+| 監視・ログ・通知の MVP必須分 | 必須 | 監視の主要変更時 | 確認 |
+| AWS 月額見込みと残存料金 | 必須 | 費用影響時 | 確認 |
+| HTTPS、暗号化、DB 非公開、認証認可、MFA | 必須 | 該当変更時 | 確認 |
+| AWS 上で動作すること。起動と停止の手順 | 必須 | 確認 | 確認 |
+| AWS 停止中も CI が実行できること | 必須 | 確認 | 確認 |
+| 停止前バックアップの成功確認 | 必須 | 必須 | 必須 |
+| 責任者の明示的な手動リリース判断 | 必須 | 必須 | 必須 |
+
 ```mermaid
 flowchart TB
   pr["Pull Request"] --> gate{"ci-gate は成功か"}
@@ -287,7 +336,9 @@ flowchart TB
   stg -->|"保留"| hold["保留"]
   stg -->|"可能"| e2e{"Smoke と E2E は成功か"}
   e2e -->|"いいえ"| stop["Production へ進めない"]
-  e2e -->|"はい"| gng{"責任者の手動 Go/No-Go"}
+  e2e -->|"はい"| chk{"Go/No-Go チェックリストは充足か"}
+  chk -->|"いいえ"| stop
+  chk -->|"はい"| gng{"責任者の手動 Go/No-Go"}
   gng -->|"No-Go"| stop
   gng -->|"Go"| prod["Production デプロイ"]
 ```
@@ -301,7 +352,7 @@ flowchart TB
 | Integration | 実施 | 必須 | 重要テストを再実行 | 禁止 | PR、Staging デプロイ後 | 必須 |
 | Contract | 実施 | 必須 | N/A | N/A | PR、main | 必須 |
 | E2E | 任意 | 原則対象外 | 必須 | 破壊的操作は禁止 | Staging デプロイ後 | 必須 |
-| 性能 | N/A | N/A | Smoke と Load | 禁止 | 後半 | 10人は必須。応答時間は改善目標 |
+| 性能 | N/A | N/A | Smoke と Load | 禁止 | NFR-PER-001 は初回リリース前。詳細改善は段階的 | 10人は必須。応答時間と保持件数は改善目標 |
 | セキュリティ検査 | 実施 | 必須 | DAST は段階導入 | 禁止 | PR、Staging | 検査実行は必須 |
 | 復旧 | 論理復元 | N/A | 定期訓練 | 訓練は承認後 | BD-018 の頻度 | 必須 |
 | 監視 | 判定ロジック | CI 分は毎回 | 実環境分 | 監視確認 | BD-020 A3 | MVP必須分 |
@@ -311,27 +362,30 @@ flowchart TB
 
 | 項目 | 扱い |
 |---|---|
-| NFR-REL-003 の同一条件 | BD-021-D01 で決定。要件本文の更新は変更管理候補 |
-| NFR-TBD-008 | BD-021-D02 で分母の方針を決定。要件本文の更新は変更管理候補 |
+| NFR-REL-003 の同一条件 | BD-021-D01 で決定。要件本文の更新は BD-CHANGE-010（#80） |
+| NFR-TBD-008 | BD-021-D02 で分母の方針を決定。要件本文の更新は BD-CHANGE-010（#80） |
 | NFR-TBD-013 | BD-020 A5 を品質ゲートに使う。本文反映は #77 |
 | NFR-SEC-010 の監査範囲 | BD-019 D10 を検証対象にする。本文反映は #75 |
 | SCOPE-TBD-007 | BD-017 の拒否を期待値にする。本文反映は #71 |
 | NFR-USE-002 | ブラウザの種類と版は未決 |
 | WCAG 2.2 AA | 画面設計 0.2 の設計目標。必須条件にしない |
+| コストの税込判定 | コスト設計 0.1 の未決。NFR 本文の 5,000円以内は変えない |
+| Issue #38 | A5。確認時点で既に Reopen 済み。Close は最終レビュー、1.0 確定、PR マージ後 |
 
-変更管理候補 BD-CHANGE-010 は、NFR-REL-003 の同一条件と NFR-TBD-008 の分母を要件本文へ反映する場合に検討する。起票は行わない。既存 Issue との重複を避ける。
+A4 により、BD-CHANGE-010 を [#80](https://github.com/YuyaK0409/Inventory-Management--System/issues/80) として起票した。対象は NFR-REL-003 の同一条件、NFR-TBD-008 の分母、A2 と A3 に関する文書差分である。#77 は NFR-TBD-013 と 017 であり重複しない。要件本文の反映は BD-022 で管理する。既存文書の本文は本書の更新だけでは変えない。
 
-ADR は、既存 ADR-001〜008 と重複しない場合だけ検討する。初版では新規 ADR を必須にしない。
+ADR は、既存 ADR-001〜008 と重複しない場合だけ検討する。今回の判定補強は設計書で足りるため、新規 ADR は作らない。ADR-002 は Proposed のままとする。
 
 ## 13. 後続工程への引継事項
 
 | 引継ぎ先 | 内容 |
 |---|---|
-| BD-022 | 要件との突合、未決の担当と時期、変更管理の進捗 |
+| BD-022 | 要件との突合、未決の担当と時期、BD-CHANGE-010（#80）を含む変更管理の進捗 |
 | Phase 3 | テスト基盤、CI 品質ゲート、カバレッジ計測 |
-| Phase 4 | テスト実装と RTM の実行結果更新 |
-| Phase 5 | Staging の E2E、性能、復旧、デプロイ検証 |
+| Phase 4 | テスト実装と RTM の実行結果更新。要件 Pass は A2 で判定する |
+| Phase 5 | Staging の E2E、NFR-PER-001、復旧、デプロイ検証、Go/No-Go |
 | BD-023〜BD-025 | 完了条件は変えない |
+| Issue #38 | 最終レビュー、Version 1.0 確定、PR マージ後に Close する |
 
 ## 14. 承認記録
 
@@ -339,5 +393,6 @@ ADR は、既存 ADR-001〜008 と重複しない場合だけ検討する。初�
 |---|---|
 | 承認者 | 未承認 |
 | 承認日 | 未記入 |
+| Issue #38 | 確認時点で Reopen 済み。Close は最終レビュー、Version 1.0 確定、PR マージ後 |
 
 本書は Draft である。テストの実装と実行は未実施である。
