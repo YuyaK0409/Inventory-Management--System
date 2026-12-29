@@ -1,0 +1,126 @@
+# ADR-008: CI/CD 戦略
+
+## 1. ADR ID・タイトル
+
+- ID: ADR-008
+- タイトル: CI/CD 戦略
+
+## 2. ステータス
+
+Proposed
+
+関連設計書は `ci-cd-design.md` Version 0.1、Status Draft である。設計書の最終承認前に Accepted にはしない。
+
+## 3. 作成日
+
+2026-12-29
+
+## 4. 意思決定日
+
+未記入
+
+## 5. 関連タスク・Issue
+
+- タスク: BD-020。後続は BD-021、BD-022、BD-023、BD-024、BD-025、Phase 3
+- Issue: BD-020（[#37](https://github.com/YuyaK0409/Inventory-Management--System/issues/37)）
+- Pull Request: 未作成
+- 関連要件: NFR-CICD-001〜008、NFR-SEC-005、007〜009、NFR-REC-007、008、NFR-REL-001〜003
+- 変更管理: 関連文書への本文反映は BD-CHANGE-009 候補。起票は未実施
+
+## 6. 背景・課題
+
+要件は、AWS 停止中の CI、Staging の自動デプロイ、Production の手動承認、承認なしに課金リソースを起動しないことを求める。環境は学習時だけ稼働し、停止中は ALB と NAT Gateway を削除する。税込月額 5,000円以内を守る必要がある。
+
+## 7. 意思決定の評価基準
+
+- 承認済みの要件と予算を変えない
+- 検証済みの成果物だけを Production へ配る
+- 環境別アカウントと最小権限を守る
+- 学習時のみ稼働と両立する
+
+## 8. 検討した選択肢
+
+| 案 | 内容 |
+|---|---|
+| A | GitHub Flow、GitHub Actions、OIDC、共有 ECR、Digest による配布 |
+| B | Git Flow と長期ブランチ |
+| C | 長期アクセスキーによる AWS 認証 |
+| D | 環境ごとにイメージをビルド |
+
+## 9. 採用した方針
+
+A を採用する。
+
+- GitHub Flow と Squash and Merge
+- CI、Build、Staging、Production、再開、Rollback の Workflow 分離
+- Build Once, Deploy Many と Digest の組み合わせ管理
+- OIDC と環境別 Role
+- 停止中のデプロイ保留と、手動起動後の再検証
+
+## 10. 採用理由
+
+GitHub Flow は個人学習の短い作業単位に合う。OIDC は長期キーを不要にする。共有 ECR と Digest により、Staging で検証した同じ成果物を Production へ配れる。停止中の保留により、無断で課金リソースを起動しない。
+
+## 11. 不採用案とその理由
+
+| 案 | 理由 |
+|---|---|
+| B. Git Flow | 個人学習では長期ブランチの管理負荷が大きい |
+| C. 長期アクセスキー | NFR-SEC-008 に反する |
+| D. 環境ごとのビルド | Staging で検証した成果物と Production の成果物が一致しない |
+
+## 12. メリット
+
+- 検証済みの組み合わせだけを Production へ配れる
+- 停止中も CI とビルドを続けられる
+- 権限を環境ごとに分けられる
+
+## 13. デメリット・トレードオフ
+
+- Recreate Deployment では切り替え時に短い停止がある
+- リリース記録と保留状態の管理が必要になる
+- 個人開発のため、第三者による独立承認はない
+
+## 14. リスクと対策
+
+| リスク | 対策 |
+|---|---|
+| R-006 セキュリティ | OIDC 条件、Role 分離、SHA 固定、秘密情報検査 |
+| R-002 費用 | CI/CD は課金リソースを起動しない。保存量を確認する |
+| R-012 データ消失 | マイグレーション前のバックアップ確認 |
+| R-008 仕様変更 | 構築前に公式資料を再確認する |
+
+## 15. 関連設計書
+
+| 文書 | Version | Status | 扱い |
+|---|---|---|---|
+| [ci-cd-design.md](../02_basic_design/ci-cd-design.md) | 0.1 | Draft | 本 ADR の関連設計書 |
+| [ci-cd-runbook.md](../02_basic_design/ci-cd-runbook.md) | 0.1 | Draft | 運用手順 |
+| [environment-design.md](../02_basic_design/environment-design.md) | 0.1 | Draft | アカウントと ECR |
+| [iam-security-design.md](../02_basic_design/iam-security-design.md) | 0.3 | Draft | OIDC と Role |
+| [monitoring-logging-design.md](../02_basic_design/monitoring-logging-design.md) | 1.0 | Approved | 監視テスト |
+| [ADR-003](ADR-003-openapi-contract.md) | — | Proposed | 契約テスト |
+| [ADR-006](ADR-006-backup-and-restore.md) | — | Proposed | マイグレーション前バックアップ |
+
+## 16. 後続タスクへの影響
+
+| タスク | 影響 |
+|---|---|
+| BD-CHANGE-009 候補 | 関連文書へ反映する。起票は未実施 |
+| BD-021 | テストケースと RTM |
+| BD-022 | 設計と要件の突合 |
+| BD-023、BD-024 | OIDC、保留、再開、ロールバックの検証 |
+| Phase 3 | Workflow と保護設定の実装 |
+
+## 17. 将来の見直し条件
+
+- ECS などへ移行する
+- IaC を導入する
+- 第三者による承認を導入する
+- リポジトリの公開状態や契約プランが変わる
+
+## 18. 変更履歴
+
+| 日付 | 内容 |
+|---|---|
+| 2026-12-29 | 初版。Status は Proposed。関連設計書は BD-020 の ci-cd-design.md 0.1 Draft |

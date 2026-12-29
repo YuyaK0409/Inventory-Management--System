@@ -136,6 +136,7 @@ README の一覧にも、ID、タイトル、Status、関連タスクを載せ�
 | ADR-005 | 超過入庫の拒否と納品完了判定 | Accepted | BD-017 | [ADR-005-over-receipt-rejection.md](ADR-005-over-receipt-rejection.md) |
 | ADR-006 | Backup & Restore と二系統バックアップ | Proposed | BD-018 | [ADR-006-backup-and-restore.md](ADR-006-backup-and-restore.md) |
 | ADR-007 | EC2 から独立したバックアップ監視 | Accepted | BD-019 | [ADR-007-independent-backup-monitoring.md](ADR-007-independent-backup-monitoring.md) |
+| ADR-008 | CI/CD 戦略 | Proposed | BD-020 | [ADR-008-ci-cd-strategy.md](ADR-008-ci-cd-strategy.md) |
 
 ## 11. 変更履歴
 
@@ -150,3 +151,4 @@ README の一覧にも、ID、タイトル、Status、関連タスクを載せ�
 | 2026-12-29 | ADR-006 を Proposed で追加した。関連設計書は BD-018 の backup-recovery-design.md 0.2 Draft。Accepted にはしていない |
 | 2026-12-29 | ADR-007 を Proposed で追加した。関連設計書は BD-019 の monitoring-logging-design.md 0.2 Draft。Accepted にはしていない |
 | 2026-12-29 | ADR-007 を Accepted に更新した。関連設計書は BD-019 の monitoring-logging-design.md 1.0 Approved。関連文書への本文反映は BD-CHANGE-008（#75）で未完了 |
+| 2026-12-29 | ADR-008 を Proposed で追加した。関連設計書は BD-020 の ci-cd-design.md 0.1 Draft。Accepted にはしていない |
