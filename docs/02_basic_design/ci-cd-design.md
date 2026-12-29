@@ -2,16 +2,16 @@
 
 - 文書ID: BD-DOC-020
 - 文書名: CI/CD基本設計書
-- Version: 0.2
-- Status: Draft（最終レビュー前。Version 1.0 / Approved にはしない）
+- Version: 1.0
+- Status: Approved（2026-12-29。最終レビューの完了を受け、プロジェクト責任者が承認した）
 - タスクID: BD-020 / WBS 2.20 / [Issue #37](https://github.com/YuyaK0409/Inventory-Management--System/issues/37)
 - Pull Request: [#76](https://github.com/YuyaK0409/Inventory-Management--System/pull/76)
 - 作成日: 2026-12-29
 - 基準: [計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.4、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[要件レビュー](../01_requirements/requirements-review.md) 0.4、[AWSサービス選定](aws-service-selection.md) 0.3、[システム構成](system-architecture.md) 0.3、[DB設計](database-design.md) 1.0、[認証・認可](authentication-authorization-design.md) 1.0、[納品完了・超過入庫](delivery-receipt-design.md) 1.0、[監視・ログ](monitoring-logging-design.md) 1.0（以上、承認済みまたは Approved）
 - 参照 Draft: [ネットワーク](network-design.md) 0.2、[IAM・SG](iam-security-design.md) 0.3、[計算・ストレージ](compute-storage-design.md) 0.3、[コスト](aws-cost-design.md) 0.1、[環境](environment-design.md) 0.1、[在庫](inventory-design.md) 0.2、[API](api-design.md) 0.1、[OpenAPI](openapi.yaml)、[バックアップ・復旧](backup-recovery-design.md) 0.2
-- ADR: [ADR-001](../adr/ADR-001-inventory-movement-history.md)、[ADR-002](../adr/ADR-002-api-idempotency.md)、[ADR-003](../adr/ADR-003-openapi-contract.md)、[ADR-004](../adr/ADR-004-postgresql-session-authentication.md)、[ADR-006](../adr/ADR-006-backup-and-restore.md)、[ADR-008](../adr/ADR-008-ci-cd-strategy.md) は Proposed。[ADR-005](../adr/ADR-005-over-receipt-rejection.md)、[ADR-007](../adr/ADR-007-independent-backup-monitoring.md) は Accepted
+- ADR: [ADR-001](../adr/ADR-001-inventory-movement-history.md)、[ADR-002](../adr/ADR-002-api-idempotency.md)、[ADR-003](../adr/ADR-003-openapi-contract.md)、[ADR-004](../adr/ADR-004-postgresql-session-authentication.md)、[ADR-006](../adr/ADR-006-backup-and-restore.md) は Proposed。[ADR-005](../adr/ADR-005-over-receipt-rejection.md)、[ADR-007](../adr/ADR-007-independent-backup-monitoring.md)、[ADR-008](../adr/ADR-008-ci-cd-strategy.md) は Accepted
 - Runbook: [CI/CD Runbook](ci-cd-runbook.md)
-- 変更管理: 関連文書の本文更新は未実施。候補は第30節。既存の OPEN は [#54](https://github.com/YuyaK0409/Inventory-Management--System/issues/54)、[#66](https://github.com/YuyaK0409/Inventory-Management--System/issues/66)、[#71](https://github.com/YuyaK0409/Inventory-Management--System/issues/71)、[#73](https://github.com/YuyaK0409/Inventory-Management--System/issues/73)、[#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75)
+- 変更管理: 関連文書の本文更新は未実施。BD-CHANGE-009（[#77](https://github.com/YuyaK0409/Inventory-Management--System/issues/77)）で管理する。第30節。既存の OPEN は [#54](https://github.com/YuyaK0409/Inventory-Management--System/issues/54)、[#66](https://github.com/YuyaK0409/Inventory-Management--System/issues/66)、[#71](https://github.com/YuyaK0409/Inventory-Management--System/issues/71)、[#73](https://github.com/YuyaK0409/Inventory-Management--System/issues/73)、[#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75)
 
 本書は BD-020 の CI/CD 基本設計である。Issue #37 の完了条件は、承認なしに課金リソースを起動しないことである。GitHub Actions の実装、AWS リソースの構築・起動・削除、権限変更は対象外である。
 
@@ -31,6 +31,7 @@
 |---|---|---|
 | 0.1 | 2026-12-29 | BD-020 の初版 Draft。意思決定 18 項目、Workflow、品質ゲート、OIDC と権限、停止中の保留と再開、マイグレーション、DevSecOps、検証計画、未決事項、変更管理候補を記載した |
 | 0.2 | 2026-12-29 | 初回レビューを反映した。M-001 品質ゲート自体のスキップ防止、M-002 CI と Build の実行順序、M-003 リリース記録の真正性、M-004 AWS 停止・再開の判定条件、M-005 マイグレーション前のバックアップ、M-006 Concurrency と実処理の排他制御。m-001 必須検査と候補の区別、m-002 ECR 保護対象、m-003 後続工程への引継ぎ。追加意思決定 A1〜A9 の反映。検証ケース CD-T16〜T35 の追加 |
+| 1.0 | 2026-12-29 | 最終レビュー完了（Critical 0件、Major 0件、残存 Minor 3件。初回意思決定 18 項目、追加意思決定 9 項目、前回 Major 6 件の解消を確認済み）。m-004 ECR Lifecycle Policy、m-005 Build 手動実行時の連携、m-006 Production 再開時の手動判断。BD-CHANGE-009（#77）へのリンクを追加。未決事項と検証計画は後続工程への引継事項として維持。責任者承認により Approved |
 
 ## 2. 目的・対象範囲
 
@@ -40,7 +41,7 @@
 | 対象範囲 | ブランチ、PR、CI、ビルド、ECR、リリース記録、デプロイ、マイグレーション、ロールバック、DevSecOps、証跡、指標、費用 |
 | 対象外 | Workflow の実装、AWS リソースの構築、要件本文の更新、未決事項の独断確定 |
 | 後続 | BD-021 テスト方針・品質設計、BD-022 基本設計レビュー・承認、BD-023〜BD-025 AWS 先行検証、Phase 3 以降の実装と検証 |
-| 承認 | 本書は Draft である。最終承認はプロジェクト責任者が行う |
+| 承認 | 2026-12-29 にプロジェクト責任者が承認した。残存する未決事項と検証計画は後続工程へ引き継ぐ |
 
 ## 3. 関連文書・要件ID
 
@@ -126,7 +127,7 @@ flowchart LR
   prod -->|"デプロイ可能"| dprod["Production デプロイ<br/>Production Deploy Role"]
   ecr -->|"EC2 Role で Pull"| dprod
   hold -.->|"手動起動と再検証"| stg
-  phold -.->|"手動起動と手動判断"| prod
+  phold -.->|"手動起動・再検証・手動判断"| prod
   fut["IaC・ECS・Blue/Green"] -.-> dprod
 
   classDef mvp fill:#e8f5e9,stroke:#2e7d32
@@ -252,12 +253,12 @@ flowchart TB
 
 | 項目 | 内容 |
 |---|---|
-| Trigger | `main` の CI 完了後（`workflow_run`）、`workflow_dispatch` |
+| Trigger | 自動: `main` の CI 完了後（`workflow_run`）。手動: `workflow_dispatch` |
 | 対象ブランチ | `main` |
 | Job | `verify-ci`、`build-push`、`record` |
 | 依存関係 | `verify-ci` → `build-push` → `record` |
-| 実行条件 | 第9.7節の確認をすべて満たすこと |
-| 入力 | 前段 CI の Workflow Run ID。手動実行では対象 SHA |
+| 実行条件 | 自動と手動で起動条件は異なる。どちらも第9.7節の必須確認を満たすこと。手動実行による品質ゲートの回避は禁止する |
+| 入力 | 自動: 前段 CI の Workflow Run ID。手動: 対象 Commit SHA と、その SHA の CI Workflow Run ID |
 | 出力 | Frontend と Backend の Digest、リリース候補記録、Attestation |
 | IAM Role | Shared Services の ECR Push Role と候補記録 Role |
 | Token 権限 | `contents: read`、`actions: read`、`id-token: write`、`attestations: write`、`artifact-metadata: write` |
@@ -274,7 +275,7 @@ flowchart TB
 | 対象ブランチ | `main` |
 | Job | `verify-build`、`precheck`、`backup-migrate`、`deploy`、`smoke`、`e2e`、`record-result` |
 | 依存関係 | 上記の順 |
-| 実行条件 | 第9.7節の確認と、第18.2節の判定が「デプロイ可能」であること |
+| 実行条件 | 第9.7節の確認と、第18.2節の判定が「デプロイ可能」であること。自動 Build と、検証済みの手動 Build のどちらも引き継げる |
 | 入力 | 前段 Build の Workflow Run ID |
 | 出力 | Staging 検証記録 |
 | IAM Role | Staging Deploy Role と Staging 記録 Role |
@@ -308,10 +309,10 @@ flowchart TB
 |---|---|
 | Trigger | `workflow_dispatch` |
 | 対象ブランチ | `main` |
-| Job | `revalidate`、対象環境のデプロイ Job 群 |
-| 依存関係 | `revalidate` の後にデプロイ |
-| 実行条件 | 保留中の候補が最新の有効な候補であり、判定が「デプロイ可能」であること |
-| 入力 | 対象環境、Release ID |
+| Job | `revalidate`、Production の場合は判断記録、対象環境のデプロイ Job 群 |
+| 依存関係 | `revalidate` の後。Production は判断記録の後にデプロイする |
+| 実行条件 | 保留中の候補が最新の有効な候補であり、判定が「デプロイ可能」であること。Production は、配布前に Release ID、理由、実行者を記録した明示的な手動リリース判断があること |
+| 入力 | 対象環境、Release ID。Production はリリース理由も含める |
 | 出力 | 対象環境の実行記録 |
 | IAM Role | 対象環境の Deploy Role と記録 Role |
 | Token 権限 | `contents: read`、`actions: read`、`id-token: write` |
@@ -347,7 +348,7 @@ flowchart TB
 | 成功 | 前段 Workflow の結論が `success` であること |
 | Workflow Run ID | 入力または `workflow_run` の情報から取得した Run ID が存在すること |
 | リポジトリ | 前段の実行が本リポジトリのものであること |
-| 実行元イベント | CI は `main` への `push`、Build は CI の `workflow_run` であること |
+| 実行元イベント | 自動 Build の前段 CI は `main` への `push`。自動 Staging の前段 Build は CI の `workflow_run` または検証済みの `workflow_dispatch`。手動 Build の実行元は `workflow_dispatch` |
 | ブランチ | 前段の `head_branch` が `main` であること |
 | SHA | 前段の `head_sha` と、後続処理が使う Commit SHA が一致すること |
 | 成果物 | Release ID、Commit SHA、Digest が互いに関連付いていること |
@@ -361,7 +362,14 @@ flowchart TB
 
 - PR の CI 成功だけでは Build を起動しない。
 - PR で作られた成果物やキャッシュを、特権付きの Build やデプロイへ引き継がない。
-- Build を手動で再実行する場合も、同じ確認を行う。
+- 自動 Build と手動 Build の起動条件は区別する。手動 Build でも、次を必須とする。
+  - 信頼できるリポジトリと `main` ブランチ
+  - 対象 Commit SHA の CI 成功
+  - Workflow Run ID との照合
+  - 対象 Digest と成果物の照合
+  - その他の必須品質ゲートの成功
+- 手動実行による品質ゲートの回避は禁止する。
+- 検証済みの手動 Build は Staging へ引き継げる。Staging は、前段 Build が自動か手動かによらず、Digest、成果物、候補記録を照合する。
 - 同じ Release ID の候補記録が既にある場合は、記録済みの Digest を使う。無条件に再ビルドしたり、異なる Digest へ差し替えたりしない。
 
 ### 9.8 リリース記録
@@ -523,7 +531,7 @@ D6 により、Backend 業務ロジックの Line Coverage 80% を改善目標�
 - Branch Coverage も計測する。
 - 80% 未達だけを理由にマージを止めない。
 - 計測結果は PR と `main` で記録する。
-- 計測対象の詳細は NFR-TBD-008 のまま未決であり、Phase 3 で確定する。
+- 計測対象の詳細は NFR-TBD-008 のまま未決であり、BD-021 で確定する。
 
 ## 13. Docker Build・ECR・Digest 管理
 
@@ -554,7 +562,7 @@ flowchart LR
   stg --> ver{"E2E 成功を記録したか"}
   ver -->|"はい"| prod["Production<br/>同じ Digest"]
   ver -->|"いいえ"| block["Production へ配らない"]
-  ecr -.->|"保護対象を除外して直近 3世代"| keep["保持"]
+  ecr -.->|"Preview 確認後に保護対象以外を整理"| keep["保持"]
 ```
 
 ### 13.2 保持と保護
@@ -567,17 +575,21 @@ A6 により、次のイメージを削除対象から保護する。
 | ロールバックに必要なイメージ | 各環境の直前の正常な実行記録 |
 | 有効なデプロイ保留候補 | 保留状態のリリース候補記録 |
 
-Lifecycle Policy の設計案:
+公式制約:
 
-| 優先度 | 対象 | 動作 |
-|---|---|---|
-| 1 | 保護対象のタグを付けたイメージ | 期限切れにしない |
-| 2 | それ以外のイメージ | 直近 3世代を残し、古いものを期限切れにする |
+- Lifecycle Policy の Action は `expire`（削除）と `transition`（アーカイブ）だけである。永久保持を指定する専用 Action は無い。
+- 高い優先度のルールに一致したイメージは、低い優先度のルールでは削除もアーカイブもされない。
+- Policy 適用後、条件を満たしたイメージは 24時間以内に処理される。
+- Tag Immutability はタグの上書きを防ぐ機能であり、イメージの削除は防がない。
 
-- 保護対象には、保護用のタグを付ける案とする。タグの付け外しは、デプロイ、保留、ロールバックの記録と連動させる。
-- 優先度の高いルールに一致したイメージは、低い優先度のルールで期限切れにならない。
+保護の実現方針:
+
+- 保護対象には保護用のタグを付ける案とする。タグの付け外しは、デプロイ、保留、ロールバックの記録と連動させる。
+- 保護対象に一致する高い優先度のルールを置く。そのルール自体が、保護対象を削除もアーカイブもしない条件にする。条件の具体値は構築前に決める。
+- 低い優先度のルールは、保護対象以外だけを対象にし、直近 3世代を残す基本保持とする。
 - 直近 3世代の保持は、保護対象の削除より優先しない。
-- タグの付け外しと Lifecycle Policy の具体的な条件は、構築前に Preview で削除対象を確認してから確定する。
+- Preview と実際の検証によって安全な削除対象を確認するまでは、自動削除を有効化しない。
+- 具体的なタグ、優先度、`countType`、`countNumber` は Phase 5 の構築前に決め、後続工程へ引き継ぐ。
 
 ## 14. Build Once, Deploy Many
 
@@ -787,6 +799,7 @@ D10 と A1 により、停止中も CI は継続し、デプロイは保留す�
 | Staging 検証済み | Staging の Smoke と E2E が成功した |
 | Production リリース判断待ち | 開発者の判断を待つ |
 | Production デプロイ保留 | 計画停止中、または必要なリソースが未構築 |
+| Production 再検証 | 手動起動後に、デプロイ条件とリリース候補を再確認している |
 | デプロイ成功 | 対象環境で Smoke が成功した |
 | デプロイ失敗 | 配布または検証に失敗した |
 | デプロイ中止 | 障害または状態不明で配布しなかった |
@@ -808,7 +821,9 @@ stateDiagram-v2
   Productionリリース判断待ち --> Productionデプロイ保留: 判断後に計画停止・未構築
   Productionリリース判断待ち --> デプロイ中止: 障害・状態不明
   Productionリリース判断待ち --> Productionデプロイ中: 判断後にデプロイ可能
-  Productionデプロイ保留 --> Productionデプロイ中: 手動起動と手動判断
+  Productionデプロイ保留 --> Production再検証: 手動起動
+  Production再検証 --> Productionリリース判断待ち: 再検証成功
+  Production再検証 --> デプロイ中止: 障害・状態不明
   Productionデプロイ中 --> デプロイ成功
   Productionデプロイ中 --> デプロイ失敗
   デプロイ失敗 --> ロールバック済み: 手動判断
@@ -854,8 +869,15 @@ A1 と A8 により、次のとおりとする。
 
 - AWS は運用者が手動で起動する。
 - Staging は、第18.2節の条件を再検証してから再開する。
-- Production は、再開時にも改めて手動リリース判断を行う。
+- Production の再開は、次の順とする。
+  1. AWS 環境の手動起動
+  2. デプロイ条件とリリース候補の再検証
+  3. 運用者による明示的なリリース判断
+  4. Production への配布
+  5. Health Check と Smoke Test
+  6. 実行結果の記録
 - 環境の起動そのものを、本番デプロイの承認とみなさない。
+- 再開 Workflow の実行を明示的な手動リリース判断とする場合は、配布前に Release ID、理由、実行者、実行元 Workflow を記録する。
 - 最新の有効なリリース候補を優先する。
 - 置き換えられた候補は、通常の再開対象から除外する。
 - ロールバック対象は、置き換えられた候補とは区別して扱う。
@@ -1142,12 +1164,16 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 | CD-T27 | DB Revision の不一致 | 後続処理が中止される | Phase 5 | NFR-REC-008 |
 | CD-T28 | SSM 側の処理結果が不明 | 次の更新処理が始まらない | Phase 5 | NFR-CICD-002 |
 | CD-T29 | デプロイ中の別デプロイ要求 | 実行中の処理が中断されない | Phase 5 | NFR-CICD-002 |
-| CD-T30 | 保護対象 ECR イメージ | Lifecycle で削除されない | Phase 5 | NFR-REC-007 |
+| CD-T30 | 保護対象 ECR イメージ | Preview と検証の前は自動削除を有効化しない。有効化後も保護対象は削除されない | Phase 5 | NFR-REC-007 |
 | CD-T31 | Critical または High の脆弱性 | ブロックされる | Phase 3 | NFR-SEC-009 |
 | CD-T32 | 期限切れの脆弱性例外 | 再びブロックされる | Phase 3 | NFR-SEC-009 |
 | CD-T33 | 本番リリース前の Attestation 検証失敗 | 配布が拒否される | Phase 5、本番初回リリース前 | NFR-SEC-005 |
 | CD-T34 | Production Deploy Role の有効化条件 | 6条件の確認前は通常運用で使えない | Phase 5 | NFR-SEC-005 |
 | CD-T35 | 監視テストの頻度 | CI 分は毎回、実環境分は初回構築時と重要変更時に実行される | Phase 3、Phase 5 | NFR-OPS-002、011 |
+| CD-T36 | 手動 Build で対象 SHA の CI が未成功 | Build が拒否される | Phase 3 | NFR-CICD-006 |
+| CD-T37 | 手動 Build による品質ゲート回避 | 拒否される | Phase 3 | NFR-CICD-006 |
+| CD-T38 | 検証済み手動 Build の Staging 引き継ぎ | Digest と成果物の照合後に Staging へ進める | Phase 5 | NFR-CICD-002 |
+| CD-T39 | Production 再開で再検証前または判断前の配布 | 配布されない | Phase 5 | NFR-CICD-002、003 |
 
 ## 30. リスク・未決事項・変更管理
 
@@ -1168,7 +1194,7 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 
 | ID | 内容 | 判定 | 決定予定 |
 |---|---|---|---|
-| NFR-TBD-008 | カバレッジ 80% の分母 | 未決 | Phase 3 |
+| NFR-TBD-008 | カバレッジ 80% の分母 | 未決 | BD-021 |
 | NFR-TBD-013 | 脆弱性検査の合格基準 | 解消可能。A5 で決定。本文反映は未実施 | BD-022 まで |
 | NFR-TBD-017 | 保留した CD の再承認 | 解消可能。A1 で決定。本文反映は未実施 | BD-022 まで |
 | BD-005-TBD-003 | ヘルスチェックのパスと成功条件 | 未決 | 構築前 |
@@ -1192,20 +1218,28 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 | BD-020-TBD-003 | A3 | 重要変更の判定基準 | BD-021 | #38 | なし |
 | BD-020-TBD-004 | A4 | 検証時に使う限定 Role | Phase 5 | #37 | 6条件の確認 |
 | BD-020-TBD-005 | A5 | 例外の記録様式 | Phase 3 | #37 | なし |
-| BD-020-TBD-006 | A6 | Lifecycle Policy の条件、保護タグ | Phase 5 | #37 | Preview による確認 |
+| BD-020-TBD-006 | A6 | Lifecycle Policy の条件、保護タグ | Phase 5 | #37 | Preview と実際の検証。確認前は自動削除を有効化しない |
 | BD-020-TBD-007 | A7 | DB Role の権限、SSM Document | Phase 5 | #37 | 権限分離の確認 |
 | BD-020-TBD-008 | A8 | 置き換え判定の記録方法 | Phase 3 | #37 | なし |
 | BD-020-TBD-009 | A9 | 検証コマンドと信頼条件 | Phase 3、本番初回リリース前 | #37 | 生成と検証の確認 |
 
 その他の実装前の未決事項:
 
-| 内容 | 決定予定 |
-|---|---|
-| 詳細な IAM Policy | Phase 5 |
-| EC2 側と DB 側の排他制御の実装方式 | Phase 5 |
-| Ruleset のバイパス権限 | Phase 3 |
-| ブランチ命名規則の正式値 | Phase 3 |
-| Timeout と Retry の正式値 | Phase 3 |
+担当はプロジェクト責任者である。すべて解消したとは扱わない。
+
+| 内容 | 決定予定 | 関連タスク | 構築の開始条件 |
+|---|---|---|---|
+| 詳細な IAM Policy | Phase 5 | Phase 5 の構築 | Trust Policy と最小権限の確認 |
+| S3 Bucket Policy の条文 | Phase 3 | Phase 3 の CI 実装 | 記録の改変防止の確認 |
+| ECR Lifecycle Policy の具体条件 | Phase 5 | Phase 5 の構築 | Preview と実際の検証 |
+| DB Role の権限 | Phase 5 | Phase 5 のデプロイ | 権限分離の確認 |
+| SSM Document の内容 | Phase 5 | Phase 5 のデプロイ | 任意コマンド実行の禁止確認 |
+| EC2 側と DB 側の排他制御の実装方式 | Phase 5 | Phase 5 のデプロイ | 排他の確認 |
+| Ruleset のバイパス権限 | Phase 3 | Phase 3 の CI 実装 | なし |
+| ブランチ命名規則の正式値 | Phase 3 | Phase 3 の CI 実装 | なし |
+| Timeout と Retry の正式値 | Phase 3 | Phase 3 の CI 実装 | なし |
+| カバレッジの計測対象 | BD-021 | #38 | なし |
+| ヘルスチェックのパスと成功条件 | 構築前 | BD-005-TBD-003 | Smoke 手順の確認 |
 
 ### 30.4 既存設計との差分
 
@@ -1224,17 +1258,17 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 | コスト 0.1 | リリース記録用 S3 と Artifacts の費用 |
 | WBS 0.5 | 検証の実施工程を Phase 3 と Phase 5 に振り分ける記載 |
 
-### 30.5 変更管理 Issue 案
+### 30.5 変更管理 Issue
 
-起票は行わない。起票時に最新の Issue 一覧で番号の重複を確認する。2026-12-29 時点で BD-CHANGE-009 の Issue は無い。
+BD-CHANGE-009 は [#77](https://github.com/YuyaK0409/Inventory-Management--System/issues/77) として起票済みである。関連文書への本文反映は未実施である。
 
-| 項目 | 案 |
+| 項目 | 内容 |
 |---|---|
-| 件名 | BD-CHANGE-009：CI/CD 設計に伴う関連設計書の更新 |
-| 目的 | BD-020 の決定事項を関連する要件・設計書へ反映する |
-| 期限 | BD-022 まで |
-| 管理情報 | Phase 2、Priority High |
-| 関連 Issue | #37、#38、#39、#54、#66、#73、#75 |
+| 件名 | [BD-CHANGE-009] CI/CD設計に伴う関連設計書の更新 |
+| 目的 | BD-020 で確定した意思決定を、関連する要件・設計書・WBS へ反映する |
+| 期限 | BD-022 の基本設計最終レビューまで |
+| 管理情報 | Phase 2 - Basic Design、Priority High、Status Backlog、Estimate 2時間（暫定）、Dependency BD-020 |
+| 関連 Issue | #37、#38、#39、#54、#66、#71、#73、#75 |
 
 | 対象ファイル | 更新内容の候補 |
 |---|---|
@@ -1259,7 +1293,7 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 
 ### 30.6 ADR
 
-[ADR-008](../adr/ADR-008-ci-cd-strategy.md) に CI/CD 戦略の判断を記録した。Status は Proposed である。
+[ADR-008](../adr/ADR-008-ci-cd-strategy.md) に CI/CD 戦略の判断を記録した。Status は Accepted である。実装と検証は未実施である。
 
 ## 31. 後続工程への引継事項
 
@@ -1268,12 +1302,12 @@ WBS 0.5 の目的と完了条件は変えない。
 | 引継ぎ先 | 内容 |
 |---|---|
 | BD-021 / #38 | テストケース、RTM、重要テストの詳細、カバレッジの計測対象、重要変更の判定基準 |
-| BD-022 / #39 | 要件との突合、BD-CHANGE-009、未決の担当と時期 |
+| BD-022 / #39 | 要件との突合、BD-CHANGE-009（#77）、未決の担当と時期 |
 | BD-023 / #40 | 費用上限と停止条件。CI/CD 関連費用の見込み |
 | BD-024 / #41 | 手動の起動、停止、削除。CI/CD の検証は完了条件にしない |
 | BD-025 / #42 | バックアップの取得と復元。CI/CD の検証は完了条件にしない |
 | Phase 3 | Workflow の実装、ブランチ保護、Environment、版の固定、CI 関連の検証 |
-| Phase 5 | 初回構築、デプロイ、切戻し、デプロイ関連の検証、Production Role の有効化 |
+| Phase 5 | 初回構築、デプロイ、切戻し、デプロイ関連の検証、Production Role の有効化、ECR Lifecycle Policy の Preview と検証 |
 | 運用設計 | 起動手順、リリース判断の記録、手動バックアップの手順 |
 
 ## 32. 完了条件・承認記録
@@ -1288,10 +1322,10 @@ WBS 0.5 の目的と完了条件は変えない。
 
 | 項目 | 内容 |
 |---|---|
-| 承認者 | 未承認 |
-| 承認日 | 未記入 |
+| 承認者 | プロジェクト責任者 |
+| 承認日 | 2026-12-29 |
 
-本書は Draft である。CI/CD の実装、AWS 構築、検証は未実施である。
+本書は Approved である。残存する未決事項と検証計画は後続工程へ引き継ぐ。CI/CD の実装、AWS 構築、検証は未実施である。設計書の Approved は、実装や AWS 上の動作検証が完了したことを意味しない。
 
 ## 33. 公式参考資料
 
@@ -1308,6 +1342,7 @@ WBS 0.5 の目的と完了条件は変えない。
 | Concurrency | https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#concurrency |
 | S3 conditional writes | https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html |
 | ECR lifecycle policies | https://docs.aws.amazon.com/AmazonECR/latest/userguide/LifecyclePolicies.html |
+| ECR lifecycle policy properties | https://docs.aws.amazon.com/AmazonECR/latest/userguide/lifecycle_policy_parameters.html |
 | ECR tag immutability | https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-tag-mutability.html |
 
 確認日は 2026-12-29 である。構築前に再確認する。

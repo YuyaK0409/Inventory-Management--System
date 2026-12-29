@@ -7,9 +7,9 @@
 
 ## 2. ステータス
 
-Proposed
+Accepted
 
-関連設計書は `ci-cd-design.md` Version 0.2、Status Draft である。設計書の最終承認前に Accepted にはしない。
+関連設計書は `ci-cd-design.md` Version 1.0、Status Approved である。プロジェクト責任者の承認に基づき Accepted とした。実装と検証は未実施である。
 
 ## 3. 作成日
 
@@ -17,7 +17,7 @@ Proposed
 
 ## 4. 意思決定日
 
-未記入
+2026-12-29。プロジェクト責任者が BD-020 の意思決定 D1〜D18 と追加意思決定 A1〜A9 として採用し、同日の最終レビュー後に本 ADR を Accepted とした。
 
 ## 5. 関連タスク・Issue
 
@@ -25,7 +25,7 @@ Proposed
 - Issue: BD-020（[#37](https://github.com/YuyaK0409/Inventory-Management--System/issues/37)）
 - Pull Request: BD-020 設計書（[#76](https://github.com/YuyaK0409/Inventory-Management--System/pull/76)）
 - 関連要件: NFR-CICD-001〜008、NFR-SEC-005、007〜009、NFR-REC-007、008、NFR-REL-001〜003
-- 変更管理: 関連文書への本文反映は BD-CHANGE-009 候補。起票は未実施
+- 変更管理: 関連文書への本文反映は BD-CHANGE-009（[#77](https://github.com/YuyaK0409/Inventory-Management--System/issues/77)）。反映は未実施
 
 ## 6. 背景・課題
 
@@ -98,8 +98,8 @@ GitHub Flow は個人学習の短い作業単位に合う。OIDC は長期キー
 
 | 文書 | Version | Status | 扱い |
 |---|---|---|---|
-| [ci-cd-design.md](../02_basic_design/ci-cd-design.md) | 0.2 | Draft | 本 ADR の関連設計書 |
-| [ci-cd-runbook.md](../02_basic_design/ci-cd-runbook.md) | 0.2 | Draft | 運用手順 |
+| [ci-cd-design.md](../02_basic_design/ci-cd-design.md) | 1.0 | Approved | 本 ADR の関連設計書 |
+| [ci-cd-runbook.md](../02_basic_design/ci-cd-runbook.md) | 1.0 | Approved | 運用手順 |
 | [environment-design.md](../02_basic_design/environment-design.md) | 0.1 | Draft | アカウントと ECR |
 | [iam-security-design.md](../02_basic_design/iam-security-design.md) | 0.3 | Draft | OIDC と Role |
 | [monitoring-logging-design.md](../02_basic_design/monitoring-logging-design.md) | 1.0 | Approved | 監視テスト |
@@ -110,7 +110,7 @@ GitHub Flow は個人学習の短い作業単位に合う。OIDC は長期キー
 
 | タスク | 影響 |
 |---|---|
-| BD-CHANGE-009 候補 | 関連文書へ反映する。起票は未実施 |
+| BD-CHANGE-009（#77） | 関連文書へ反映する。反映は未実施 |
 | BD-021 | テストケースと RTM |
 | BD-022 | 設計と要件の突合 |
 | BD-023〜BD-025 | 完了条件は変えない。CI/CD 関連費用の見込みだけを BD-023 へ渡す |
@@ -130,3 +130,4 @@ GitHub Flow は個人学習の短い作業単位に合う。OIDC は長期キー
 |---|---|
 | 2026-12-29 | 初版。Status は Proposed。関連設計書は BD-020 の ci-cd-design.md 0.1 Draft |
 | 2026-12-29 | 追加意思決定 A1〜A9 と PR #76 を反映した。Status は Proposed のまま。関連設計書は ci-cd-design.md 0.2 Draft |
+| 2026-12-29 | 責任者承認により Accepted に更新。関連設計書は ci-cd-design.md 1.0 Approved。BD-CHANGE-009（#77）へのリンクを追加 |
