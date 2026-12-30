@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-009
 - 文書名: 環境設計書
-- Version: 0.1
-- Status: Draft（承認前）。レビュー前の初稿
+- Version: 0.2
+- Status: Draft（BD-022 横断変更レビュー待ち。既承認の意思決定は維持し、本文差分の正式承認は未実施）
 - タスクID: BD-009
 - 関連Issue: BD-009（[#26](https://github.com/YuyaK0409/Inventory-Management--System/issues/26)）
 - 根拠: [プロジェクト計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.3、[AWSサービス選定書](aws-service-selection.md) 0.3 承認済み、[システム構成設計書](system-architecture.md) 0.3 承認済み、[ネットワーク設計書](network-design.md) 0.2 Draft、[IAM・Security Group設計書](iam-security-design.md) 0.3 Draft、[コンピューティング・ストレージ設計書](compute-storage-design.md) 0.3 Draft、[AWSコスト設計書](aws-cost-design.md) 0.1 Draft
@@ -90,7 +90,7 @@ WBS の完了条件に加え、次を読めるようにする。
 - ECR のクロスアカウント操作では、呼び出し側の IAM と、リポジトリ側の Repository Policy の両方が関係する。
 - `ecr:GetAuthorizationToken` は、リポジトリ単位の Resource 指定をサポートしない。
 - GitHub Actions の OIDC では、Trust Policy で `sub` または `job_workflow_ref` を評価する。
-- 本リポジトリは Private である。所有者は個人アカウントである。契約プランは確認できなかった。
+- 本リポジトリは Public である。所有者は個人アカウントである。契約プランは確認できなかった。
 - Private リポジトリで Environment を使うには、個人なら GitHub Pro 以上が必要である。
 - Required reviewers は、Free / Pro / Team では Public リポジトリ向けである。Private で使うには Enterprise が必要である。
 - `workflow_dispatch` は手動実行であり、承認ゲートではない。
@@ -130,7 +130,7 @@ WBS の完了条件に加え、次を読めるようにする。
 実装時の検討事項:
 
 - 通常の学習では、Staging と Production を同時に起動しない。
-- 同時起動が必要な確認は、事前に費用を見て責任者が許可する。BD-009-TBD-010
+- 環境間連携・リリース・復旧検証など必要な場合のみ同時起動し、事前費用確認と責任者承認を行う。BD-009-TBD-010 解消済み
 
 ## 5. AWSアカウント設計
 
@@ -221,7 +221,7 @@ Permission Set の名称案は BD-006 を引き継ぐ。
 - 日常作業は Operator または ReadOnly を使う。
 - InfraAdmin は、構築、削除、権限変更が必要なときに限る。
 - Staging 用の割り当てでは、Production アカウントへ入れない。
-- ID ソースは未決である。BD-006-TBD-002、BD-009-TBD-005
+- ID ソースは Identity Center 内蔵ディレクトリとする。BD-006-TBD-002、BD-009-TBD-005 は BD-009 最終意思決定で解消済み。
 - セッション時間と MFA 方式の詳細は BD-006-TBD-003、BD-006-TBD-004 のままとする。
 
 ```mermaid
@@ -554,7 +554,7 @@ GitHub Private リポジトリでは、契約プランによって Environment �
 - 学習者が環境を起動した後に、保留分を再開する。
 - 再開時に、対象環境、Digest、Staging の検証結果を再確認する。
 - Production の再開は、手動判断の後に行う。
-- 保留した CD を起動のたびに再承認するかは、NFR-TBD-017 のまま未決である。
+- 保留した CD は手動起動後、Staging は再検証して再開、Production は改めて手動リリース判断する（BD-020、NFR-TBD-017）。
 
 ```mermaid
 flowchart TB
@@ -734,7 +734,7 @@ flowchart TB
 
 - 一括請求を使い、全体予算は Management で税込 5,000円として管理する。
 - Cost Explorer で、Management、Shared Services、Staging、Production の費用を分けて見る。
-- アカウント別予算を置くかは BD-009-TBD-011 とする。アカウント別コストの確認とは別である。
+- 全体予算に加えアカウント別補助予算を設ける。金額は最新構成の再見積もりで決定する。BD-009-TBD-011 は方針決定済み、金額のみ未決。
 - Budgets の設定通貨、税の含め方、通知先は実環境構築時に確認する。
 - 学習終了時の確認に加え、翌日以降に Cost Explorer で実績を再確認する。
 - Organizations、一括請求、Identity Center の追加料金は見込まない。
@@ -856,15 +856,15 @@ BD-008 0.1 の 1環境参考値を使う試算。正式判定ではない。ECR 
 
 | ID | 内容 | 担当 | 決定予定 | 区分 |
 |---|---|---|---|---|
-| BD-009-TBD-002 | Staging と Production の CIDR | プロジェクト責任者 | 本書、または BD-005 更新時 | 実装時の検討事項 |
+| BD-009-TBD-002 | Staging 10.10.0.0/16、Production 10.20.0.0/16 | プロジェクト責任者 | 決定済み BD-009 | 本文反映済み |
 | BD-009-TBD-003 | 環境ごとのドメイン、ホストゾーン、証明書 | プロジェクト責任者 | 外部公開前 | 実装時の検討事項 |
 | BD-009-TBD-004 | ACM の証明書検証方法 | プロジェクト責任者 | BD-009、BD-020 | 実装時の検討事項 |
-| BD-009-TBD-005 | Identity Center の ID ソース。BD-006-TBD-002 | プロジェクト責任者 | 構築前 | 実装時の検討事項 |
+| BD-009-TBD-005 | Identity Center 内蔵ディレクトリ。BD-006-TBD-002 | プロジェクト責任者 | 決定済み BD-009 | 本文反映済み |
 | BD-009-TBD-006 | SCP の具体条文 | プロジェクト責任者 | Staging 検証前 | 実装時の検討事項 |
 | BD-009-TBD-007 | GitHub 契約プランと、使える承認機能 | プロジェクト責任者 | BD-020 | 実装時の検討事項 |
-| BD-009-TBD-009 | 保留した CD を起動のたびに再承認するか。NFR-TBD-017 | プロジェクト責任者 | BD-020 | 実装時の検討事項 |
-| BD-009-TBD-010 | 両環境を同時に起動してよい条件 | プロジェクト責任者 | 本書の承認時 | 実装時の検討事項 |
-| BD-009-TBD-011 | アカウント別予算を置くか | プロジェクト責任者 | 構築時 | 実装時の検討事項 |
+| BD-009-TBD-009 | Staging 再検証後再開、Production 再判断。NFR-TBD-017 | プロジェクト責任者 | 決定済み BD-020 | 本文反映済み |
+| BD-009-TBD-010 | 必要時のみ事前費用確認・承認後に同時稼働 | プロジェクト責任者 | 決定済み BD-009 | 本文反映済み |
+| BD-009-TBD-011 | 全体予算＋アカウント別補助予算 | プロジェクト責任者 | 補助予算額は再見積もり時 | 方針決定済み、金額未決 |
 | BD-009-TBD-012 | Next.js の環境差を実行時設定で吸収する方式 | プロジェクト責任者 | BD-012、実装前 | 実装時の検討事項 |
 | BD-009-TBD-013 | DB マイグレーションの実行タイミングと失敗時復旧 | プロジェクト責任者 | BD-018、詳細設計 | 実装時の検討事項 |
 | BD-003-TBD-013 | DNS 管理方法 | プロジェクト責任者 | 本書、BD-020 | 実装時の検討事項 |
@@ -931,3 +931,9 @@ BD-008 0.1 の 1環境参考値を使う試算。正式判定ではない。ECR 
 | RDS の停止 | https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html |
 
 プロジェクトの数値と条件は、非機能要件 0.5、スコープ 0.4、計画書 1.1 を正とする。公式ページの一般説明で、未決の CIDR、ドメイン方針、SCP 条文を埋めない。
+
+## BD-022 関連変更の記録（2026-12-30）
+
+既存の参考試算は最新構成の正式な判定ではない。Shared ECR とリリース記録用 S3、追加監視、停止時残存費用を再見積もりする。
+
+関連 Issue: #84、#77、#73。この変更は既決定事項の本文反映であり、新しい業務要件の承認、実装・実環境の検証、Issue の完了を意味しない。以前の版の履歴・参考試算は当時の記録として維持する。
