@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Inventory & Order Management API
-  version: 0.1.0
+  version: 0.1.1
   description: BD-012 Draft。MVP Release 0.1の設計契約案。認証スキーム・資格情報の管理はBD-013/014で確定する。x-authentication-required
     と x-roles は設計上の暫定注記であり、標準security定義の代替ではない。未確定のまま公開・実装しない。
 servers:
@@ -1042,7 +1042,7 @@ paths:
     post:
       operationId: cancelOrder
       summary: 受注取消・引当解除
-      description: 未出庫のみ。取消済み再操作は200で数量・履歴変更なし。出庫済みは409。 新規キーの再取消でも業務変更なしで成功結果の冪等性情報のみ確定する案（BD-011のROLLBACK案に対する変更管理対象）。
+      description: 未出庫のみ。取消済み再操作は200で数量・履歴変更なし。出庫済みは409。 新規の有効なキーの再取消でも業務変更なしで成功結果の冪等性情報のみCOMMITする（BD-022-D03決定済み）。同一キー・異内容は既存冪等性方針に従う。
       x-requirement-ids:
       - EX-01
       - FR-017
@@ -1333,7 +1333,7 @@ paths:
     post:
       operationId: createReceipt
       summary: 入庫登録
-      description: 発注明細単位。累計未達は納品前、全明細達成は納品済み。超過は暫定拒否、BD-017で確定。
+      description: 発注明細単位。累計未達は納品前、全明細達成は納品済み。超過は要求全体を409で拒否（BD-017確定、許容誤差0%）。納品済みへの新規追加入庫は拒否し、成功済みキーの再送は冪等性規則に従う。
       x-requirement-ids:
       - FR-005
       - FR-004
