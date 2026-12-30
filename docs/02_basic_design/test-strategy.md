@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-021
 - 文書名: テスト方針書
-- Version: 0.2
-- Status: Draft（最終レビュー指摘を反映済み。Version 1.0 / Approved にはしない）
+- Version: 0.3
+- Status: Draft（BD-022 改訂差分の責任者承認待ち。旧版の承認履歴は維持する）
 - タスクID: BD-021 / WBS 2.21 / [Issue #38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)
 - 作成日: 2026-12-29
 - 基準: [計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.4、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[要件レビュー](../01_requirements/requirements-review.md) 0.4、[DB設計](database-design.md) 1.0、[認証・認可](authentication-authorization-design.md) 1.0、[権限マトリクス](permission-matrix.md) 1.0、[認証テストケース](authentication-test-cases.md) 1.0、[発注境界](purchase-order-boundary.md) 1.0、[納品完了・超過入庫](delivery-receipt-design.md) 1.0、[監視・ログ](monitoring-logging-design.md) 1.0、[CI/CD](ci-cd-design.md) 1.0（以上、承認済みまたは Approved）
@@ -219,7 +219,7 @@ BD-013 と BD-014 を継承する。期待値は [認証テストケース](auth
 | 監査ログ | BD-014-TV-061〜063、ML-T25 |
 | 初期 Admin・緊急復旧 CLI | BD-014-TV-045、BD-014-TV-050、BD-014-TV-080 |
 
-認証・認可監査ログは、スコープ 0.4 と NFR 0.5 では一次開発後半である。BD-019 D10 により MVP の検証対象とする。本文反映は #75 である。
+BD-019 D10 により、認証・認可監査ログは MVP の検証対象。要件・スコープの改訂差分を #75/PR #82 で確認する。他の監査範囲は拡大しない。
 
 ## 8. テスト環境・テストデータ
 
