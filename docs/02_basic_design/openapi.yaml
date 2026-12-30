@@ -1,12 +1,133 @@
 openapi: 3.1.0
 info:
   title: Inventory & Order Management API
-  version: 0.1.1
-  description: BD-012 Draft。MVP Release 0.1の設計契約案。認証スキーム・資格情報の管理はBD-013/014で確定する。x-authentication-required
-    と x-roles は設計上の暫定注記であり、標準security定義の代替ではない。未確定のまま公開・実装しない。
+  version: 0.2.0
+  description: BD-012 Draft。MVP Release 0.1の設計契約案。認証はFastAPIとPostgreSQLセッション（BD-014）。追加APIの JSON フィールド名は契約レビュー候補。x-roles はBackendのRBAC検証条件。未承認のまま公開・実装しない。
 servers:
 - url: /api/v1
 paths:
+  /auth/me:
+    get:
+      operationId: getMe
+      security:
+      - cookieAuth: []
+      summary: ログイン中の利用者情報
+      x-requirement-ids: [FR-018]
+      x-authentication-required: true
+      x-roles: [admin, staff]
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /auth/csrf:
+    get:
+      operationId: getCsrf
+      summary: CSRF Token取得
+      description: 未ログイン時はログイン前Token（10分）、ログイン済みはセッションごとのHMAC Token。失効Cookieは401。応答のキャッシュ禁止。
+      x-requirement-ids: [FR-018]
+      x-authentication-required: false
+      security: []
+      responses:
+        '200':
+          description: Token発行
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [csrf_token]
+                properties:
+                  csrf_token:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Error401'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /auth/password:
+    post:
+      operationId: changeOwnPassword
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      summary: 自分のパスワード変更
+      description: 成功時はセッション失効し再ログイン。入力フィールド名はレビュー候補。
+      x-requirement-ids: [FR-018]
+      x-authentication-required: true
+      x-roles: [admin, staff]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [current_password, new_password]
+              properties:
+                current_password:
+                  type: string
+                  format: password
+                  writeOnly: true
+                new_password:
+                  type: string
+                  format: password
+                  writeOnly: true
+                  minLength: 15
+                  maxLength: 128
+      responses:
+        '204':
+          description: 変更成功
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /users/{id}/password-reset:
+    post:
+      operationId: resetUserPassword
+      security:
+      - cookieAuth: []
+        csrfToken: []
+      summary: Adminによる仮パスワード発行
+      description: 仮パスワードを一度だけ返す。24時間有効、初回変更必須、既存セッション失効。秘密をログに残さずキャッシュ禁止。
+      x-requirement-ids: [FR-019]
+      x-authentication-required: true
+      x-roles: [admin]
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: 仮パスワード発行成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [temporary_password]
+                properties:
+                  temporary_password:
+                    type: string
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '503':
+          $ref: '#/components/responses/Error503'
   /auth/login:
     post:
       operationId: login
@@ -47,10 +168,14 @@ paths:
           $ref: '#/components/responses/Error500'
         '503':
           $ref: '#/components/responses/Error503'
-      security: []
+      security:
+      - csrfToken: []
   /auth/logout:
     post:
       operationId: logout
+      security:
+      - cookieAuth: []
+        csrfToken: []
       summary: ログアウト
       description: 認証状態の失効方法はBD-013。 認証仕様確定までは公開・実装不可。
       x-requirement-ids:
@@ -85,6 +210,8 @@ paths:
   /users:
     get:
       operationId: listUsers
+      security:
+      - cookieAuth: []
       summary: ユーザー一覧
       description: ユーザー一覧
       x-requirement-ids:
@@ -135,6 +262,9 @@ paths:
           $ref: '#/components/responses/Error503'
     post:
       operationId: createUser
+      security:
+      - cookieAuth: []
+        csrfToken: []
       summary: ユーザー登録
       description: 資格情報の発行と初期有効化はBD-013/014。
       x-requirement-ids:
@@ -186,6 +316,8 @@ paths:
   /users/{id}:
     get:
       operationId: getUser
+      security:
+      - cookieAuth: []
       summary: ユーザー詳細
       description: ユーザー詳細
       x-requirement-ids:
@@ -230,6 +362,9 @@ paths:
           $ref: '#/components/responses/Error503'
     patch:
       operationId: updateUser
+      security:
+      - cookieAuth: []
+        csrfToken: []
       summary: ユーザー変更
       description: version必須。無効化・権限変更の詳細ガードはBD-014。
       x-requirement-ids:
@@ -284,6 +419,8 @@ paths:
   /products:
     get:
       operationId: listProducts
+      security:
+      - cookieAuth: []
       summary: 商品一覧・検索
       description: 商品一覧・検索
       x-requirement-ids:
@@ -352,6 +489,9 @@ paths:
           $ref: '#/components/responses/Error503'
     post:
       operationId: createProduct
+      security:
+      - cookieAuth: []
+        csrfToken: []
       summary: 商品登録
       description: 商品と初期在庫0の行を同一トランザクションで登録する。
       x-requirement-ids:
@@ -403,6 +543,8 @@ paths:
   /products/{id}:
     get:
       operationId: getProduct
+      security:
+      - cookieAuth: []
       summary: 商品詳細
       description: 商品詳細
       x-requirement-ids:
@@ -447,6 +589,9 @@ paths:
           $ref: '#/components/responses/Error503'
     patch:
       operationId: updateProduct
+      security:
+      - cookieAuth: []
+        csrfToken: []
       summary: 商品変更
       description: version必須。SKUコード変更・無効化はMVP対象外。
       x-requirement-ids:
@@ -500,6 +645,8 @@ paths:
   /suppliers:
     get:
       operationId: listSuppliers
+      security:
+      - cookieAuth: []
       summary: 仕入先一覧
       description: 仕入先一覧
       x-requirement-ids:
@@ -546,6 +693,9 @@ paths:
           $ref: '#/components/responses/Error503'
     post:
       operationId: createSupplier
+      security:
+      - cookieAuth: []
+        csrfToken: []
       summary: 仕入先登録
       description: 仕入先登録
       x-requirement-ids:
@@ -594,6 +744,8 @@ paths:
   /suppliers/{id}:
     get:
       operationId: getSupplier
+      security:
+      - cookieAuth: []
       summary: 仕入先詳細
       description: 仕入先詳細
       x-requirement-ids:
@@ -639,6 +791,8 @@ paths:
   /inventories:
     get:
       operationId: listInventories
+      security:
+      - cookieAuth: []
       summary: 在庫一覧・検索
       description: 在庫一覧・検索
       x-requirement-ids:
@@ -695,6 +849,8 @@ paths:
   /inventories/{product_id}:
     get:
       operationId: getInventory
+      security:
+      - cookieAuth: []
       summary: 商品別在庫
       description: 商品別在庫
       x-requirement-ids:
@@ -741,6 +897,8 @@ paths:
   /orders:
     get:
       operationId: listOrders
+      security:
+      - cookieAuth: []
       summary: 受注一覧
       description: 受注一覧
       x-requirement-ids:
@@ -790,6 +948,9 @@ paths:
           $ref: '#/components/responses/Error503'
     post:
       operationId: createOrder
+      security:
+      - cookieAuth: []
+        csrfToken: []
       summary: 受注登録
       description: 全明細必須、同一SKU重複禁止。引当前として登録し、在庫は変えない。
       x-requirement-ids:
@@ -845,6 +1006,8 @@ paths:
   /orders/{id}:
     get:
       operationId: getOrder
+      security:
+      - cookieAuth: []
       summary: 受注詳細
       description: 受注詳細
       x-requirement-ids:
@@ -891,6 +1054,8 @@ paths:
   /orders/{id}/items:
     get:
       operationId: listOrderItems
+      security:
+      - cookieAuth: []
       summary: 受注明細一覧
       description: 受注明細一覧
       x-requirement-ids:
@@ -938,6 +1103,9 @@ paths:
   /orders/{id}/allocate:
     post:
       operationId: allocateOrder
+      security:
+      - cookieAuth: []
+        csrfToken: []
       summary: 在庫引当
       description: 全明細一括引当。引当前のみ。ロック後に在庫再確認。
       x-requirement-ids:
@@ -987,6 +1155,9 @@ paths:
   /orders/{id}/ship:
     post:
       operationId: shipOrder
+      security:
+      - cookieAuth: []
+        csrfToken: []
       summary: 出庫
       description: 引当済みのみ全明細出庫。部分出庫なし。
       x-requirement-ids:
@@ -1041,6 +1212,9 @@ paths:
   /orders/{id}/cancel:
     post:
       operationId: cancelOrder
+      security:
+      - cookieAuth: []
+        csrfToken: []
       summary: 受注取消・引当解除
       description: 未出庫のみ。取消済み再操作は200で数量・履歴変更なし。出庫済みは409。 新規の有効なキーの再取消でも業務変更なしで成功結果の冪等性情報のみCOMMITする（BD-022-D03決定済み）。同一キー・異内容は既存冪等性方針に従う。
       x-requirement-ids:
@@ -1090,6 +1264,8 @@ paths:
   /purchase-orders:
     get:
       operationId: listPurchaseOrders
+      security:
+      - cookieAuth: []
       summary: 発注一覧
       description: 発注一覧
       x-requirement-ids:
@@ -1137,6 +1313,9 @@ paths:
           $ref: '#/components/responses/Error503'
     post:
       operationId: createPurchaseOrder
+      security:
+      - cookieAuth: []
+        csrfToken: []
       summary: 発注登録
       description: 登録済み仕入先・SKU、正の数量、全明細。納品前として登録。在庫は変えない。
       x-requirement-ids:
@@ -1193,6 +1372,8 @@ paths:
   /purchase-orders/{id}:
     get:
       operationId: getPurchaseOrder
+      security:
+      - cookieAuth: []
       summary: 発注詳細
       description: 発注詳細
       x-requirement-ids:
@@ -1239,6 +1420,8 @@ paths:
   /purchase-orders/{id}/items:
     get:
       operationId: listPurchaseOrderItems
+      security:
+      - cookieAuth: []
       summary: 発注明細一覧
       description: 発注明細一覧
       x-requirement-ids:
@@ -1287,6 +1470,8 @@ paths:
   /receipts:
     get:
       operationId: listReceipts
+      security:
+      - cookieAuth: []
       summary: 入庫履歴参照
       description: 再送前の処理結果確認にも利用。
       x-requirement-ids:
@@ -1332,6 +1517,9 @@ paths:
           $ref: '#/components/responses/Error503'
     post:
       operationId: createReceipt
+      security:
+      - cookieAuth: []
+        csrfToken: []
       summary: 入庫登録
       description: 発注明細単位。累計未達は納品前、全明細達成は納品済み。超過は要求全体を409で拒否（BD-017確定、許容誤差0%）。納品済みへの新規追加入庫は拒否し、成功済みキーの再送は冪等性規則に従う。
       x-requirement-ids:
@@ -1389,6 +1577,8 @@ paths:
   /receipts/{id}:
     get:
       operationId: getReceipt
+      security:
+      - cookieAuth: []
       summary: 入庫詳細
       description: 入庫詳細
       x-requirement-ids:
@@ -1435,6 +1625,8 @@ paths:
   /shipments:
     get:
       operationId: listShipments
+      security:
+      - cookieAuth: []
       summary: 出庫履歴参照
       description: 出庫履歴参照
       x-requirement-ids:
@@ -1481,6 +1673,8 @@ paths:
   /shipments/{id}:
     get:
       operationId: getShipment
+      security:
+      - cookieAuth: []
       summary: 出庫詳細
       description: 出庫詳細
       x-requirement-ids:
@@ -1527,6 +1721,8 @@ paths:
   /inventory-movements:
     get:
       operationId: listInventoryMovements
+      security:
+      - cookieAuth: []
       summary: 在庫変更履歴一覧
       description: 在庫変更履歴一覧
       x-requirement-ids:
@@ -1595,6 +1791,15 @@ paths:
         '503':
           $ref: '#/components/responses/Error503'
 components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: __Host-session
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
   schemas:
     Id:
       type: string
