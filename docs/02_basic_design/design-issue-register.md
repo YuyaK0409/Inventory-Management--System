@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-022-REG
 - 文書名: 設計指摘登録簿
-- Version: 0.4
+- Version: 0.5
 - Status: Draft（承認済み意思決定の横断反映・レビュー待ち。基本設計全体の正式承認は未実施）
 - タスクID: BD-022 / [Issue #39](https://github.com/YuyaK0409/Inventory-Management--System/issues/39)
 - 作成日: 2026-12-30
@@ -289,3 +289,22 @@ Issue #39 の完了条件に合わせ、残る未決の担当はプロジェク�
 - `docs/00_project/project-plan.md`
 - `docs/02_basic_design/permission-matrix.md`
 - `docs/02_basic_design/requirements-traceability-matrix.md`
+
+
+
+## STEP 7-A 追加レビュー指摘（2026-12-30）
+
+対象: PR #82 HEAD `f82a52ddfd842264a36e6daa878c1a4cacf3d3d5`。元の22件とは異なる再レビュー記録であり、Close扱いにしない。詳細は親文書末尾。
+
+| ID | Severity（再レビュー） | 内容 | 処置 | 正式確認 | 担当 |
+|---|---|---|---|---|---|
+| S7-RV-01 | Major | 認証系ロック先行 | DB・API・在庫で反映 | #66/#83 実装前、競合テストは実装後 | 責任者 |
+| S7-RV-02 | Major | ログイン前Cookie + CSRF | 契約候補反映 | #66 契約承認、実装前 | 責任者 |
+| S7-RV-03 | Major | 登録時の仮パスワード | 契約候補反映 | #66 契約承認、実装前 | 責任者 |
+| S7-RV-04 | Major | 初回変更必須情報 | 契約候補反映 | #66 契約承認、実装前 | 責任者 |
+| S7-RV-05 | Major | Cookie・キャッシュ・Retry-After 契約 | 契約候補反映 | #66 契約承認、実装前 | 責任者 |
+| S7-RV-06 | Major | users 定義矛盾 | 本文統合 | #66 文書承認、実装前 | 責任者 |
+| S7-RV-07 | Minor | 認証方式未決表記 | 本文修正 | #66 文書承認、実装前 | 責任者 |
+| S7-RV-08 | Minor | DB表分断 | 表修正 | #66 文書承認、実装前 | 責任者 |
+
+既存Issueの期限は延長しない。静的検証は親文書参照。変更管理Issueや指摘の正式Close、実行テスト、基本設計全体の承認は未実施。新規Issueは起票しない。

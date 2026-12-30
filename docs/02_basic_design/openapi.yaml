@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Inventory & Order Management API
-  version: 0.2.0
-  description: BD-012 Draft。MVP Release 0.1の設計契約案。認証はFastAPIとPostgreSQLセッション（BD-014）。追加APIの JSON フィールド名は契約レビュー候補。x-roles はBackendのRBAC検証条件。未承認のまま公開・実装しない。
+  version: 0.2.1
+  description: "BD-012 Draft。MVP Release 0.1の設計契約案。認証はFastAPIとPostgreSQLセッション（BD-014）。認証方式は決定済み。追加APIと変更レスポンスの JSON フィールド名は契約レビュー候補。認証・CSRF・仮パスワード応答（成功・失敗）は Cache-Control: no-store を必須とする。状態変更時は Origin（欠落時のみ Referer）を検証する。x-roles はBackendのRBAC検証条件。未承認のまま公開・実装しない。"
 servers:
 - url: /api/v1
 paths:
@@ -12,31 +12,48 @@ paths:
       security:
       - cookieAuth: []
       summary: ログイン中の利用者情報
+      description: "BD-014 の最新の利用者情報とパスワード変更必須状態。変更必須ユーザーも利用可。Cache-Control: no-store。"
       x-requirement-ids: [FR-018]
       x-authentication-required: true
       x-roles: [admin, staff]
       responses:
         '200':
           description: 成功
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/User'
         '401':
-          $ref: '#/components/responses/Error401'
+          $ref: '#/components/responses/AuthError401'
         '503':
-          $ref: '#/components/responses/Error503'
+          $ref: '#/components/responses/AuthError503'
   /auth/csrf:
     get:
       operationId: getCsrf
       summary: CSRF Token取得
-      description: 未ログイン時はログイン前Token（10分）、ログイン済みはセッションごとのHMAC Token。失効Cookieは401。応答のキャッシュ禁止。
+      description: "未ログイン時はログイン前Token（10分）と専用Cookie発行。ログイン済みはセッションごとのHMAC Token。失効Cookieは401。失敗を含め Cache-Control: no-store。未ログイン時の再発行は既存Tokenを原子的に置換する。"
       x-requirement-ids: [FR-018]
       x-authentication-required: false
       security: []
       responses:
         '200':
           description: Token発行
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+            Set-Cookie:
+              description: "未ログインの場合のみ __Host-login-csrf を発行または更新。HttpOnly, Secure, SameSite=Lax, Path=/, Domainなし。"
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -46,11 +63,11 @@ paths:
                   csrf_token:
                     type: string
         '401':
-          $ref: '#/components/responses/Error401'
+          $ref: '#/components/responses/AuthError401'
         '429':
-          $ref: '#/components/responses/Error429'
+          $ref: '#/components/responses/AuthError429'
         '503':
-          $ref: '#/components/responses/Error503'
+          $ref: '#/components/responses/AuthError503'
   /auth/password:
     post:
       operationId: changeOwnPassword
@@ -58,7 +75,7 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: 自分のパスワード変更
-      description: 成功時はセッション失効し再ログイン。入力フィールド名はレビュー候補。
+      description: "BD-014。変更必須ユーザーも利用可。成功時は既存セッションを失効し再ログイン。仮パスワード期限はロック後に再確認する。Cache-Control: no-store。入力フィールド名はレビュー候補。"
       x-requirement-ids: [FR-018]
       x-authentication-required: true
       x-roles: [admin, staff]
@@ -84,14 +101,24 @@ paths:
       responses:
         '204':
           description: 変更成功
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+            Set-Cookie:
+              description: "失効した __Host-session を削除する。"
+              schema:
+                type: string
         '401':
-          $ref: '#/components/responses/Error401'
+          $ref: '#/components/responses/AuthError401'
         '403':
-          $ref: '#/components/responses/Error403'
+          $ref: '#/components/responses/AuthError403'
         '422':
-          $ref: '#/components/responses/Error422'
+          $ref: '#/components/responses/AuthError422'
         '503':
-          $ref: '#/components/responses/Error503'
+          $ref: '#/components/responses/AuthError503'
   /users/{id}/password-reset:
     post:
       operationId: resetUserPassword
@@ -99,7 +126,7 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: Adminによる仮パスワード発行
-      description: 仮パスワードを一度だけ返す。24時間有効、初回変更必須、既存セッション失効。秘密をログに残さずキャッシュ禁止。
+      description: "仮パスワードを一度だけ返す。24時間有効、初回変更必須、既存セッション失効。秘密をログに残さず Cache-Control: no-store。変更必須のAdminは利用不可。フィールド名はレビュー候補。"
       x-requirement-ids: [FR-019]
       x-authentication-required: true
       x-roles: [admin]
@@ -112,6 +139,12 @@ paths:
       responses:
         '200':
           description: 仮パスワード発行成功
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
           content:
             application/json:
               schema:
@@ -121,23 +154,23 @@ paths:
                   temporary_password:
                     type: string
         '401':
-          $ref: '#/components/responses/Error401'
+          $ref: '#/components/responses/AuthError401'
         '403':
-          $ref: '#/components/responses/Error403'
+          $ref: '#/components/responses/AuthError403'
         '404':
-          $ref: '#/components/responses/Error404'
+          $ref: '#/components/responses/AuthError404'
         '503':
-          $ref: '#/components/responses/Error503'
+          $ref: '#/components/responses/AuthError503'
   /auth/login:
     post:
       operationId: login
       summary: ログイン
-      description: 資格情報の形式・Cookie/トークン・ログイン試行制限はBD-013。応答は暫定。未承認の認証方式を実装しない。 認証仕様確定までは公開・実装不可。
+      description: "BD-014 のセッション認証。ログイン前CookieとCSRFヘッダーの両方、Origin（欠落時のみReferer）を検証しTokenを一度だけ消費。成功時に新セッションCookie発行・ログイン前Cookie削除、失敗後はCSRF再取得。変更必須でもセッション発行。Cache-Control: no-store。JSONにSession IDは含めない。"
       x-requirement-ids:
       - FR-018
       x-authentication-required: false
       x-roles: []
-      x-auth-design-pending: true
+      x-auth-contract-review-pending: true
       requestBody:
         required: true
         content:
@@ -148,6 +181,15 @@ paths:
         '200':
           description: 成功
           headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+            Set-Cookie:
+              description: "__Host-session の新規発行と __Host-login-csrf の削除は別々の Set-Cookie ヘッダーで返す。HttpOnly, Secure, SameSite=Lax, Path=/, Domainなし。"
+              schema:
+                type: string
             X-Request-ID:
               schema:
                 type: string
@@ -157,19 +199,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/LoginResponse'
         '400':
-          $ref: '#/components/responses/Error400'
+          $ref: '#/components/responses/AuthError400'
         '401':
-          $ref: '#/components/responses/Error401'
+          $ref: '#/components/responses/AuthError401'
+        '403':
+          $ref: '#/components/responses/AuthError403'
         '422':
-          $ref: '#/components/responses/Error422'
+          $ref: '#/components/responses/AuthError422'
         '429':
-          $ref: '#/components/responses/Error429'
+          $ref: '#/components/responses/LoginError429'
         '500':
-          $ref: '#/components/responses/Error500'
+          $ref: '#/components/responses/AuthError500'
         '503':
-          $ref: '#/components/responses/Error503'
+          $ref: '#/components/responses/AuthError503'
       security:
-      - csrfToken: []
+      - loginCsrfCookie: []
+        csrfToken: []
   /auth/logout:
     post:
       operationId: logout
@@ -177,36 +222,45 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: ログアウト
-      description: 認証状態の失効方法はBD-013。 認証仕様確定までは公開・実装不可。
+      description: "BD-014。操作者 users 行ロック下でセッションを失効しCookieを削除する。変更必須ユーザーも利用可。Cache-Control: no-store。"
       x-requirement-ids:
       - FR-018
       x-authentication-required: true
       x-roles:
       - admin
       - staff
-      x-auth-design-pending: true
+      x-auth-contract-review-pending: true
       responses:
         '204':
           description: 成功（本文なし）
           headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+            Set-Cookie:
+              description: "__Host-session を削除する。"
+              schema:
+                type: string
             X-Request-ID:
               schema:
                 type: string
                 format: uuid
         '400':
-          $ref: '#/components/responses/Error400'
+          $ref: '#/components/responses/AuthError400'
         '401':
-          $ref: '#/components/responses/Error401'
+          $ref: '#/components/responses/AuthError401'
         '403':
-          $ref: '#/components/responses/Error403'
+          $ref: '#/components/responses/AuthError403'
         '422':
-          $ref: '#/components/responses/Error422'
+          $ref: '#/components/responses/AuthError422'
         '429':
-          $ref: '#/components/responses/Error429'
+          $ref: '#/components/responses/AuthError429'
         '500':
-          $ref: '#/components/responses/Error500'
+          $ref: '#/components/responses/AuthError500'
         '503':
-          $ref: '#/components/responses/Error503'
+          $ref: '#/components/responses/AuthError503'
   /users:
     get:
       operationId: listUsers
@@ -266,14 +320,14 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: ユーザー登録
-      description: 資格情報の発行と初期有効化はBD-013/014。
+      description: "BD-014。Adminが利用者を登録し仮パスワードをサーバで生成、24時間有効、初回変更必須。201で一度だけ返す。秘密をログに残さず Cache-Control: no-store。JSONのレスポンス形状は契約レビュー候補。"
       x-requirement-ids:
       - FR-019
       - FR-020
       x-authentication-required: true
       x-roles:
       - admin
-      x-auth-design-pending: true
+      x-auth-contract-review-pending: true
       requestBody:
         required: true
         content:
@@ -284,6 +338,11 @@ paths:
         '201':
           description: 作成成功
           headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
             X-Request-ID:
               schema:
                 type: string
@@ -296,23 +355,23 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/User'
+                $ref: '#/components/schemas/UserCreateResponse'
         '400':
-          $ref: '#/components/responses/Error400'
+          $ref: '#/components/responses/AuthError400'
         '401':
-          $ref: '#/components/responses/Error401'
+          $ref: '#/components/responses/AuthError401'
         '403':
-          $ref: '#/components/responses/Error403'
+          $ref: '#/components/responses/AuthError403'
         '409':
-          $ref: '#/components/responses/Error409'
+          $ref: '#/components/responses/AuthError409'
         '422':
-          $ref: '#/components/responses/Error422'
+          $ref: '#/components/responses/AuthError422'
         '429':
-          $ref: '#/components/responses/Error429'
+          $ref: '#/components/responses/AuthError429'
         '500':
-          $ref: '#/components/responses/Error500'
+          $ref: '#/components/responses/AuthError500'
         '503':
-          $ref: '#/components/responses/Error503'
+          $ref: '#/components/responses/AuthError503'
   /users/{id}:
     get:
       operationId: getUser
@@ -366,14 +425,14 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: ユーザー変更
-      description: version必須。無効化・権限変更の詳細ガードはBD-014。
+      description: "version必須。BD-014 のユーザー行ロック・最後の有効Admin保護・無効化/権限変更時セッション失効を適用。変更必須のAdminは利用不可。Cache-Control: no-store。"
       x-requirement-ids:
       - FR-019
       - FR-020
       x-authentication-required: true
       x-roles:
       - admin
-      x-auth-design-pending: true
+      x-auth-contract-review-pending: true
       parameters:
       - name: id
         in: path
@@ -390,6 +449,11 @@ paths:
         '200':
           description: 成功
           headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
             X-Request-ID:
               schema:
                 type: string
@@ -399,23 +463,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/User'
         '400':
-          $ref: '#/components/responses/Error400'
+          $ref: '#/components/responses/AuthError400'
         '401':
-          $ref: '#/components/responses/Error401'
+          $ref: '#/components/responses/AuthError401'
         '403':
-          $ref: '#/components/responses/Error403'
+          $ref: '#/components/responses/AuthError403'
         '404':
-          $ref: '#/components/responses/Error404'
+          $ref: '#/components/responses/AuthError404'
         '409':
-          $ref: '#/components/responses/Error409'
+          $ref: '#/components/responses/AuthError409'
         '422':
-          $ref: '#/components/responses/Error422'
+          $ref: '#/components/responses/AuthError422'
         '429':
-          $ref: '#/components/responses/Error429'
+          $ref: '#/components/responses/AuthError429'
         '500':
-          $ref: '#/components/responses/Error500'
+          $ref: '#/components/responses/AuthError500'
         '503':
-          $ref: '#/components/responses/Error503'
+          $ref: '#/components/responses/AuthError503'
   /products:
     get:
       operationId: listProducts
@@ -1796,6 +1860,10 @@ components:
       type: apiKey
       in: cookie
       name: __Host-session
+    loginCsrfCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-login-csrf
     csrfToken:
       type: apiKey
       in: header
@@ -1908,7 +1976,7 @@ components:
           minLength: 1
           writeOnly: true
           format: password
-          description: 認証方式比較前の仮項目。認証情報の具体方式はBD-013。
+          description: BD-014 の認証用パスワード。ハッシュ・平文を応答やログに出さない。
       required:
       - login_id
       - password
@@ -1940,7 +2008,20 @@ components:
       - login_id
       - display_name
       - role
-      description: 資格情報の発行・初期管理者・有効化手順はBD-013/014で決定する。
+      description: BD-014 に従い仮パスワードをサーバ側で発行する。初期 Admin は別の CLI。
+    UserCreateResponse:
+      type: object
+      additionalProperties: false
+      description: 仮パスワードは登録成功時の一度だけ返す。レスポンス形状は契約レビュー候補。
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        temporary_password:
+          type: string
+          format: password
+      required:
+      - user
+      - temporary_password
     UserPatch:
       type: object
       additionalProperties: false
@@ -1986,6 +2067,9 @@ components:
           $ref: '#/components/schemas/Role'
         is_active:
           type: boolean
+        must_change_password:
+          type: boolean
+          description: BD-014 のパスワード変更必須状態。フィールド名は契約レビュー候補。
         version:
           type: integer
           minimum: 1
@@ -2002,6 +2086,7 @@ components:
       - display_name
       - role
       - is_active
+      - must_change_password
       - version
       - created_at
       - updated_at
@@ -2868,9 +2953,41 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    AuthError400:
+      description: 構文不正・不正なリクエスト
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+        X-Request-ID:
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     Error401:
       description: 認証されていない／無効な認証
       headers:
+        X-Request-ID:
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    AuthError401:
+      description: 認証されていない／無効な認証
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
         X-Request-ID:
           schema:
             type: string
@@ -2890,9 +3007,41 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    AuthError403:
+      description: 操作権限なし
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+        X-Request-ID:
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     Error404:
       description: 対象または参照先が存在しない
       headers:
+        X-Request-ID:
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    AuthError404:
+      description: 対象または参照先が存在しない
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
         X-Request-ID:
           schema:
             type: string
@@ -2912,9 +3061,41 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    AuthError409:
+      description: 業務状態・数量・一意制約・更新競合・冪等性競合
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+        X-Request-ID:
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     Error422:
       description: 入力検証エラー
       headers:
+        X-Request-ID:
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    AuthError422:
+      description: 入力検証エラー
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
         X-Request-ID:
           schema:
             type: string
@@ -2938,9 +3119,65 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    AuthError429:
+      description: 一時的な要求制限（適用範囲は承認済み設計・残TBDに従う）
+      headers:
+        X-Request-ID:
+          schema:
+            type: string
+            format: uuid
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+        Retry-After:
+          schema:
+            type: string
+          description: 利用可能な場合の待機秒数またはHTTP日時
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    LoginError429:
+      description: ログイン試行制限。Retry-After と no-store が必須。
+      headers:
+        X-Request-ID:
+          schema:
+            type: string
+            format: uuid
+        Retry-After:
+          required: true
+          schema:
+            type: string
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     Error500:
       description: 内部エラー
       headers:
+        X-Request-ID:
+          schema:
+            type: string
+            format: uuid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    AuthError500:
+      description: 内部エラー
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
         X-Request-ID:
           schema:
             type: string
@@ -2964,3 +3201,25 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+
+    AuthError503:
+      description: 一時的な利用不可
+      headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+        X-Request-ID:
+          schema:
+            type: string
+            format: uuid
+        Retry-After:
+          schema:
+            type: string
+          description: 利用可能な場合の待機秒数またはHTTP日時
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+

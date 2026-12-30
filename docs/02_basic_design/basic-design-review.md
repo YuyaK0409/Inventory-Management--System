@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-022
 - 文書名: 基本設計レビュー記録
-- Version: 0.4
+- Version: 0.5
 - Status: Draft（承認済み意思決定の横断反映・レビュー待ち。基本設計全体の正式承認は未実施）
 - タスクID: BD-022 / WBS 2.22 / [Issue #39](https://github.com/YuyaK0409/Inventory-Management--System/issues/39)
 - 作成日: 2026-12-30
@@ -859,3 +859,24 @@ BD-022 本体には含めない。0.2 の三点見積は維持する。
 - `docs/00_project/project-plan.md`
 - `docs/02_basic_design/permission-matrix.md`
 - `docs/02_basic_design/requirements-traceability-matrix.md`
+
+
+
+## BD-022 STEP 7-A：DB・在庫・API・認証認可の再レビュー（2026-12-30）
+
+調査対象: PR #82 の修正前 HEAD `f82a52ddfd842264a36e6daa878c1a4cacf3d3d5`。22件の初回指摘は履歴のまま維持し、この追加レビューの8件とは合算して解消件数としない。責任者の修正・PRブランチ反映指示に基づく。設計全体と文書単位の最終承認は未実施。
+
+| 指摘 | 対応 | 管理先 | 状況 |
+|---|---|---|---|
+| S7-RV-01 | DB/API/在庫の本文・業務図に操作者 users 行ロック、再確認、冪等性キー先後、終了まで保持を反映 | #66, #83 | 本文反映・静的確認、競合テスト未実施 |
+| S7-RV-02 | ログイン前CookieとCSRFヘッダーをOpenAPIでAND条件化、Origin/Referer方針を明記 | #66 | 契約候補反映 |
+| S7-RV-03 | 登録201に一度だけ返す仮パスワードの専用レスポンス案 | #66 | 契約候補反映 |
+| S7-RV-04 | User に must_change_password を契約案として追加 | #66 | 契約候補反映 |
+| S7-RV-05 | 認証等8操作の成功・失敗レスポンスに no-store、対象成功に Set-Cookie、ログイン429に Retry-After | #66 | 契約候補反映 |
+| S7-RV-06 | users の4認証列を第10.1節に統合、矛盾する旧表記・二重定義を解消 | #66 | 本文反映 |
+| S7-RV-07 | 計画書・スコープ・既存4 API の認証方式未決表記を既承認方針と契約レビュー待ちに区別 | #66 | 本文反映 |
+| S7-RV-08 | DB第8節の17件を単一のMarkdown表へ | #66 | 本文反映 |
+
+静的検証（Python/PyYAML・jsonschema、変更候補）：重複YAMLキーなし、36操作・operationId重複なし、465内部参照解決、全36操作のパス・メソッド・権限マトリクス整合、51コンポーネントスキーマのJSON Schema 2020-12メタスキーマ検証、84要件ID/RTM一致、17テーブル一覧、認証対象8操作のno-storeヘッダー、Cookie＆CSRF・仮パスワード専用応答・変更必須状態の定義を確認した。静的検査であり、OpenAPI仕様全体の専用バリデータ、Mermaidパース・描画、実DB、認証・CSRFの実行、回帰・AWS・復元試験は未実施。
+
+OpenAPI 0.2.1 の具体的JSON形状・ヘッダー契約は Draft（変更候補）。実装・公開前に #66 で責任者の契約レビューと認証テストケース照合、#83 で各業務ロック・競合・冪等性を確認する。既存Issueの状態・期限・正式承認は維持し、mainマージ・Issue Close・AWS操作を行わない。次工程は STEP 7-B AWS関連設計レビュー。

@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-011
 - 文書名: 在庫管理・在庫変更履歴基本設計書
-- Version: 0.3
+- Version: 0.4
 - Status: Draft（BD-022 横断変更レビュー待ち。既承認の意思決定は維持し、本文差分の正式承認は未実施）
 - タスクID: BD-011
 - 関連Issue: BD-011（[#28](https://github.com/YuyaK0409/Inventory-Management--System/issues/28)）
@@ -98,13 +98,13 @@ WBS の本来の完了条件は、SCOPE-TBD-008 の採否記録である。第7�
 
 ### 4.2 維持する BD-010 の方針
 
-- 11テーブル構成
+- 当初11テーブル。現在の統合設計は認証・冪等性を含む17テーブル（DB設計第8節）
 - 単一企業・単一倉庫
 - 1レコードにつき1 SKU
 - 実在庫と引当在庫を保存し、販売可能在庫は算出する
 - 全明細一括引当、全明細一括出庫
 - 入庫は発注明細単位
-- 受注系と発注系はヘッダを先にロックする
+- 認証系ロック・冪等性キーの後に、受注系と発注系はヘッダをロックする
 - 在庫は `product_id` の昇順でロックする
 - ロック取得後に最新状態を確認する
 - READ COMMITTED
@@ -228,8 +228,8 @@ stateDiagram-v2
 | なし | 発注登録 | `before_delivery` | なし |
 | `before_delivery` | 入庫。累計未達 | `before_delivery` | `receipt` |
 | `before_delivery` | 入庫。全明細が達する | `delivered` | `receipt` |
-| `before_delivery` | 入庫。累計が発注数量を超える | 成立させない。採否は BD-017 | なし |
-| `delivered` | 追加入庫 | 成立させない。採否は BD-017 | なし |
+| `before_delivery` | 入庫。累計が発注数量を超える | 要求全体を拒否する（BD-017 決定済み） | なし |
+| `delivered` | 追加入庫 | 要求全体を拒否する（BD-017 決定済み） | なし |
 
 一部納品という独立状態、システム内承認、発注キャンセルは持たない。
 
@@ -239,8 +239,8 @@ stateDiagram-v2
 
 正常系:
 
-1. トランザクションを開始する
-2. 受注ヘッダをロックする
+1. トランザクションを開始し、操作者 users 行 FOR UPDATE、認証・認可再確認、冪等性キー確保・既存成功結果確認を行う（失敗は ROLLBACK、正当な再送は業務処理せず終了）。
+2. 新規キーの場合に受注ヘッダをロックする
 3. 最新状態が `unallocated` であることを確認する
 4. 対象在庫を `product_id` の昇順でロックする
 5. ロック後の最新数量で、全明細の販売可能在庫が受注数量以上かを確認する
@@ -273,8 +273,8 @@ stateDiagram-v2
 
 正常系:
 
-1. トランザクションを開始する
-2. 受注ヘッダをロックする
+1. トランザクションを開始し、操作者 users 行 FOR UPDATE、認証・認可再確認、冪等性キー確保・既存成功結果確認を行う（失敗は ROLLBACK、正当な再送は業務処理せず終了）。
+2. 新規キーの場合に受注ヘッダをロックする
 3. 最新状態を確認する
 4. `unallocated` なら状態だけ `cancelled` にし、履歴は登録しない
 5. `allocated` なら在庫を `product_id` の昇順でロックする
@@ -310,13 +310,13 @@ stateDiagram-v2
 
 正常系:
 
-1. トランザクションを開始する
-2. 発注ヘッダをロックする
+1. トランザクションを開始し、操作者 users 行 FOR UPDATE、認証・認可再確認、冪等性キー確保・既存成功結果確認を行う（失敗は ROLLBACK、正当な再送は業務処理せず終了）。
+2. 新規キーの場合に発注ヘッダをロックする
 3. 最新の発注状態が `before_delivery` であることを確認する
-4. 対象明細が対象発注に属することを確認する
+4. 対象明細をロックし、対象発注に属することを確認する
 5. 入庫数量が正の整数であることを確認する
 6. 対象明細の `receipts` を集計し、最新の入庫済み数量を確認する。未入庫は 0 とする
-7. 累計 + 今回数量が発注数量を超える場合は成立させない。採否は BD-017
+7. 累計 + 今回数量が発注数量を超える場合は要求全体を拒否する（BD-017 決定済み）
 8. 対象在庫をロックし、ロック後の最新数量を取得する
 9. `receipts` 行を追加し、実在庫を増やす
 10. 全明細の累計が発注数量に達したときだけ、発注状態を `delivered` にする
@@ -340,8 +340,8 @@ stateDiagram-v2
 
 正常系:
 
-1. トランザクションを開始する
-2. 受注ヘッダをロックする
+1. トランザクションを開始し、操作者 users 行 FOR UPDATE、認証・認可再確認、冪等性キー確保・既存成功結果確認を行う（失敗は ROLLBACK、正当な再送は業務処理せず終了）。
+2. 新規キーの場合に受注ヘッダをロックする
 3. 最新状態が `allocated` であることを確認する
 4. 全明細で `allocated_quantity = quantity` であることを確認する
 5. 対象在庫を `product_id` の昇順でロックする
@@ -368,11 +368,11 @@ stateDiagram-v2
 BD-010 の方針を維持する。詳細なロック順序は [データベース基本設計書](database-design.md) 第15節、第16節を正とする。
 
 - READ COMMITTED
-- 受注系は受注ヘッダを先にロックする
-- 入庫は発注ヘッダを先にロックする
+- 操作者 users 行を FOR UPDATE し、認証・認可を再確認し終了まで保持する。その後、冪等性キー、受注ヘッダをロックする
+- 入庫は認証系ロック・冪等性キーの後、発注ヘッダと対象明細をロックする
 - 在庫は `product_id` の昇順でロックする
 - ロック後に最新状態と数量を確認する
-- 在庫更新、状態更新、入出庫記録、履歴を同一トランザクションに含める
+- 在庫更新、状態更新、入出庫記録、履歴、冪等性成功結果を同一トランザクションに含める
 - 失敗時は全体を ROLLBACK する
 - 業務エラー、再キャンセル、途中失敗でも、BEGIN 後はトランザクションを終了する
 - デッドロックの発生可能性を下げる。完全防止は実装前に保証しない
@@ -584,14 +584,15 @@ Operation ID と冪等性キーは目的が異なる。
 
 ## 18. Mermaidによる業務フロー
 
-API の URL と HTTP ステータスは書かない。ロックと更新の共通部分は、履歴登録フローに寄せる。BEGIN 後の拒否・途中失敗は ROLLBACK。再キャンセルは業務更新なしで冪等性結果のみ COMMIT（新規有効キー）する。
+API の URL と HTTP ステータスは書かない。ロックと更新の共通部分は、履歴登録フローに寄せる。共通前処理は操作者 users 行 FOR UPDATE・認証認可再確認・冪等性キー確保である。失敗は ROLLBACK、正当な既存キー再送は業務処理を行わずトランザクション終了後に保存結果を返す。各図は新規キーの場合の業務処理を示す。BEGIN 後の拒否・途中失敗は ROLLBACK。再キャンセルは業務更新なしで冪等性結果のみ COMMIT（新規有効キー）する。
 
 ### 18.1 在庫引当フロー
 
 ```mermaid
 flowchart TD
   start[引当開始] --> beginTx[BEGIN]
-  beginTx --> lockOrder[受注ヘッダをロック]
+  beginTx --> pre[users 行ロック・再確認・冪等性キー確保]
+  pre --> lockOrder[受注ヘッダをロック]
   lockOrder --> checkStatus{状態は unallocated か}
   checkStatus -->|いいえ| reject[更新しない]
   reject --> rollback1[ROLLBACK]
@@ -611,7 +612,8 @@ flowchart TD
 ```mermaid
 flowchart TD
   start[取消開始] --> beginTx[BEGIN]
-  beginTx --> lockOrder[受注ヘッダをロック]
+  beginTx --> pre[users 行ロック・再確認・冪等性キー確保]
+  pre --> lockOrder[受注ヘッダをロック]
   lockOrder --> checkStatus{最新状態}
   checkStatus -->|cancelled| noop[数量と履歴は変えない]
   noop --> commitNoop[新規有効キーの冪等性結果のみ COMMIT / HTTP 200]
@@ -633,7 +635,8 @@ flowchart TD
 ```mermaid
 flowchart TD
   start[入庫開始] --> beginTx[BEGIN]
-  beginTx --> lockPo[発注ヘッダをロック]
+  beginTx --> pre[users 行ロック・再確認・冪等性キー確保]
+  pre --> lockPo[発注ヘッダをロック]
   lockPo --> checkPo{状態は before_delivery か}
   checkPo -->|いいえ| reject1[更新しない]
   reject1 --> rollback1[ROLLBACK]
@@ -643,7 +646,7 @@ flowchart TD
   checkQty -->|いいえ| rollback3[ROLLBACK]
   checkQty -->|はい| sumReceipts[最新累計を集計。未入庫は 0]
   sumReceipts --> checkOver{累計 + 今回数量が発注数量を超えるか}
-  checkOver -->|はい| hold[成立させない。採否は BD-017]
+  checkOver -->|はい| hold[要求全体を拒否する（BD-017 決定済み）]
   hold --> rollback4[ROLLBACK]
   checkOver -->|いいえ| lockInv[在庫をロックし最新数量を取得]
   lockInv --> insertReceipt[receipts を追加し実在庫を増やす]
@@ -662,7 +665,8 @@ flowchart TD
 ```mermaid
 flowchart TD
   start[出庫開始] --> beginTx[BEGIN]
-  beginTx --> lockOrder[受注ヘッダをロック]
+  beginTx --> pre[users 行ロック・再確認・冪等性キー確保]
+  pre --> lockOrder[受注ヘッダをロック]
   lockOrder --> checkStatus{状態は allocated か}
   checkStatus -->|いいえ| reject[更新しない]
   reject --> rollback1[ROLLBACK]
@@ -707,17 +711,19 @@ sequenceDiagram
   participant App as アプリ
   participant DB as PostgreSQL
   User->>App: 引当を依頼
-  App->>DB: BEGIN
+  App->>DB: BEGIN / users 行 FOR UPDATE
+  App->>App: 認証認可再確認
+  App->>DB: 冪等性キー確保
   App->>DB: 受注ヘッダをロックし状態確認
   App->>DB: 在庫を product_id 昇順でロック
   App->>DB: ロック後の最新数量を確認
   App->>DB: 数量と状態を更新
   App->>DB: 履歴を INSERT
-  App->>DB: COMMIT
+  App->>DB: 冪等性成功結果保存 / COMMIT
   App-->>User: 引当結果
 ```
 
-出庫と取消も、受注ヘッダを先にロックする。入庫は発注ヘッダを先にロックする。業務エラーと途中失敗では ROLLBACK する。
+出庫と取消も、受注ヘッダを先にロックする。入庫は認証系ロック・冪等性キーの後、発注ヘッダと対象明細をロックする。業務エラーと途中失敗では ROLLBACK する。
 
 ### 18.7 同時引当・競合時のシーケンス図
 
@@ -726,8 +732,8 @@ sequenceDiagram
   participant A as 操作A
   participant B as 操作B
   participant DB as PostgreSQL
-  A->>DB: BEGIN。受注Aのヘッダをロック
-  B->>DB: BEGIN。受注Bのヘッダをロック
+  A->>DB: BEGIN / users A 行ロック・再確認・キー確保・受注Aロック
+  B->>DB: BEGIN / users B 行ロック・再確認・キー確保・受注Bロック
   A->>DB: 在庫を product_id 昇順でロック
   B->>DB: 同じ在庫のロック待ち
   A->>DB: ロック後の数量で引当
@@ -740,7 +746,7 @@ sequenceDiagram
   end
 ```
 
-同一受注への同時操作では、先に受注ヘッダのロック待ちが起きる。READ COMMITTED では、ロックしていない行の再読込で値が変わり得る。判定はロック後の最新値で行う。同時実行の合格条件は BD-021 とする。同時引当そのものはシステム障害ではない。
+同一操作者の場合は users 行ロックで直列化する。別操作者の同一受注への同時操作は認証系ロック・キー確保後に受注ヘッダで直列化する。READ COMMITTED では、ロックしていない行の再読込で値が変わり得る。判定はロック後の最新値で行う。同時実行の合格条件は BD-021 とする。同時引当そのものはシステム障害ではない。
 
 ## 19. テスト観点・要件との対応
 
@@ -898,3 +904,8 @@ WBS と Issue #28 の完了条件は、責任者が採用または保留を記�
 BD-011 の履歴記録単位は決定済み。業務更新は users の認証・認可再確認、冪等性情報、対象受注/発注ヘッダー、在庫（product_id 昇順）の順で取得する。詳細の統合は #66 と #83 で確認。再キャンセルを NFR-REL-003 と混同せず EX-01 として検証する。
 
 関連 Issue: #83、#66。この変更は既決定事項の本文反映であり、新しい業務要件の承認、実装・実環境の検証、Issue の完了を意味しない。以前の版の履歴・参考試算は当時の記録として維持する。
+
+
+## BD-022 STEP 7 再レビュー差分（2026-12-30）
+
+BD-014-P18 / BD-017 の認証系ロック先行・有効キー再送・成功結果保存を本文と図へ反映。各処理の COMMIT 前に API 設計第7節の成功結果保存を行う。図の完全なレンダリングと実DBテスト、正式承認は未実施。

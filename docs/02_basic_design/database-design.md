@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-010
 - 文書名: データベース基本設計書
-- Version: 1.1-draft.2
+- Version: 1.1-draft.3
 - Status: Draft（BD-022 改訂差分の責任者承認待ち。旧版の承認履歴は維持する）
 - タスクID: BD-010
 - 関連Issue: BD-010（[#27](https://github.com/YuyaK0409/Inventory-Management--System/issues/27)）
@@ -216,7 +216,6 @@ CHECK で表せる範囲は、単一行の数量と状態に限る。テーブ�
 | `purchase_orders` | 発注ヘッダと納品状態 | FR-004 |
 | `purchase_order_items` | 発注明細 | FR-004、FR-005 |
 | `receipts` | 発注明細単位の入庫実績 | FR-005 |
-
 | `idempotency_keys` | 冪等性結果の保存 | NFR-REL-003 |
 | `sessions` | サーバー側セッション | FR-018 |
 | `login_attempts` | 試行制限 | FR-018 |
@@ -308,8 +307,12 @@ erDiagram
 | 版番号 | `version` | INTEGER | なし | 不可 | なし | `version >= 1` | 1 | 楽観ロック |
 | 作成日時 | `created_at` | TIMESTAMPTZ | なし | 不可 | なし | なし | なし | UTC |
 | 更新日時 | `updated_at` | TIMESTAMPTZ | なし | 不可 | なし | なし | なし | UTC |
+| パスワードハッシュ | `password_hash` | VARCHAR | なし | 不可 | なし | なし | なし | Argon2id PHC文字列 |
+| パスワード変更必須 | `must_change_password` | BOOLEAN | なし | 不可 | なし | なし | なし | 画面登録時 TRUE、CLI 本パスワード時 FALSE |
+| 仮パスワード期限 | `temporary_password_expires_at` | TIMESTAMPTZ | なし | 可 | なし | なし | なし | 発行 + 24 時間 |
+| パスワード更新日時 | `password_changed_at` | TIMESTAMPTZ | なし | 可 | なし | なし | なし | 再検証用 |
 
-パスワード、セッション、初期管理者の作り方は置かない。NFR-TBD-010、SCOPE-TBD-006、BD-013、BD-014。利用者の物理削除は禁止する。
+上記の認証列も users の統合定義に含める（BD-014 1.0 第14節、#66）。セッションは sessions、初期 Admin の初期化状態は auth_bootstrap が保持する。利用者の物理削除は禁止する。
 
 ### 10.2 products
 
@@ -671,25 +674,25 @@ stateDiagram-v2
 受注系の処理順序:
 
 1. トランザクション開始
-2. users の認証・認可をロック下で再確認し、冪等性キーを確保後、対象の受注レコードをロック
+2. 操作者 users 行を FOR UPDATE し（終了まで保持）、認証・認可を再確認する。有効・同内容の既存成功キーは状態検証に進まず、業務変更なしでトランザクションを終了して保存結果を返す。新規キーを確保後、対象の受注レコードをロック
 3. 最新の受注状態を確認
 4. 対象在庫を商品 ID の昇順でロック
 5. 最新の在庫数量と業務上の制約を確認
 6. 関連するデータを更新
 7. 在庫変更履歴一式を登録
-8. COMMIT
+8. 冪等性成功結果を保存し COMMIT
 
 失敗時は ROLLBACK する。
 
 入庫の処理順序:
 
 1. トランザクション開始
-2. users の認証・認可をロック下で再確認し、冪等性キーを確保後、対象の発注レコードをロック
+2. 操作者 users 行を FOR UPDATE し（終了まで保持）、認証・認可を再確認する。有効・同内容の既存成功キーは状態検証に進まず、業務変更なしでトランザクションを終了して保存結果を返す。新規キーを確保後、対象の発注レコードをロック
 3. 最新の発注状態を確認
-4. 対象明細の `receipts` を集計し、最新の入庫済み数量を確認する。未入庫は 0 とする
+4. 対象明細をロックして `receipts` を集計し、最新の入庫済み数量を確認する。未入庫は 0 とする
 5. 対象在庫を商品 ID の昇順でロック
 6. 入庫記録、在庫、発注状態、履歴一式を更新する。入庫済み数量の保存列は更新しない
-7. COMMIT
+7. 冪等性成功結果を保存し COMMIT
 
 同一発注への入庫は、このロック規則を使う。
 
@@ -699,7 +702,7 @@ stateDiagram-v2
 - 二重引当: 受注ロック後に状態を確認し、`unallocated` 以外は拒否する
 - 二重出庫: 受注ロック後に `allocated` 以外を拒否し、`shipments.order_id` の UNIQUE でも防ぐ
 - 同時入庫: 発注ロック後に `receipts` を集計する
-- デッドロック: 受注または発注を先にロックし、在庫は `product_id` 昇順にする。発生可能性を下げる方針であり、完全防止は実装前に保証しない
+- デッドロック: 認証系ロック、冪等性キー、受注または発注ヘッダ、対象明細（入庫）の順に取得し、在庫は `product_id` 昇順にする。発生可能性を下げる方針であり、完全防止は実装前に保証しない
 - 失敗時: トランザクション全体を取り消す
 
 キャンセル済み受注への再キャンセルはHTTP 200、業務データ・在庫・履歴は更新しない。新規の有効な冪等性キーは成功結果のみCOMMIT。同一キーの再送と異内容は既存冪等性規則に従う。EX-01、BD-022-D03。
@@ -942,16 +945,9 @@ Version 1.0 は、責任者承認により確定した。後続タスクの未�
 
 次の定義は承認済み方針の参照元 BD-014 第14節と BD-012 第7.2節を統合したもの。具体的 VARCHAR 長、マイグレーション・権限・テストは詳細設計で検証する。
 
-### users への追加候補
+### users
 
-既存列は維持する。`login_id` の長さは BD-010-TBD-001 のまま未決。
-
-| 論理名 | 物理名 | 型 | NULL | 制約 | 役割 |
-|---|---|---|---|---|---|
-| パスワードハッシュ | `password_hash` | VARCHAR | 不可 | なし | Argon2id の PHC 文字列 |
-| パスワード変更必須 | `must_change_password` | BOOLEAN | 不可 | なし | 画面登録時 TRUE。CLI の本パスワードでは FALSE |
-| 仮パスワード期限 | `temporary_password_expires_at` | TIMESTAMPTZ | 可 | なし | 発行 + 24 時間 |
-| パスワード更新日時 | `password_changed_at` | TIMESTAMPTZ | 可 | なし | 再検証用 |
+第10.1節に BD-014 の認証列を統合した。同じ列の重複定義は置かない。具体的 VARCHAR 長は BD-010-TBD-001 のまま未決。
 
 ### sessions
 
@@ -1043,3 +1039,8 @@ Version 1.0 は、責任者承認により確定した。後続タスクの未�
 UNIQUE(user_id, operation, idempotency_key)、expires_atのB-tree、PK/UNIQUEの重複索引は不要。CHECK response_status IS NULLとresponse_body IS NULLの一致、成功ステータスの許可値、expires_at > created_at（DB同一時点精度を確認）。確保中行は未COMMITで外部に見せない。COMMIT前に成功応答を必ず設定することはサービス規約と結合テストで保証し、途中状態の行をCOMMITしない。期限削除は履歴のappend-only制約とは別のメンテナンス権限。通常業務ロールは履歴をDELETEできない。
 
 監査ログは通常アプリ Role の UPDATE/DELETE を禁止し、90日保持。期限削除は分離された保守権限。履歴の Append-only と冪等性の期限削除を分離する。認証、冪等性、業務更新の一貫したロック順序と結合テストを #66/#83 で検証する。17テーブルの実DDL・Migration・実PostgreSQL検証は未実施。
+
+
+## BD-022 STEP 7 再レビュー差分（2026-12-30）
+
+第8節の17テーブル一覧を単一の表へ修正し、第10.1節へ認証列を統合した。BD-014-P18、BD-017 のロック順序と再送を第15節・第16節に明記。DDL・実DB・正式承認は未実施。
