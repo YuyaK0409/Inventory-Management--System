@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-006
 - 文書名: IAM・Security Group設計書
-- Version: 0.3
-- Status: Draft（承認前）。0.3 は Ver.0.1 に対する責任者レビュー RV-BD006-001〜RV-BD006-007 を反映した
+- Version: 0.4
+- Status: Draft（BD-022 横断変更レビュー待ち。既承認の意思決定は維持し、本文差分の正式承認は未実施）
 - タスクID: BD-006
 - 関連Issue: BD-006（[#23](https://github.com/YuyaK0409/Inventory-Management--System/issues/23)）
 - 根拠: [プロジェクト計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.3、[AWSサービス選定書](aws-service-selection.md) 0.3 承認済み、[システム構成設計書](system-architecture.md) 0.3 承認済み、[ネットワーク設計書](network-design.md) 0.2 Draft、[AWS基礎学習メモ](learning/aws-fundamentals.md)
@@ -76,7 +76,7 @@ IAM は、誰が AWS リソースを操作してよいかを決める。Security
 | BD-004 0.3 | ポート 3000、8000、5432 は候補 | 通信設計の値として使う。BD-004 本文は更新しない |
 | 計画書 1.1 | 初回構成候補にリバースプロキシがある | BD-004 以降は Nginx を一次開発で採用しない。計画書は更新しない |
 | BD-003 0.3 | ACM の証明書検証方法は BD-006、BD-009 | 今回の確定事項に含まれないため、未決のまま残す |
-| GitHub | 本リポジトリは Private。所有者は個人アカウント。作成日は 2026-12-12。OIDC の `sub` 接頭辞は `repo:YuyaK0409@172795355/Inventory-Management--System@1493544680` | 契約プランは確認できなかった。仮定しない。完全な `sub` は構築時に再確認する |
+| GitHub | 本リポジトリは Public。所有者は個人アカウント。作成日は 2026-12-12。OIDC の `sub` 接頭辞は `repo:YuyaK0409@172795355/Inventory-Management--System@1493544680` | 契約プランは確認できなかった。仮定しない。完全な `sub` は構築時に再確認する |
 
 ## 3. セキュリティ設計方針
 
@@ -208,8 +208,7 @@ flowchart TB
 
 未決:
 
-- Identity Center のインスタンス種別。組織インスタンスが必要であることは公式制約である。実際に Organizations を有効にするかは構築前に確認する。BD-006-TBD-001
-- ID ソース。Identity Center のディレクトリか、外部 IdP か。BD-006-TBD-002
+- Organizations と Identity Center 組織インスタンス、内蔵ディレクトリは BD-009 で決定済み（BD-006-TBD-001 / 002）。
 - セッション時間。BD-006-TBD-003
 - MFA の方式詳細。NFR-SEC-006 は方式の詳細を基本設計としている。BD-006-TBD-004
 
@@ -454,11 +453,11 @@ Systems Manager について、AWS 管理ポリシー `AmazonSSMManagedInstanceC
 - Production の正式な承認方式が決まるまで、Production 用 Role を有効化しない。
 - `workflow_dispatch` は手動実行であり、承認ゲートではない。
 
-### 11.1 GitHub Private リポジトリで使える承認機能
+### 11.1 GitHub Public リポジトリとリリース制御
 
 確認結果:
 
-- 本リポジトリは Private である。
+- 本リポジトリは Public である。個人学習の Production は責任者の手動リリース判断と OIDC・検証済み Digest で制御し、第三者承認とは区別する。
 - 所有者は個人アカウントである。
 - 契約プランは確認できなかった。
 - Required reviewers は、Free / Pro / Team では Public リポジトリ向けである。Private で使うには Enterprise が必要である。
@@ -828,7 +827,7 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | R-006 | セキュリティ設定の不備 | 最小権限、MFA、OIDC、秘密情報の分離、SG の限定許可 |
 | R-011 | 単一サーバーの障害 | 同一 EC2 上のコンテナは Role も SG も共有する |
 | R-012 | データ消失 | 秘密情報とバックアップの権限は、方式確定後に最小化する |
-| 学習時間 | 週 5時間未満 | カスタム NACL、Fargate、マルチアカウントは一次の必須にしない |
+| 学習時間 | 週 5時間未満 | カスタム NACL、Fargate は初期の必須にしない。マルチアカウントは BD-009 により一次から採用する |
 | GitHub プラン | Private の承認機能が使えないことがある | 代替案を書き、正式決定は BD-020 に残す |
 | Identity Center | Permission Set には組織インスタンスが必要 | 構築前に確認する |
 | 間接権限 | アプリ侵害や sudo により、Role の権限を使われ得る | 残存リスクとして許容し、構築前に IMDS、sudo、文書パラメータを検証する |
@@ -870,15 +869,15 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | BD-004-TBD-002 | ALB のパス変換有無とルール | プロジェクト責任者 | BD-012 または構築前。Security Group は 3000 と 8000 への到達で足りる |
 | BD-004-TBD-003 | Next.js のサーバー側から FastAPI を呼ぶ経路 | プロジェクト責任者 | BD-012 |
 | BD-004-TBD-004 | 認証方式、トークン管理、詳細な認可。NFR-TBD-010 | プロジェクト責任者 | BD-013、BD-014 |
-| BD-004-TBD-009 | Staging と Production の分け方 | プロジェクト責任者 | BD-009 |
+| BD-004-TBD-009 | Staging と Production のアカウント分離 | プロジェクト責任者 | 決定済み BD-009 |
 | BD-005-TBD-001 | AZ-A / AZ-B の正式名 | プロジェクト責任者 | 構築前 |
 | BD-005-TBD-002 | VPC Flow Logs と Reachability Analyzer の採否 | プロジェクト責任者 | BD-008、BD-019 |
 | BD-005-TBD-003 | ALB ヘルスチェックのパス、間隔、成功条件 | プロジェクト責任者 | 構築前。Security Group は 3000 と 8000 への到達で足りる |
 | NFR-TBD-009 | 監査ログの範囲と保存期間 | プロジェクト責任者 | 基本設計の後続、BD-019 |
 | NFR-TBD-010 | アプリの認証方式 | プロジェクト責任者 | BD-013 |
 | NFR-TBD-017 | 保留した CD を起動のたびに再承認するか | プロジェクト責任者 | BD-020 |
-| BD-006-TBD-001 | IAM Identity Center のインスタンス種別と Organizations の利用 | プロジェクト責任者 | 構築前 |
-| BD-006-TBD-002 | Identity Center の ID ソース | プロジェクト責任者 | 構築前 |
+| BD-006-TBD-001 | Organizations と Identity Center 組織インスタンス | プロジェクト責任者 | 決定済み BD-009 |
+| BD-006-TBD-002 | Identity Center 内蔵ディレクトリ | プロジェクト責任者 | 決定済み BD-009 |
 | BD-006-TBD-003 | Permission Set のセッション時間 | プロジェクト責任者 | 構築前 |
 | BD-006-TBD-004 | MFA の方式詳細。NFR-SEC-006 | プロジェクト責任者 | 構築前 |
 | BD-006-TBD-005 | 一時認証情報の有効期限 | プロジェクト責任者 | 構築前 |
@@ -939,3 +938,9 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | 0.1 | 2026-12-19 | BD-006 の初版 Draft。IAM、OIDC、秘密情報、Security Group、検証項目、未決事項を記録した。既存の承認済み文書と BD-005 本文は変更していない |
 | 0.2 | 2026-12-19 | 0.1 に対する初回指摘 RV-BD006-001〜RV-BD006-009 を反映した。OIDC の代替 `sub`、SendCommand の限定、デプロイ Role の ECR 権限、通信一覧、ルートユーザーの MFA、ログ権限、検証項目、未決の扱いを更新した。CIDR、SG の許可ポート、サービス選定は変えていない |
 | 0.3 | 2026-12-19 | Ver.0.1 に対する責任者レビュー RV-BD006-001〜RV-BD006-007 を反映した。OIDC の immutable `sub`、環境別 EC2 Role、間接権限、BD-005 の承認状態、Session Manager の接続先、漏洩時対応、検証項目を更新した。CIDR、SG の許可ポート、サービス選定は変えていない。BD-005 本文は更新していない |
+
+## BD-022 関連変更の記録（2026-12-30）
+
+Management で組織インスタンスを管理し、Permission Set は構築・運用・参照を分離し、各環境アカウントへ必要な割当のみ行う。AWS 管理者 MFA 必須、外部 IdP は初期不採用。SCP は Staging で検証して段階導入する。GitHub OIDC の Role は環境別・責務別に分離し、Production Role は BD-020 の検証後のみ有効化、Deploy Role に ECR 登録権限を付与しない。S3 Gateway Endpoint のカスタムポリシーはプロジェクトバケットと必要な ECR レイヤーバケットに限定し、実行 IAM/バケットポリシーとは独立して評価する。具体 ARN、信頼条件、MFA方式、実環境検証は構築前の残作業。
+
+関連 Issue: #84、#77、#54。この変更は既決定事項の本文反映であり、新しい業務要件の承認、実装・実環境の検証、Issue の完了を意味しない。以前の版の履歴・参考試算は当時の記録として維持する。
