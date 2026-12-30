@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-004
 - 文書名: システム構成設計書
-- Version: 0.3
-- Status: 承認済み（2026-12-19）。未決は完了にしない。0.2 は RV-BD004-001〜RV-BD004-006 を反映した
+- Version: 0.4
+- Status: Draft（BD-022 横断変更レビュー待ち。既承認の意思決定は維持し、本文差分の正式承認は未実施）
 - タスクID: BD-004
 - 関連Issue: BD-004（[#21](https://github.com/YuyaK0409/Inventory-Management--System/issues/21)）
 - 根拠: [プロジェクト計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.3、[AWSサービス選定書](aws-service-selection.md) 0.3 承認済み、[AWS基礎学習メモ](learning/aws-fundamentals.md)、[ネットワーク基礎学習メモ](learning/network-fundamentals.md)
@@ -311,7 +311,7 @@ flowchart TB
 - 入庫は発注を前提にするが、数量更新の正は在庫モジュールが持つ。
 - 在庫数量を変える成功操作の履歴は、在庫・入出庫管理が1回だけ登録する。受注管理と発注管理は、同じ操作の履歴を重ねて登録しない。
 - 引当前の取消のように数量が変わらない操作は、FR-010 の増減理由にしない。
-- 履歴を1件にまとめるか数量ごとに分けるかは SCOPE-TBD-008 のままとする。
+- 変更された数量区分ごとに1レコード保存する（BD-011、SCOPE-TBD-008 決定済み）。Operation ID で関連履歴をまとめる。
 - モジュールは、他モジュールの内部データへ直接書き込まない。
 - 具体的なクラス設計、テーブル定義、API 仕様は後続タスクで決める。
 
@@ -613,9 +613,9 @@ BD-003 の承認済み選定と、承認済みの CI/CD 方針に合わせる。
 | BD-004-TBD-004 | 認証方式、トークン管理、詳細な認可。NFR-TBD-010、OPEN-17 | プロジェクト責任者 | BD-013、BD-006 |
 | BD-004-TBD-005 | モジュール境界の最終採用 | プロジェクト責任者 | 解消。2026-12-19 に第10節を承認 |
 | BD-004-TBD-006 | トランザクション制御、ロック、リトライの方式 | プロジェクト責任者 | BD-010、BD-012、BD-021 |
-| BD-004-TBD-007 | 履歴を1件にまとめるか数量ごとに分けるか。SCOPE-TBD-008 | プロジェクト責任者 | BD-011 |
-| BD-004-TBD-008 | 発注数を超える入庫。SCOPE-TBD-007 | プロジェクト責任者 | BD-017 |
-| BD-004-TBD-009 | Staging と Production の分け方 | プロジェクト責任者 | BD-009 |
+| BD-004-TBD-007 | 履歴は変更数量区分ごとに1レコード（SCOPE-TBD-008） | プロジェクト責任者 | 決定済み BD-011 |
+| BD-004-TBD-008 | 発注残数を超える入庫は要求全体を拒否（SCOPE-TBD-007） | プロジェクト責任者 | 決定済み BD-017 |
+| BD-004-TBD-009 | Staging と Production は別 AWS アカウント・VPC | プロジェクト責任者 | 決定済み BD-009 |
 | BD-004-TBD-010 | コンテナの起動・停止手順 | プロジェクト責任者 | BD-009、運用設計 |
 | BD-004-TBD-011 | BD-004 承認前に、AWSサービス選定書を責任者が確定し Status を更新する | プロジェクト責任者 | 解消。選定書 0.3 を承認済みとして参照 |
 | BD-003-TBD-005 | CIDR、AZ、Security Group の正式値 | プロジェクト責任者 | BD-005、BD-006 |
@@ -658,3 +658,21 @@ BD-003 の承認済み選定と、承認済みの CI/CD 方針に合わせる。
 | 0.1 | 2026-12-19 | BD-004 の初版 Draft。構成図、責任範囲、モジュール案、障害時の影響、未決事項を記録した。既存の承認済み文書は変更していない |
 | 0.2 | 2026-12-19 | RV-BD004-001〜RV-BD004-006 を反映した。選定書の参照、トランザクション境界、通信経路、モジュール依存、モノリスの説明、RPO の扱いを更新した。既存の承認済み文書と選定書本文は変更していない |
 | 0.3 | 2026-12-19 | プロジェクト責任者が承認した。選定書 0.3 承認済みを参照し、BD-004-TBD-011 を解消した。第10節のモジュール境界を承認し、BD-004-TBD-005 を解消した。構成、技術選定、残る未決事項は変えていない |
+
+## BD-022 関連変更の記録（2026-12-30）
+
+BD-009 を環境分離の正本とする。Local は Docker Compose、AWS は下図の分離構成。Staging CIDR 10.10.0.0/16、Production CIDR 10.20.0.0/16。環境ごとに ALB、NAT Gateway、EC2、RDS、S3、Secrets Manager、IAM Role を分離し、Shared ECR の検証済み Digest を利用する。同時稼働は連携・リリース・復旧検証等に限り事前費用確認と本人承認を必要とする。
+
+```mermaid
+flowchart TD
+  O[Organizations] --> M[Management / Identity Center]
+  O --> S[Infrastructure OU / Shared Services / ECR]
+  O --> T[NonProduction OU / Staging / VPC 10.10.0.0/16]
+  O --> P[Production OU / Production / VPC 10.20.0.0/16]
+  S -->|Digest| T
+  S -->|Digest| P
+```
+
+認証は FastAPI + PostgreSQL セッション（Cognito・Redis なし）、Admin/Staff 固定 RBAC。
+
+関連 Issue: #84、#83、#66。この変更は既決定事項の本文反映であり、新しい業務要件の承認、実装・実環境の検証、Issue の完了を意味しない。以前の版の履歴・参考試算は当時の記録として維持する。
