@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-006
 - 文書名: IAM・Security Group設計書
-- Version: 0.9
-- Status: Approved（2026-12-30、BD-022 STEP 8-E 責任者A・設計静的再検証。実装・実試験・全体承認は別）
+- Version: 0.10
+- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別）
 - タスクID: BD-006
 - 関連Issue: BD-006（[#23](https://github.com/YuyaK0409/Inventory-Management--System/issues/23)）
 - 根拠: [計画書](../00_project/project-plan.md) 1.2、[WBS](../00_project/wbs.md) 0.8、[リスク](../00_project/risk-register.md) 0.7、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[スコープ](../01_requirements/scope.md) 0.5（Approved）。関連設計の現行版は[基本設計レビュー記録](basic-design-review.md)の最新版一覧を正とする。
@@ -692,7 +692,7 @@ Publicly Accessible は無効にする。インターネットから RDS へ直�
 
 - 監査ログに残す操作と保存期間。NFR-TBD-009
 - ログ 30日は改善目標であり、適用の詳細は BD-019 で扱う。
-- CloudTrail の証跡をイベント履歴以外へ残すか。BD-006-TBD-008
+- CloudTrail は初期イベント履歴（BD-019 D11、BD-006-TBD-008決定済み）。追加証跡は後続検討。
 
 ## 19. 権限一覧・アクセス制御マトリクス
 
@@ -887,8 +887,8 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | BD-006-TBD-005 | 一時認証情報の有効期限 | プロジェクト責任者 | 構築前 |
 | BD-006-TBD-006 | 秘密情報のローテーション | プロジェクト責任者 | BD-007、運用設計 |
 | BD-006-TBD-007 | Session Manager のログ保存と KMS | プロジェクト責任者 | BD-019 または構築前 |
-| BD-006-TBD-008 | CloudTrail 証跡の保存先 | プロジェクト責任者 | BD-019 |
-| BD-006-TBD-009 | GitHub 契約プランと Production の正式な承認方式 | プロジェクト責任者 | BD-020 |
+| BD-006-TBD-008 | 決定済み BD-019 D11：初期はイベント履歴、追加証跡は後続検討 | プロジェクト責任者 | 実設定確認は構築前 |
+| BD-006-TBD-009 | BD-020 A4/STEP 7-B決定済み：Production手動承認、Environment利用不可時は保留 | プロジェクト責任者 | Phase 3/5で利用可否・実設定・否定試験 |
 | BD-006-TBD-010 | S3 バックアップに必要な権限 | プロジェクト責任者 | 決定済み方針 BD-018：取得・保護・削除・復元権限分離。ARN・否定試験は構築前 |
 | BD-006-TBD-011 | Local 環境の秘密情報管理 | プロジェクト責任者 | Phase 3 |
 | BD-006-TBD-012 | ECR リポジトリ名、シークレット名、ロググループ名 | プロジェクト責任者 | 構築前、BD-009 |
@@ -979,3 +979,7 @@ VPC Flow Logs と Reachability Analyzer は初期の障害調査・疎通検証�
 ## BD-022 STEP 8-E（2026-12-30）
 
 環境別csrf_secretの読取はFastAPIの対象Roleのみ。CLIは対象環境Inventory-InfraAdmin限定。OperatorのSSM接続はsudo/Docker/CLI/秘密アクセスと分離し、OS・DB実行権限と操作者監査を構築前に具体化、公開前に実証。
+
+## BD-022 STEP 9（2026-12-30）
+
+既承認仕様の本文・要件ID・API契約・テスト実行状態は維持。ADR-001〜008は個別Accepted。過去のDraft/Proposedの記載、当初の版や起票前の記録は当時の履歴。現行参照は[基本設計レビュー記録](basic-design-review.md)、未決と実設定・実試験の区分は[設計指摘登録簿](design-issue-register.md)を正とする。

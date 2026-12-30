@@ -2,15 +2,15 @@
 
 - 文書ID: BD-DOC-020-RB
 - 文書名: CI/CD Runbook
-- Version: 1.4
-- Status: Approved（2026-12-30、STEP 8-G個別承認を維持、STEP 8-H承認済み品質ルールとの関連改訂。実試験・全体承認は別）
+- Version: 1.5
+- Status: Approved（2026-12-30、STEP 8-G個別承認を維持、STEP 8-H承認済み品質ルールとの関連改訂。STEP 9参照改訂。実試験・全体承認は別）
 - タスクID: BD-020 / [Issue #37](https://github.com/YuyaK0409/Inventory-Management--System/issues/37)
 - 作成日: 2026-12-29
-- 関連設計: [CI/CD基本設計書](ci-cd-design.md) 1.5、[バックアップ・復旧](backup-recovery-design.md) 1.0、[監視・ログ](monitoring-logging-design.md) 1.5
+- 関連設計: [CI/CD基本設計書](ci-cd-design.md) 1.6、[バックアップ・復旧](backup-recovery-design.md) 1.1、[監視・ログ](monitoring-logging-design.md) 1.6
 
 本書は承認済みの手順方針である。Workflow と AWS リソースは未構築であり、操作コマンドは構築後に検証してから確定する。未検証のコマンドを実行済みの手順として扱わない。設計書と本 Runbook の Approved は、実装や AWS 上の動作検証が完了したことを意味しない。
 
-各手順の障害記録は、発生時刻、検知時刻、対象、影響、原因、対応、再発防止を GitHub Issue に残す。重大な障害は Postmortem を残す。監視・ログ設計1.5 第17節に合わせる。共通記録は該当するRelease ID、Frontend/Backend Digest、DB Revision、SSM Command ID、Workflow Run ID、対象環境、バックアップ世代ID、判断者/理由/時刻、再開承認、検証結果を含む。非該当はN/A、秘密・個人情報は禁止。
+各手順の障害記録は、発生時刻、検知時刻、対象、影響、原因、対応、再発防止を GitHub Issue に残す。重大な障害は Postmortem を残す。監視・ログ設計1.6 第17節に合わせる。共通記録は該当するRelease ID、Frontend/Backend Digest、DB Revision、SSM Command ID、Workflow Run ID、対象環境、バックアップ世代ID、判断者/理由/時刻、再開承認、検証結果を含む。非該当はN/A、秘密・個人情報は禁止。
 
 ## 1. 文書管理情報・変更履歴
 
@@ -267,3 +267,7 @@ G-16〜19、D04/D13/D14 A反映。費用超過時も安全な停止・バック�
 ## BD-022 STEP 8-H（2026-12-30）
 
 旧1.3承認履歴保持。再開・障害・復旧時の検証結果と必要証跡は品質3文書1.0/CI/CD1.5の方式に従う。証跡不足・影響不明は再検証し保留、必須候補検証を省略しない。短期Artifact期限切れ前に必要な合格根拠をShared S3に保存（実設定/費用は後続）。実操作未実施。
+
+## BD-022 STEP 9（2026-12-30）
+
+CI/CD1.6、バックアップ1.1、監視1.6、品質3文書1.1の現行参照へ更新。手順・必須ゲート・証跡条件変更なし。実操作・全体正式承認なし。

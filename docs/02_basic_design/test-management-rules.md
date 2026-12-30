@@ -2,12 +2,12 @@
 
 - 文書ID: BD-DOC-021-TM
 - 文書名: テスト管理ルール
-- Version: 1.0
-- Status: Approved（2026-12-30、BD-022 STEP 8-H 責任者A・設計静的再検証。実装・実試験・基本設計全体承認は別）
+- Version: 1.1
+- Status: Approved（2026-12-30、BD-022 STEP 8-H 責任者A・設計静的再検証、STEP 9参照改訂。実装・実試験・基本設計全体承認は別）
 - タスクID: BD-021 / [Issue #38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)
 - 作成日: 2026-12-29
 - 親文書: [テスト方針書](test-strategy.md)
-- 関連: [基本RTM](requirements-traceability-matrix.md)、[CI/CD](ci-cd-design.md) 1.5、[認証テストケース](authentication-test-cases.md) 1.3、[テスト方針](test-strategy.md) 1.0、[RTM](requirements-traceability-matrix.md) 1.0
+- 関連: [基本RTM](requirements-traceability-matrix.md)、[CI/CD](ci-cd-design.md) 1.6、[認証テストケース](authentication-test-cases.md) 1.3、[テスト方針](test-strategy.md) 1.1、[RTM](requirements-traceability-matrix.md) 1.1
 
 本書はテストの識別、判定、不具合、指標、証跡の管理ルールである。バグ用テンプレートと Projects の View は設計だけを書く。実際の登録と View 作成は、後続の承認済み作業で行う。テスト実装、Workflow 実装、AWS 操作は対象外である。
 
@@ -41,7 +41,7 @@ BD-021-D04 により、既存 ID を再利用する。新規は `BD-021-TV-*` �
 | BD-017 観点 1〜19 | 納品完了・超過入庫 1.0 | 再利用。番号は BD-017 のまま |
 | BR-T* | バックアップ・復旧 1.0 | 再利用。Approved |
 | ML-T* | 監視・ログ 1.5 | 再利用。Approved |
-| CD-T* | CI/CD 1.5 | 再利用。Approved |
+| CD-T* | CI/CD 1.6 | 再利用。Approved |
 | BD-021-TV-* | 本書 | 新規。既存観点が無い MVP必須項目 |
 
 詳細ケースは既存観点IDに2桁以上の連番を付ける（STEP 8-H A）。例: `BD-014-TV-001-01`、`BD-012-TV-007-01`。採番済みIDは再利用/改番せず、同一ケースを複数要件に紐付け可能。各詳細ケースに親観点、要件、Release、必須/改善/後半、環境/工程、前提・入力・期待結果、証跡条件を記録。具体的な子IDは詳細設計時に責任者がレビューして確定。BD-017番号観点も保持し子ケース対応を記録する。
@@ -162,7 +162,7 @@ STEP 8-H A：必須条件のFail/Not Run/Blocked/証跡不足はBlock。改善�
 
 ## 8. 品質ゲートと Go/No-Go
 
-BD-020 Version 1.5 を継承する。
+BD-020 Version 1.6 を継承する。
 
 | ゲート | 区分 | 不合格の扱い |
 |---|---|---|
@@ -387,3 +387,7 @@ BR/ML/CD既存ID、認証・画面・負荷・Go/No-Go証跡を管理する。�
 ## BD-022 STEP 8-H（2026-12-30）
 
 H-12〜17、D03/D04/D05/D06/D07/D08/D09/D10/D11 A。既存観点IDの子ID、4段階RTM、ケース/要件/候補分離、失敗履歴、必要証跡永続保存、必須受入条件のNo-Go、Phase 2Bと完成品検証の区別。既存Issue状態と期限維持、実試験なし。詳細子ケース・保存設定・欠陥密度単位は責任者が既存の実装/構築前または実装後の期限で確定。
+
+## BD-022 STEP 9（2026-12-30）
+
+既承認品質ルールを維持し、現行版参照のみ更新。ADR8件Accepted、RTM実行状態不変。全体承認・実試験なし。

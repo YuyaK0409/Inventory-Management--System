@@ -2,13 +2,13 @@
 
 - 文書ID: BD-DOC-019
 - 文書名: 監視・ログ基本設計書
-- Version: 1.5
-- Status: Approved（2026-12-30、BD-022 STEP 8-G 責任者A・設計静的再検証。実装・実試験・全体承認は別）
+- Version: 1.6
+- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別）
 - タスクID: BD-019 / WBS 2.19 / [Issue #36](https://github.com/YuyaK0409/Inventory-Management--System/issues/36)
 - 作成日: 2026-12-29
-- 基準: [計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.4、[スコープ](../01_requirements/scope.md) 0.4、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[要件レビュー](../01_requirements/requirements-review.md) 0.4、[AWSサービス選定](aws-service-selection.md) 0.3、[システム構成](system-architecture.md) 0.3、[DB設計](database-design.md) 1.0、[認証・認可](authentication-authorization-design.md) 1.0、[納品完了・超過入庫](delivery-receipt-design.md) 1.0（以上、承認済みまたは Approved）
-- 参照 Draft: [ネットワーク](network-design.md) 0.2、[IAM・SG](iam-security-design.md) 0.3、[計算・ストレージ](compute-storage-design.md) 0.3、[コスト](aws-cost-design.md) 0.1、[環境](environment-design.md) 0.1、[在庫](inventory-design.md) 0.2、[API](api-design.md) 0.1、[OpenAPI](openapi.yaml)、[認証方式比較](authentication-comparison.md) 0.3、[バックアップ・復旧](backup-recovery-design.md) 0.2
-- ADR: [ADR-001](../adr/ADR-001-inventory-movement-history.md)、[ADR-002](../adr/ADR-002-api-idempotency.md)、[ADR-003](../adr/ADR-003-openapi-contract.md)、[ADR-004](../adr/ADR-004-postgresql-session-authentication.md)、[ADR-006](../adr/ADR-006-backup-and-restore.md) は Proposed。[ADR-005](../adr/ADR-005-over-receipt-rejection.md)、[ADR-007](../adr/ADR-007-independent-backup-monitoring.md) は Accepted
+- 基準: [計画書](../00_project/project-plan.md) 1.3、[WBS](../00_project/wbs.md) 0.9、[リスク登録簿](../00_project/risk-register.md) 0.7、[スコープ](../01_requirements/scope.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[要件レビュー](../01_requirements/requirements-review.md) 0.4、[AWSサービス選定](aws-service-selection.md) 0.6、[システム構成](system-architecture.md) 0.6、[DB設計](database-design.md) 1.2、[認証・認可](authentication-authorization-design.md) 1.4、[納品完了・超過入庫](delivery-receipt-design.md) 1.1（以上、承認済みまたは Approved）
+- 当初参照 Draft（履歴、現行承認状態は最新版一覧）: [ネットワーク](network-design.md) 0.2、[IAM・SG](iam-security-design.md) 0.3、[計算・ストレージ](compute-storage-design.md) 0.3、[コスト](aws-cost-design.md) 0.1、[環境](environment-design.md) 0.1、[在庫](inventory-design.md) 0.2、[API](api-design.md) 0.1、[OpenAPI](openapi.yaml)、[認証方式比較](authentication-comparison.md) 0.3、[バックアップ・復旧](backup-recovery-design.md) 0.2
+- ADR: [ADR-001](../adr/ADR-001-inventory-movement-history.md)、[ADR-002](../adr/ADR-002-api-idempotency.md)、[ADR-003](../adr/ADR-003-openapi-contract.md)、[ADR-004](../adr/ADR-004-postgresql-session-authentication.md)、[ADR-006](../adr/ADR-006-backup-and-restore.md) は Accepted。[ADR-005](../adr/ADR-005-over-receipt-rejection.md)、[ADR-007](../adr/ADR-007-independent-backup-monitoring.md) は Accepted
 - 変更管理: 関連文書の本文更新は未実施。BD-CHANGE-008（[#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75)）で管理する。第21節。既存の OPEN は [#54](https://github.com/YuyaK0409/Inventory-Management--System/issues/54)、[#66](https://github.com/YuyaK0409/Inventory-Management--System/issues/66)、[#71](https://github.com/YuyaK0409/Inventory-Management--System/issues/71)、[#73](https://github.com/YuyaK0409/Inventory-Management--System/issues/73)
 
 本書は BD-019 の監視・ログ基本設計である。WBS と Issue #36 の完了条件は、スコープ第9節の MVP必須と一次開発後半の区分が一致することである。アプリケーション実装、監視スクリプト、IaC、AWS リソースの作成・起動・変更は対象外である。
@@ -1587,12 +1587,12 @@ D14 により、BD-CHANGE-008 を [#75](https://github.com/YuyaK0409/Inventory-M
 | BD-005-TBD-002 | VPC Flow Logs と Reachability Analyzer | 決定済み STEP 8-C A | 必要時検討・BD-023費用確認、常時利用は改善工程 | 利用前 |
 | BD-005-TBD-003 | ALB ヘルスチェック設定 | 意思決定済み | BD-022 STEP 7-B A | Phase 5 実設定・試験 |
 | BD-006-TBD-007 | Session Manager のログ保存と KMS | 未決 | 今回の決定に含まれない | 構築前 |
-| BD-006-TBD-008 | CloudTrail 証跡の保存先 | 解消可能 | D11 で初期はイベント履歴 | BD-022 まで |
+| BD-006-TBD-008 | CloudTrail 証跡の保存先 | 決定済み | D11 で初期はイベント履歴 | 構築前実設定確認 |
 | BD-006-TBD-012 | ロググループ名 | 未決 | 名称案のみ | 構築前 |
 | BD-007-TBD-007 | S3 バケット名と監査ログ用 S3 のバージョニング | 未決 | 保存対象が未決 | 構築前 |
 | BD-008-TBD-005 | コスト管理用タグ | 部分解消 | タグの種類は決定。値と適用方法は未決 | 構築前 |
 | BD-012-TBD-006 | 冪等性の残詳細（期限削除など） | 未決 | 今回の決定に含まれない | 詳細設計前 |
-| BD-013-TBD-009 | 監査ログの置き場 | 解消可能 | BD-014 と意思決定 4 で PostgreSQL | BD-022 まで |
+| BD-013-TBD-009 | 監査ログの置き場 | 決定済み | BD-014 と意思決定4でPostgreSQL・90日 | 実装/実試験別 |
 | BD-014-TBD-002 | 失効セッション保持 | 決定済み | STEP 8-E 実効失効後7日 | 実装/公開前試験 |
 | BD-004-TBD-003 | Next.js サーバー側から FastAPI への経路 | 決定済み STEP 8-C A | Docker内部・Request ID連携、認証情報の記録禁止 | 実装前詳細 |
 
@@ -1758,3 +1758,7 @@ Session Managerログ保管先・KMSの詳細はBD-006-TBD-007として構築前
 ## BD-022 STEP 8-G（2026-12-30）
 
 G-06〜09、D02/D05/D06/D09/D10 A反映。全5xx件数を維持、原因別分類、MON-002猶予条件とMON-004別判定、UTC定期集計S3保存。ML-T07/09/14/15/24で確認する。具体値・低サンプル評価・Session Managerログ/KMS・監視費用は責任者が従来の期限で決定。実試験なし。現行参照版は[レビュー記録](basic-design-review.md)。
+
+## BD-022 STEP 9（2026-12-30）
+
+既承認仕様の本文・要件ID・API契約・テスト実行状態は維持。ADR-001〜008は個別Accepted。過去のDraft/Proposedの記載、当初の版や起票前の記録は当時の履歴。現行参照は[基本設計レビュー記録](basic-design-review.md)、未決と実設定・実試験の区分は[設計指摘登録簿](design-issue-register.md)を正とする。

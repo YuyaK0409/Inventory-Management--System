@@ -9,9 +9,9 @@
 
 ## 2. ステータス
 
-Proposed
+Accepted
 
-責任者は 2026-12-26 に、Cognito および Redis の初期導入を取りやめ、FastAPI + PostgreSQL によるセッション認証を採用する方針を示した。本 ADR の正式承認、NFR-TBD-010 の解消、Accepted は未実施である。
+2026-12-30、責任者が BD-022 STEP 9 の A を選択し、現行の承認済み設計との静的照合に基づき本 ADR を個別承認した。以前の Proposed は履歴。基本設計全体の正式承認、実装・実試験とは別。
 
 ## 3. 作成日
 
@@ -19,7 +19,7 @@ Proposed
 
 ## 4. 意思決定日
 
-未記入。責任者による ADR 採用日は、本更新時点では確認できない。方式変更の指示日と、ADR の Accepted 日は別である。
+2026-12-30（ADR 個別Accepted日。従前の方式選択日・文書承認日とは別）
 
 ## 5. 関連タスク・Issue
 
@@ -27,7 +27,7 @@ Proposed
 - Issue: BD-013（[#30](https://github.com/YuyaK0409/Inventory-Management--System/issues/30)）。BD-014（[#31](https://github.com/YuyaK0409/Inventory-Management--System/issues/31)）
 - Pull Request: [#64](https://github.com/YuyaK0409/Inventory-Management--System/pull/64)
 - 関連要件: FR-018〜020、NFR-SEC-004、NFR-SEC-006、NFR-TBD-010、OPEN-17、SCOPE-TBD-006
-- 変更管理: 承認済みの選定・構成・DB、および API Draft への反映は未実施。変更管理 Issue の起票は別承認。候補名は BD-CHANGE-004 だが、Issue としては存在しない
+- 変更管理（当初記録）: 承認済みの選定・構成・DB、および API Draft への反映は未実施。変更管理 Issue の起票は別承認。候補名は BD-CHANGE-004 だが、Issue としては存在しない
 
 ## 6. 背景・課題
 
@@ -60,7 +60,7 @@ Cognito Identity Pool、初期からの ElastiCache も、初期開発では使�
 
 ## 9. 採用した方針
 
-本 ADR の Status は Proposed である。以下は責任者方針の記録であり、ADR の Accepted を意味しない。
+現行認証設計とAPI/OpenAPIを正本とし、以下を採用する。
 
 ### 9.1 責任者方針
 
@@ -82,16 +82,12 @@ Cognito Identity Pool、初期からの ElastiCache も、初期開発では使�
 - AWS 管理者の MFA 必須を維持する
 - Cognito、Redis、JWT、ElastiCache は初期開発で採用しない。将来の拡張候補とする
 
-### 9.2 未承認の詳細提案・未決・検討
+### 9.2 STEP 8-E/Fで承認済みの詳細と残条件
 
-- Session ID を十分な乱数で生成し、DB にはハッシュ値を保存する方針の採否
-- Argon2id パラメータ、pepper の採否
-- Cookie 名、Path、CSRF Token の持ち方
-- `sessions`、試行制限、監査のテーブル定義
-- 試行制限の回数、対象、解除
-- 初期 Admin、最後の Admin、権限マトリクス
-- パスワード再設定
-- OpenAPI の Cookie / CSRF / 401 / 403 の確定
+- セッションIDは十分な乱数で生成、DBにSHA-256ハッシュを保存。Argon2id、Pepper不採用、弱いパスワード拒否。実効失効後7日保持。
+- CSRF秘密鍵は環境別Secrets Manager、ローテーション、匿名CSRF発行制限。401 Session challenge / no-store、失効Cookieの削除、匿名CSRFの一回再取得、DB障害でCookie削除しない。
+- 初期Admin・緊急復旧CLIはInfraAdmin限定、NFCログインID・試行制限引継ぎ、再有効化時の状態維持、最後の有効Adminのリセット拒否、ALBの信頼IP方式。詳細条件は認証設計・権限マトリクスとOpenAPIを正とする。
+- 認証92件は必須。CI適用可能分はCI、実ALB/HTTPS/SSM等はStaging公開ゲート。具体設定、ライブラリ版、Fixture・実試験は後続工程。
 
 ## 10. 採用理由
 
@@ -141,6 +137,19 @@ Cognito Identity Pool、初期からの ElastiCache も、初期開発では使�
 
 ## 15. 関連設計書
 
+| 文書 | STEP 9 現行版・状態 |
+|---|---|
+| [認証方式比較書](../02_basic_design/authentication-comparison.md) | 1.1 Approved |
+| [システム構成設計書](../02_basic_design/system-architecture.md) | 0.6 Approved |
+| [AWSサービス選定書](../02_basic_design/aws-service-selection.md) | 0.6 Approved |
+| [データベース基本設計書](../02_basic_design/database-design.md) | 1.2 Approved |
+| [API基本設計書](../02_basic_design/api-design.md) | 1.3 Approved |
+| [環境設計書](../02_basic_design/environment-design.md) | 0.7 Approved |
+| [ADR-002](ADR-002-api-idempotency.md) | Accepted |
+| [ADR-003](ADR-003-openapi-contract.md) | Accepted |
+
+### 過去の参照版・関連性（当初の記録、最新の状態ではない）
+
 | 資料 | Version / Status | 本 ADR での位置づけ |
 |---|---|---|
 | [認証方式比較書](../02_basic_design/authentication-comparison.md) | 0.3 Draft | 本 ADR の直接の根拠。選択案と未決を記録 |
@@ -151,6 +160,7 @@ Cognito Identity Pool、初期からの ElastiCache も、初期開発では使�
 | [環境設計書](../02_basic_design/environment-design.md) | 0.1 Draft | 4 アカウント分離 |
 | [ADR-002](ADR-002-api-idempotency.md) | Proposed | 冪等性の正本は PostgreSQL。Redis を冪等性に使わない |
 | [ADR-003](ADR-003-openapi-contract.md) | Proposed | 認証確定後の契約更新 |
+
 
 ## 16. 後続タスクへの影響
 
@@ -191,3 +201,7 @@ Cookieセッションを維持し401独自Session challenge、ログインID変�
 ## STEP 8-F（2026-12-30）
 
 失効Cookie確認時のgetCsrf 401＋削除Set-Cookie、匿名CSRF一回再取得を採用。DB障害時は削除しない。本人変更時の画面遷移は画面設計1.0。ADR Proposed維持。
+
+## BD-022 STEP 9（2026-12-30）
+
+FastAPI＋PostgreSQLセッション、固定RBAC、認証92件の必須検証。STEP 8-E/Fの弱パスワード、Pepperなし、失効7日、CSRF鍵、ログインID/試行制限、CLI/最後のAdmin/IP、401 Cookie処理を現行認証設計・OpenAPIに整合。#66。 現行の仕様と版は[レビュー記録](../02_basic_design/basic-design-review.md)・[RTM](../02_basic_design/requirements-traceability-matrix.md)を参照。既存の比較・旧版/Proposed/起票前の記録は履歴。担当・期限は設計指摘登録簿と各承認済み設計のTBDを維持する。実装、実試験、全体正式承認は未実施。

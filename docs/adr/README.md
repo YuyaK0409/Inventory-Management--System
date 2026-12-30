@@ -3,7 +3,7 @@
 - 文書名: Architecture Decision Record 管理ルール
 - 保存先: `docs/adr/`
 - 作成日: 2026-12-24
-- Status: 運用ルール案。ADR-001 と同じく、責任者のレビュー前は確定運用としない
+- Status: 運用ルール案（管理ルール自体の正式承認は別）。ADR 一覧は STEP 9 の責任者決定で更新済み
 
 本書は、本プロジェクトで Architecture Decision Record（ADR）を継続管理するためのルールである。設計書の本文は置き換えない。
 
@@ -129,12 +129,12 @@ README の一覧にも、ID、タイトル、Status、関連タスクを載せ�
 
 | ID | タイトル | Status | 関連タスク | ファイル |
 |---|---|---|---|---|
-| ADR-001 | 在庫変更履歴の記録単位、関連付け、保護、トランザクション | Proposed | BD-011 | [ADR-001-inventory-movement-history.md](ADR-001-inventory-movement-history.md) |
-| ADR-002 | PostgreSQLによるAPI冪等性管理 | Proposed | BD-012 | [ADR-002-api-idempotency.md](ADR-002-api-idempotency.md) |
-| ADR-003 | OpenAPI契約・型定義生成・CI品質ゲート | Proposed | BD-012 | [ADR-003-openapi-contract.md](ADR-003-openapi-contract.md) |
-| ADR-004 | FastAPI と PostgreSQL によるセッション認証 | Proposed | BD-013 | [ADR-004-postgresql-session-authentication.md](ADR-004-postgresql-session-authentication.md) |
+| ADR-001 | 在庫変更履歴の記録単位、関連付け、保護、トランザクション | Accepted | BD-011 | [ADR-001-inventory-movement-history.md](ADR-001-inventory-movement-history.md) |
+| ADR-002 | PostgreSQLによるAPI冪等性管理 | Accepted | BD-012 | [ADR-002-api-idempotency.md](ADR-002-api-idempotency.md) |
+| ADR-003 | OpenAPI契約・型定義生成・CI品質ゲート | Accepted | BD-012 | [ADR-003-openapi-contract.md](ADR-003-openapi-contract.md) |
+| ADR-004 | FastAPI と PostgreSQL によるセッション認証 | Accepted | BD-013 | [ADR-004-postgresql-session-authentication.md](ADR-004-postgresql-session-authentication.md) |
 | ADR-005 | 超過入庫の拒否と納品完了判定 | Accepted | BD-017 | [ADR-005-over-receipt-rejection.md](ADR-005-over-receipt-rejection.md) |
-| ADR-006 | Backup & Restore と二系統バックアップ | Proposed | BD-018 | [ADR-006-backup-and-restore.md](ADR-006-backup-and-restore.md) |
+| ADR-006 | Backup & Restore と二系統バックアップ | Accepted | BD-018 | [ADR-006-backup-and-restore.md](ADR-006-backup-and-restore.md) |
 | ADR-007 | EC2 から独立したバックアップ監視 | Accepted | BD-019 | [ADR-007-independent-backup-monitoring.md](ADR-007-independent-backup-monitoring.md) |
 | ADR-008 | CI/CD 戦略 | Accepted | BD-020 | [ADR-008-ci-cd-strategy.md](ADR-008-ci-cd-strategy.md) |
 
@@ -158,3 +158,7 @@ README の一覧にも、ID、タイトル、Status、関連タスクを載せ�
 ## BD-022 STEP 7-C 承認状況（2026-12-30）
 
 ADR-001/002/003/004/006 は Proposed のまま、関連設計書の現行版を各ADR末尾で照合した。ADR-005/007/008 の Accepted と旧版の承認履歴は維持する。監視・CI/CDの1.1-draftは改訂差分の承認待ちで、旧ADRのAcceptedを自動的に取り消したり、新しい差分の正式承認とみなしたりしない。各ADRの採否は責任者が個別に判断する。
+
+## BD-022 STEP 9（2026-12-30）
+
+責任者A（S9-D01〜06）：ADR-001/002/003/004/006を2026-12-30 Accepted、005/007/008の2026-12-29 Acceptedを維持。全8件Accepted。旧ステータスや参照版は承認履歴。個別ADRの採否は管理ルール案の正式承認や設計全体承認を意味しない。

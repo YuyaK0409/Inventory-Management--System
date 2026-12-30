@@ -2,14 +2,14 @@
 
 - 文書ID: BD-DOC-020
 - 文書名: CI/CD基本設計書
-- Version: 1.5
-- Status: Approved（2026-12-30、STEP 8-G個別承認を維持、STEP 8-H承認済み品質ルールとの関連改訂。実試験・全体承認は別）
+- Version: 1.6
+- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別）
 - タスクID: BD-020 / WBS 2.20 / [Issue #37](https://github.com/YuyaK0409/Inventory-Management--System/issues/37)
 - Pull Request: [#76](https://github.com/YuyaK0409/Inventory-Management--System/pull/76)
 - 作成日: 2026-12-29
-- 基準: [計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.4、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[要件レビュー](../01_requirements/requirements-review.md) 0.4、[AWSサービス選定](aws-service-selection.md) 0.3、[システム構成](system-architecture.md) 0.3、[DB設計](database-design.md) 1.0、[認証・認可](authentication-authorization-design.md) 1.0、[納品完了・超過入庫](delivery-receipt-design.md) 1.0、[監視・ログ](monitoring-logging-design.md) 1.0（以上、承認済みまたは Approved）
-- 参照 Draft: [ネットワーク](network-design.md) 0.2、[IAM・SG](iam-security-design.md) 0.3、[計算・ストレージ](compute-storage-design.md) 0.3、[コスト](aws-cost-design.md) 0.1、[環境](environment-design.md) 0.1、[在庫](inventory-design.md) 0.2、[API](api-design.md) 0.1、[OpenAPI](openapi.yaml)、[バックアップ・復旧](backup-recovery-design.md) 0.2
-- ADR: [ADR-001](../adr/ADR-001-inventory-movement-history.md)、[ADR-002](../adr/ADR-002-api-idempotency.md)、[ADR-003](../adr/ADR-003-openapi-contract.md)、[ADR-004](../adr/ADR-004-postgresql-session-authentication.md)、[ADR-006](../adr/ADR-006-backup-and-restore.md) は Proposed。[ADR-005](../adr/ADR-005-over-receipt-rejection.md)、[ADR-007](../adr/ADR-007-independent-backup-monitoring.md)、[ADR-008](../adr/ADR-008-ci-cd-strategy.md) は Accepted
+- 基準: [計画書](../00_project/project-plan.md) 1.3、[WBS](../00_project/wbs.md) 0.9、[リスク登録簿](../00_project/risk-register.md) 0.7、[スコープ](../01_requirements/scope.md) 0.5、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[要件レビュー](../01_requirements/requirements-review.md) 0.4、[AWSサービス選定](aws-service-selection.md) 0.6、[システム構成](system-architecture.md) 0.6、[DB設計](database-design.md) 1.2、[認証・認可](authentication-authorization-design.md) 1.4、[納品完了・超過入庫](delivery-receipt-design.md) 1.1、[監視・ログ](monitoring-logging-design.md) 1.6（以上、承認済みまたは Approved）
+- 当初参照 Draft（履歴、現行承認状態は最新版一覧）: [ネットワーク](network-design.md) 0.2、[IAM・SG](iam-security-design.md) 0.3、[計算・ストレージ](compute-storage-design.md) 0.3、[コスト](aws-cost-design.md) 0.1、[環境](environment-design.md) 0.1、[在庫](inventory-design.md) 0.2、[API](api-design.md) 0.1、[OpenAPI](openapi.yaml)、[バックアップ・復旧](backup-recovery-design.md) 0.2
+- ADR: [ADR-001](../adr/ADR-001-inventory-movement-history.md)、[ADR-002](../adr/ADR-002-api-idempotency.md)、[ADR-003](../adr/ADR-003-openapi-contract.md)、[ADR-004](../adr/ADR-004-postgresql-session-authentication.md)、[ADR-006](../adr/ADR-006-backup-and-restore.md) は Accepted。[ADR-005](../adr/ADR-005-over-receipt-rejection.md)、[ADR-007](../adr/ADR-007-independent-backup-monitoring.md)、[ADR-008](../adr/ADR-008-ci-cd-strategy.md) は Accepted
 - Runbook: [CI/CD Runbook](ci-cd-runbook.md)
 - 変更管理: 関連文書の本文更新は未実施。BD-CHANGE-009（[#77](https://github.com/YuyaK0409/Inventory-Management--System/issues/77)）で管理する。第30節。既存の OPEN は [#54](https://github.com/YuyaK0409/Inventory-Management--System/issues/54)、[#66](https://github.com/YuyaK0409/Inventory-Management--System/issues/66)、[#71](https://github.com/YuyaK0409/Inventory-Management--System/issues/71)、[#73](https://github.com/YuyaK0409/Inventory-Management--System/issues/73)、[#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75)
 
@@ -1208,14 +1208,14 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 | NFR-TBD-013 | 脆弱性検査の合格基準 | A5で決定・NFR1.0反映済み | Phase 3実装・検証 |
 | NFR-TBD-017 | 保留した CD の再承認 | A1で決定・NFR1.0反映済み | Phase 3/5実装・検証 |
 | BD-005-TBD-003 | ヘルスチェック設定 | 決定済み BD-022 STEP 7-B A | Phase 5 実設定・試験 |
-| BD-006-TBD-009 | GitHub 契約プランと Production の承認方式 | 解消可能。D9 と A4 で決定 | BD-022 まで |
+| BD-006-TBD-009 | GitHub 契約プランと Production の承認方式 | 方針決定済み A4/STEP 7-B：Environment利用不可なら保留 | Phase 3/5で実設定確認 |
 | BD-009-TBD-004 | ACM の証明書検証方法 | 決定済み STEP 8-C A | 実設定は外部公開前 |
-| BD-009-TBD-007 | GitHub 契約プランと承認機能 | 部分解消。Public で Environment と Required reviewers を利用可能 | BD-022 まで |
-| BD-009-TBD-009 | 保留した CD の再承認 | NFR-TBD-017 と同じ | BD-022 まで |
+| BD-009-TBD-007 | GitHub 契約プランと承認機能 | 方針決定済み、利用可否は実設定確認 | Phase 3/5、利用不可なら保留 |
+| BD-009-TBD-009 | 保留した CD の再承認 | NFR-TBD-017決定済み：Staging再検証、Production再判断 | Phase 3/5実装・検証 |
 | BD-009-TBD-012 | Next.js の実行時設定 | 決定済み STEP 8-C A | 相対API・サーバー実行時設定、具体値は実装前 |
 | BD-009-TBD-013 | マイグレーションの実行タイミングと失敗時復旧 | 部分解消。手順は本書。復旧の詳細は未決 | 詳細設計 |
 
-解消可能と判定したものも、記載元の本文反映は未実施である。
+既決方針の記載元はSTEP 9で照合。未実施の実設定・試験は別とする。
 
 ### 30.3 追加意思決定で解消した方針と残る実装値
 
@@ -1225,7 +1225,7 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 |---|---|---|---|---|---|
 | BD-020-TBD-001 | A1 | 再開 Workflow の入力項目 | Phase 3 | #37 | 再開手順の確認 |
 | BD-020-TBD-002 | A2 | バケット名、キー設計、保持期間、Bucket Policy | Phase 3 | #37 | 記録の改変防止の確認 |
-| BD-020-TBD-003 | A3 | 重要変更の判定基準 | BD-021 | #38 | なし |
+| BD-020-TBD-003 | A3 | BD-021-D03決定済み：DB構造、認証認可、バックアップ、デプロイ、監視の主要変更 | Phase 3/5実装時確認 | #38 | なし |
 | BD-020-TBD-004 | A4 | 検証時に使う限定 Role | Phase 5 | #37 | 6条件の確認 |
 | BD-020-TBD-005 | A5 | 例外の記録様式 | Phase 3 | #37 | なし |
 | BD-020-TBD-006 | A6 | Lifecycle Policy の条件、保護タグ | Phase 5 | #37 | Preview と実際の検証。確認前は自動削除を有効化しない |
@@ -1386,3 +1386,7 @@ G-10〜15、D03/D11/D12/D13 A反映。CI適用範囲の認証92件と画面必�
 ## BD-022 STEP 8-H（2026-12-30）
 
 品質3文書1.0の関連改訂1.5。旧1.4承認履歴保持。D06〜D10の証跡保存・再利用・判定を統合。CI/CDの既決OIDC、Environment保留、A4、同一Digest、課金資源自動起動禁止は変更なし。実Workflow/AWS試験未実施。
+
+## BD-022 STEP 9（2026-12-30）
+
+既承認仕様の本文・要件ID・API契約・テスト実行状態は維持。ADR-001〜008は個別Accepted。過去のDraft/Proposedの記載、当初の版や起票前の記録は当時の履歴。現行参照は[基本設計レビュー記録](basic-design-review.md)、未決と実設定・実試験の区分は[設計指摘登録簿](design-issue-register.md)を正とする。

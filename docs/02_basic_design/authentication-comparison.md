@@ -2,12 +2,12 @@
 
 - 文書ID: BD-DOC-013
 - 文書名: 認証方式比較書
-- Version: 1.0
-- Status: Approved（2026-12-30、BD-022 STEP 8-E 責任者A・設計静的再検証。実装・実試験・全体承認は別）
+- Version: 1.1
+- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別）
 - 作成日: 2026-12-26
 - 対象: [BD-013 / Issue #30](https://github.com/YuyaK0409/Inventory-Management--System/issues/30) / WBS 2.13
 - 後続: [BD-014 / Issue #31](https://github.com/YuyaK0409/Inventory-Management--System/issues/31)
-- ADR: [ADR-004](../adr/ADR-004-postgresql-session-authentication.md)（Proposed）
+- ADR: [ADR-004](../adr/ADR-004-postgresql-session-authentication.md)（Accepted）
 
 本書は BD-013 の方式比較と承認済み結論である。WBS と Issue #30 の完了条件は、未決 NFR-TBD-010 への結論案があることである。責任者の方式変更と本書承認は完了。ADRのAcceptedは別管理。
 
@@ -236,12 +236,12 @@ BD-014 で詳細化するもの:
 
 | ID | 内容 | 担当 | 確定時期 |
 |---|---|---|---|
-| NFR-TBD-010 | 認証方式の正式結論 | プロジェクト責任者 | 本書の承認時 |
-| BD-013-TBD-006 | Session ID を DB にハッシュ保存するか | プロジェクト責任者 | BD-014 |
-| BD-013-TBD-007 | Argon2id のパラメータ | プロジェクト責任者 | BD-014 |
-| BD-013-TBD-008 | 試行制限の回数、対象、解除 | プロジェクト責任者 | BD-014 |
-| BD-013-TBD-009 | 監査ログを DB に置くか、アプリログにするか | プロジェクト責任者 | BD-014 / BD-019。NFR-TBD-009 と合わせる |
-| BD-013-TBD-010 | パスワード再設定の手順 | プロジェクト責任者 | BD-014 |
+| NFR-TBD-010 | 決定済み FastAPI＋PostgreSQL | プロジェクト責任者 | STEP 8-B/E、ADR-004 STEP 9 Accepted |
+| BD-013-TBD-006 | 決定済み SHA-256ハッシュ保存 | プロジェクト責任者 | BD-014、実装・試験別 |
+| BD-013-TBD-007 | 決定済み Argon2id 19 MiB、iteration 2、parallelism 1。実測別 | プロジェクト責任者 | BD-014、STEP 8-E、実装・試験 |
+| BD-013-TBD-008 | 決定済み アカウント/IP固定窓、改名時の引継ぎは認証設計正本 | プロジェクト責任者 | BD-014、実装前境界値/否定試験 |
+| BD-013-TBD-009 | 認証認可監査はPostgreSQL、90日保持 | プロジェクト責任者 | BD-014/019決定済み、その他監査はNFR-TBD-009 |
+| BD-013-TBD-010 | 決定済み Adminリセット、初回変更、最後の有効Admin保護 | プロジェクト責任者 | BD-014、実装・試験別 |
 | SCOPE-TBD-006 | 初期管理者の作成方法 | プロジェクト責任者 | BD-014 |
 | OPEN-17 / NFR-TBD-011 | Admin / Staff の細かい許可 | プロジェクト責任者 | BD-014 |
 | 最後の Admin | 最後の Admin を無効化できるか | プロジェクト責任者 | BD-014 |
@@ -271,3 +271,7 @@ BD-014 で詳細化するもの:
 ## BD-022 STEP 8-E（2026-12-30）
 
 FastAPI＋PostgreSQLセッション、固定RBAC、SHA-256セッションIDハッシュ、Argon2id、Pepper不採用を正式承認。詳細値と試行制限・CLI・鍵・保存・品質ゲートは認証設計1.2を正とする。比較時の候補表・旧版参照は履歴であり現行の契約はDB1.2/API1.1/OpenAPI1.1.0、権限マトリクス1.3、テスト1.2。ADR-004は別管理。
+
+## BD-022 STEP 9（2026-12-30）
+
+既承認仕様の本文・要件ID・API契約・テスト実行状態は維持。ADR-001〜008は個別Accepted。過去のDraft/Proposedの記載、当初の版や起票前の記録は当時の履歴。現行参照は[基本設計レビュー記録](basic-design-review.md)、未決と実設定・実試験の区分は[設計指摘登録簿](design-issue-register.md)を正とする。

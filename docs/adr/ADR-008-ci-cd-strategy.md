@@ -9,7 +9,7 @@
 
 Accepted
 
-関連設計書は `ci-cd-design.md` Version 1.0、Status Approved である。プロジェクト責任者の承認に基づき Accepted とした。実装と検証は未実施である。
+2026-12-29の責任者承認・意思決定日を維持する。2026-12-30 STEP 9 A で現行関連文書との照合・参照改訂を行った。実装・実試験は未実施。
 
 ## 3. 作成日
 
@@ -25,7 +25,7 @@ Accepted
 - Issue: BD-020（[#37](https://github.com/YuyaK0409/Inventory-Management--System/issues/37)）
 - Pull Request: BD-020 設計書（[#76](https://github.com/YuyaK0409/Inventory-Management--System/pull/76)）
 - 関連要件: NFR-CICD-001〜008、NFR-SEC-005、007〜009、NFR-REC-007、008、NFR-REL-001〜003
-- 変更管理: 関連文書への本文反映は BD-CHANGE-009（[#77](https://github.com/YuyaK0409/Inventory-Management--System/issues/77)）。反映は未実施
+- 変更管理（当初記録）: 関連文書への本文反映は BD-CHANGE-009（[#77](https://github.com/YuyaK0409/Inventory-Management--System/issues/77)）。反映は未実施
 
 ## 6. 背景・課題
 
@@ -96,6 +96,18 @@ GitHub Flow は個人学習の短い作業単位に合う。OIDC は長期キー
 
 ## 15. 関連設計書
 
+| 文書 | STEP 9 現行版・状態 |
+|---|---|
+| [ci-cd-design.md](../02_basic_design/ci-cd-design.md) | 1.6 Approved |
+| [ci-cd-runbook.md](../02_basic_design/ci-cd-runbook.md) | 1.5 Approved |
+| [environment-design.md](../02_basic_design/environment-design.md) | 0.7 Approved |
+| [iam-security-design.md](../02_basic_design/iam-security-design.md) | 0.10 Approved |
+| [monitoring-logging-design.md](../02_basic_design/monitoring-logging-design.md) | 1.6 Approved |
+| [ADR-003](ADR-003-openapi-contract.md) | Accepted |
+| [ADR-006](ADR-006-backup-and-restore.md) | Accepted |
+
+### 過去の参照版・関連性（当初の記録、最新の状態ではない）
+
 | 文書 | Version | Status | 扱い |
 |---|---|---|---|
 | [ci-cd-design.md](../02_basic_design/ci-cd-design.md) | 1.0 | Approved | 本 ADR の関連設計書 |
@@ -105,6 +117,7 @@ GitHub Flow は個人学習の短い作業単位に合う。OIDC は長期キー
 | [monitoring-logging-design.md](../02_basic_design/monitoring-logging-design.md) | 1.0 | Approved | 監視テスト |
 | [ADR-003](ADR-003-openapi-contract.md) | — | Proposed | 契約テスト |
 | [ADR-006](ADR-006-backup-and-restore.md) | — | Proposed | マイグレーション前バックアップ |
+
 
 ## 16. 後続タスクへの影響
 
@@ -145,3 +158,7 @@ GitHub Flow は個人学習の短い作業単位に合う。OIDC は長期キー
 ## BD-022 STEP 8-G（2026-12-30）
 
 BD-020 1.4・Runbook 1.3 Approvedを参照。両イメージ検査・Go/No-Go全該当条件・中断時再検証・安全停止と記録を反映。Accepted維持、実装/実試験は後続。
+
+## BD-022 STEP 9（2026-12-30）
+
+既承認2026-12-29の判断・日付を維持。OIDC/Environment利用不可時の保留、同一Digest・両イメージ検査、責任者Go/No-Go、Migration中断再開・証跡再利用と永続保存を確認。#77/#80。 現行の仕様と版は[レビュー記録](../02_basic_design/basic-design-review.md)・[RTM](../02_basic_design/requirements-traceability-matrix.md)を参照。既存の比較・旧版/Proposed/起票前の記録は履歴。担当・期限は設計指摘登録簿と各承認済み設計のTBDを維持する。実装、実試験、全体正式承認は未実施。

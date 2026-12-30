@@ -9,7 +9,7 @@
 
 Accepted
 
-関連設計書は `monitoring-logging-design.md` Version 1.0、Status Approved である。プロジェクト責任者の承認に基づき Accepted とした。実装と検証は未実施である。
+2026-12-29の責任者承認・意思決定日を維持する。2026-12-30 STEP 9 A で現行関連文書との照合・参照改訂を行った。実装・実試験は未実施。
 
 ## 3. 作成日
 
@@ -25,7 +25,7 @@ Accepted
 - Issue: BD-019（[#36](https://github.com/YuyaK0409/Inventory-Management--System/issues/36)）
 - Pull Request: BD-019 設計書（[#74](https://github.com/YuyaK0409/Inventory-Management--System/pull/74)）
 - 関連要件: NFR-OPS-001、NFR-OPS-007、NFR-OPS-010、NFR-OPS-011、NFR-REC-001〜005、NFR-SEC-005、NFR-CST-001
-- 変更管理: 関連文書への本文反映は BD-CHANGE-008（[#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75)）。反映は未実施
+- 変更管理（当初記録）: 関連文書への本文反映は BD-CHANGE-008（[#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75)）。反映は未実施
 
 ## 6. 背景・課題
 
@@ -105,6 +105,18 @@ Lambda を VPC の外に置けば、EC2 と NAT Gateway が無い状態でも AW
 
 ## 16. 関連設計書
 
+| 文書 | STEP 9 現行版・状態 |
+|---|---|
+| [monitoring-logging-design.md](../02_basic_design/monitoring-logging-design.md) | 1.6 Approved |
+| [backup-recovery-design.md](../02_basic_design/backup-recovery-design.md) | 1.1 Approved |
+| [aws-service-selection.md](../02_basic_design/aws-service-selection.md) | 0.6 Approved |
+| [iam-security-design.md](../02_basic_design/iam-security-design.md) | 0.10 Approved |
+| [aws-cost-design.md](../02_basic_design/aws-cost-design.md) | 0.6 Approved |
+| [non-functional-requirements.md](../01_requirements/non-functional-requirements.md) | 1.0 Approved |
+| [ADR-006](ADR-006-backup-and-restore.md) | Accepted |
+
+### 過去の参照版・関連性（当初の記録、最新の状態ではない）
+
 | 文書 | Version | Status | 扱い |
 |---|---|---|---|
 | [monitoring-logging-design.md](../02_basic_design/monitoring-logging-design.md) | 1.0 | Approved | 本 ADR の関連設計書 |
@@ -114,6 +126,7 @@ Lambda を VPC の外に置けば、EC2 と NAT Gateway が無い状態でも AW
 | [aws-cost-design.md](../02_basic_design/aws-cost-design.md) | 0.1 | Draft | 費用の反映先 |
 | [non-functional-requirements.md](../01_requirements/non-functional-requirements.md) | 0.5 | 承認済み | 通知と RPO |
 | [ADR-006](ADR-006-backup-and-restore.md) | — | Proposed | バックアップ方式 |
+
 
 ## 17. 後続タスクへの影響
 
@@ -148,3 +161,7 @@ Lambda を VPC の外に置けば、EC2 と NAT Gateway が無い状態でも AW
 ## BD-022 STEP 8-G（2026-12-30）
 
 BD-019 1.5 Approvedを参照。独立監視1h・20h予定・24h上限の区別、猶予/遅延込みの事前通知、UTC定期集計保存、5xx分類。Accepted維持、具体値と実試験は後続。
+
+## BD-022 STEP 9（2026-12-30）
+
+既承認2026-12-29の判断・日付を維持。独立監視1h、20h予定、RPO24h、猶予と監視遅延、原因分類・UTC集計保存を確認。#75。 現行の仕様と版は[レビュー記録](../02_basic_design/basic-design-review.md)・[RTM](../02_basic_design/requirements-traceability-matrix.md)を参照。既存の比較・旧版/Proposed/起票前の記録は履歴。担当・期限は設計指摘登録簿と各承認済み設計のTBDを維持する。実装、実試験、全体正式承認は未実施。

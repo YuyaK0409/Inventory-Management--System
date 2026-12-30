@@ -2,14 +2,14 @@
 
 - 文書ID: BD-DOC-015
 - 文書名: 画面基本設計書
-- Version: 1.0
-- Status: Approved（2026-12-30、BD-022 STEP 8-F 責任者A・設計静的再検証。実装・実試験・全体承認は別）
+- Version: 1.1
+- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別）
 - タスクID: BD-015 / WBS 2.15 / [Issue #32](https://github.com/YuyaK0409/Inventory-Management--System/issues/32)
 - 作成日: 2026-12-27
 - 関連成果物: [画面一覧](screen-list.md)、[画面遷移](screen-transition.md)
-- 基準: [計画書](../00_project/project-plan.md) 1.2、[WBS](../00_project/wbs.md) 0.8、[スコープ](../01_requirements/scope.md) 0.5、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[システム構成](system-architecture.md) 0.6、[DB設計](database-design.md) 1.2、[認証・認可](authentication-authorization-design.md) 1.3、[権限マトリクス](permission-matrix.md) 1.4（以上、承認済みまたは Approved）
-- 承認済み参照: [在庫設計](inventory-design.md) 1.0、[API設計](api-design.md) 1.2、[openapi.yaml](openapi.yaml) 1.2.0
-- ADR: [ADR-001](../adr/ADR-001-inventory-movement-history.md)、[ADR-002](../adr/ADR-002-api-idempotency.md)、[ADR-003](../adr/ADR-003-openapi-contract.md)、[ADR-004](../adr/ADR-004-postgresql-session-authentication.md) はいずれも Proposed
+- 基準: [計画書](../00_project/project-plan.md) 1.3、[WBS](../00_project/wbs.md) 0.9、[スコープ](../01_requirements/scope.md) 0.5、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[システム構成](system-architecture.md) 0.6、[DB設計](database-design.md) 1.2、[認証・認可](authentication-authorization-design.md) 1.4、[権限マトリクス](permission-matrix.md) 1.4（以上、承認済みまたは Approved）
+- 承認済み参照: [在庫設計](inventory-design.md) 1.0、[API設計](api-design.md) 1.3、[openapi.yaml](openapi.yaml) 1.2.0
+- ADR: [ADR-001](../adr/ADR-001-inventory-movement-history.md)、[ADR-002](../adr/ADR-002-api-idempotency.md)、[ADR-003](../adr/ADR-003-openapi-contract.md)、[ADR-004](../adr/ADR-004-postgresql-session-authentication.md) はいずれも Accepted
 
 本書は BD-015 の画面基本設計である。WBS と Issue #32 の完了条件は、ログアウトまでの遷移があることである。アプリケーション実装、Figma の新規作成、既存承認文書の更新、Commit、Push、PR、Issue Close は対象外である。
 
@@ -667,3 +667,7 @@ GET /api/v1/auth/csrf が提示された __Host-session を失効・期限切れ
 - 品質：主要業務・認証/認可・異常系・PC/タブレットは必須対象。RTMと既存BD-014/012/011/021テストIDへのサブケース対応はテスト管理規則参照。WCAG2.2 AAは設計目標、ブラウザ版・実機・ブレークポイントは詳細設計の責任者/実装前。実試験はNot Run。
 
 改訂履歴：2026-12-30 / 1.0 / STEP 8-F責任者A、横断修正・静的再検証、個別Approved（実装・全体承認とは別）。
+
+## BD-022 STEP 9（2026-12-30）
+
+既承認仕様の本文・要件ID・API契約・テスト実行状態は維持。ADR-001〜008は個別Accepted。過去のDraft/Proposedの記載、当初の版や起票前の記録は当時の履歴。現行参照は[基本設計レビュー記録](basic-design-review.md)、未決と実設定・実試験の区分は[設計指摘登録簿](design-issue-register.md)を正とする。

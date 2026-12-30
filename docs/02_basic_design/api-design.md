@@ -1,13 +1,13 @@
 # API基本設計書
 
 - 文書ID: BD-DOC-012
-- Version: 1.2
-- Status: Approved（2026-12-30、BD-022 STEP 8-F 責任者A・設計静的再検証。実装・実試験・全体承認は別）
+- Version: 1.3
+- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別）
 - タスクID: BD-012 / WBS 2.12 / [Issue #29](https://github.com/YuyaK0409/Inventory-Management--System/issues/29)
 - 作成日: 2026-12-25
 - API契約: [openapi.yaml](openapi.yaml)
 - 基準: 計画書1.2、WBS0.8、スコープ0.5、機能0.7、非機能1.0（個別Approved）。現行参照は[最新版一覧](basic-design-review.md)。
-- 設計: [システム構成](system-architecture.md) 0.6（Approved）、[DB設計](database-design.md) 1.1（Approved）、[在庫設計](inventory-design.md) 1.0（Approved）、[ADR-001](../adr/ADR-001-inventory-movement-history.md) Proposed
+- 設計: [システム構成](system-architecture.md) 0.6（Approved）、[DB設計](database-design.md) 1.2（Approved）、[在庫設計](inventory-design.md) 1.0（Approved）、[ADR-001](../adr/ADR-001-inventory-movement-history.md) Accepted
 
 | Version | 日付 | 変更 |
 |---|---|---|
@@ -376,16 +376,16 @@ Development/StagingのSwagger UIと仕様URLは検証用途。外部Stagingは�
 | BD-012-TBD-006 | 再取消は200・冪等性結果のみCOMMIT、同一入出庫は同一利用者・操作・キー（決定済み）。ハッシュ正規化、待機・期限削除・復元時の残詳細 | 責任者 / 詳細設計前 |
 | BD-012-TBD-007 | SQL都度算出・専用VIEWなし | 決定済みSTEP 8-D / 性能評価は実装後 |
 | BD-012-TBD-008 | OpenAPI/型生成・差分チェックのツール版、採用ルール・認証確定後契約更新、ブランチ保護 | 責任者 / BD-020・021、Phase3 |
-| BD-012-TBD-009 | 在庫1.0 Approved、ADR-001は別レビュー | STEP 8-D反映済み / ADR承認別 |
+| BD-012-TBD-009 | 在庫1.0 Approved、ADR-001 Accepted | STEP 9 設計反映・個別ADR承認済み / 実試験別 |
 
-変更要求Issue案（新規番号は採番時に既存Issueを照合。起票・工数変更は別タスク）:
+当初の変更要求Issue案（履歴。現在は #66/#83 と #80 に対応付け、最終照合は設計指摘登録簿を参照）:
 
 - 件名: [BD-CHANGE] BD-012 冪等性管理テーブル追加とAPI/DB設計整合
 - 理由: D07/D08・NFR-REL-003、既存DB 1.0の11テーブルでは成功応答とキーを一体管理できない。
 - 変更対象: database-design.mdの一覧/ER/制約/権限/インデックス/トランザクション/未決事項、inventory-design.mdのキー確保順序・再取消・BD-011既存変更差分、ADR・WBS。既存確定文書は本PRで改変しない。
 - 影響: PostgreSQLストレージ・削除処理・Alembic・テスト追加。追加クラウドサービスなし。容量・費用・工数の定量見積は後続でレビュー（未測定、現行WBSを無断変更しない）。
 - 受入条件: 責任者承認、冪等性テーブルと履歴の設計整合、DB差分・マイグレーション案と安全なロールバック、テスト観点、未決の担当・期限を記録。実装前にはBD-012-TBD-001〜009の関連未決を確定または保留明記。
-- ADR: [ADR-002](../adr/ADR-002-api-idempotency.md)、[ADR-003](../adr/ADR-003-openapi-contract.md) を Proposed とする。
+- ADR: [ADR-002](../adr/ADR-002-api-idempotency.md)、[ADR-003](../adr/ADR-003-openapi-contract.md) を STEP 9 Accepted とした。
 
 ## 15. BD-012 完了条件対応
 
@@ -446,3 +446,7 @@ OpenAPI1.2.0（URL /api/v1、37 operation不変）。GET /api/v1/auth/csrf が�
 
 本人のログインID変更・降格・無効化成功で自身のセッションが失効する場合は保護データ・CSRF・操作中キーを消去し、詳細への遷移をせずログインへ。本人の管理リセット成功が許可された場合だけ、通常の保護画面を破棄して成功応答の仮パスワードを一時メモリの独立ダイアログに一度表示し、閉じる/離脱で消去してログインへ。再取得・再表示・永続保存なし。結果不明のリセットは自動再送せず、他の有効Adminによる確認・再発行へ。最後の有効Adminへの管理リセットは409のまま。他人の変更/リセットは既存詳細遷移。本人の表示名のみ変更でセッションが有効なら詳細へ。
 明細最大100を既存listで取得、getProduct参照重複排除。画面正本1.0、キー等はメモリ保存、汎用ALBエラーはProblem前提にしない。
+
+## BD-022 STEP 9（2026-12-30）
+
+既承認仕様の本文・要件ID・API契約・テスト実行状態は維持。ADR-001〜008は個別Accepted。過去のDraft/Proposedの記載、当初の版や起票前の記録は当時の履歴。現行参照は[基本設計レビュー記録](basic-design-review.md)、未決と実設定・実試験の区分は[設計指摘登録簿](design-issue-register.md)を正とする。

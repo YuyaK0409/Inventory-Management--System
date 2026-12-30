@@ -2,12 +2,12 @@
 
 - 文書ID: BD-DOC-021
 - 文書名: テスト方針書
-- Version: 1.0
-- Status: Approved（2026-12-30、BD-022 STEP 8-H 責任者A・設計静的再検証。実装・実試験・基本設計全体承認は別）
+- Version: 1.1
+- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別）
 - タスクID: BD-021 / WBS 2.21 / [Issue #38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)
 - 作成日: 2026-12-29
 - 承認済み基準の履歴: 計画書1.1、WBS0.5、リスク0.4、スコープ0.4、機能0.5、非機能0.5、DB・認証・権限・認証テスト・監視・CI/CD各1.0。現行版の承認状態とは区別する。
-- 現行参照: [基本設計レビュー記録の最新版一覧](basic-design-review.md) を正とする。要件0.7/1.0/0.5、API1.2/OpenAPI1.2.0、認証テスト1.3、画面3文書1.0、運用BD-018 1.0/BD-019 1.5/BD-020 1.5/Runbook1.4、RTM/管理ルール各1.0。旧版参照は当時の履歴。
+- 現行参照: [基本設計レビュー記録の最新版一覧](basic-design-review.md) を正とする。要件0.7/1.0/0.5、API1.3/OpenAPI1.2.0、認証テスト1.3、画面基本設計1.1・一覧/遷移1.0、運用BD-018 1.1/BD-019 1.6/BD-020 1.6/Runbook1.5、RTM/管理ルール各1.1。旧版参照は当時の履歴。
 - 関連成果物: [基本RTM](requirements-traceability-matrix.md)、[テスト管理ルール](test-management-rules.md)
 - 変更管理: BD-022 にて本文を改訂。差分はSTEP 8-H個別承認済み・実行試験は未実施。既存の OPEN は [#54](https://github.com/YuyaK0409/Inventory-Management--System/issues/54)、[#66](https://github.com/YuyaK0409/Inventory-Management--System/issues/66)、[#71](https://github.com/YuyaK0409/Inventory-Management--System/issues/71)、[#73](https://github.com/YuyaK0409/Inventory-Management--System/issues/73)、[#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75)、[#77](https://github.com/YuyaK0409/Inventory-Management--System/issues/77)。BD-CHANGE-010 の正式参照は [#80](https://github.com/YuyaK0409/Inventory-Management--System/issues/80)。本文反映は BD-022。同名の [#81](https://github.com/YuyaK0409/Inventory-Management--System/issues/81) は確認時点で duplicate として Closed。本作業では Issue を変更していない
 
@@ -380,7 +380,7 @@ flowchart TB
 
 A4 により、BD-CHANGE-010 の正式参照は [#80](https://github.com/YuyaK0409/Inventory-Management--System/issues/80) である。対象は NFR-REL-003 の同一条件、NFR-TBD-008 の分母、A2 と A3 に関する文書差分である。#77 は NFR-TBD-013 と 017 であり重複しない。要件本文の反映は BD-022 で管理する。既存文書の本文は本書の更新だけでは変えない。#81 は本作業では変更していない。
 
-ADR は、既存 ADR-001〜008 と重複しない場合だけ検討する。今回の判定補強は設計書で足りるため、新規 ADR は作らない。ADR-002 は Proposed のままとする。
+ADR は、既存 ADR-001〜008 と重複しない場合だけ検討する。今回の判定補強は設計書で足りるため、新規 ADR は作らない。ADR-002 は STEP 9 Accepted。新規ADRは作成しない。
 
 ## 13. 後続工程への引継事項
 
@@ -441,3 +441,7 @@ BD-018 1.0・BD-019 1.5・CI/CD 1.4・Runbook 1.3に整合。BR-T03/05/07/08/12/
 ## BD-022 STEP 8-H（2026-12-30）
 
 H-01〜06、D01/D06/D07/D11 A。認証92件、画面・実DB・初回負荷、両イメージ、Go/No-Go、重要変更の再試験、証跡再利用条件、Phase 2Bと完成品の区別を本文統合。既決のMVP/改善目標・RTO/RPO・予算・既存ID維持。具体版/実機/fixture/ケース・ツール・費用は責任者が既存の実装/構築前期限で確定。実試験未実施、基本設計全体は最終横断レビュー待ち。
+
+## BD-022 STEP 9（2026-12-30）
+
+既承認仕様の本文・要件ID・API契約・テスト実行状態は維持。ADR-001〜008は個別Accepted。過去のDraft/Proposedの記載、当初の版や起票前の記録は当時の履歴。現行参照は[基本設計レビュー記録](basic-design-review.md)、未決と実設定・実試験の区分は[設計指摘登録簿](design-issue-register.md)を正とする。

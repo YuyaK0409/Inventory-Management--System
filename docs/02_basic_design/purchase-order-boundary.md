@@ -2,14 +2,14 @@
 
 - 文書ID: BD-DOC-016
 - 文書名: 発注の境界定義書
-- Version: 1.0
-- Status: Approved（2026-12-28。最終レビューで Major・Minor 指摘の解消を確認し、プロジェクト責任者が承認した）
+- Version: 1.1
+- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別）
 - タスクID: BD-016 / WBS 2.16 / [Issue #33](https://github.com/YuyaK0409/Inventory-Management--System/issues/33)
 - 作成日: 2026-12-27
 - 承認日: 2026-12-28
-- 基準: [計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.4、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[要件最終レビュー記録](../01_requirements/requirements-review.md) 0.4、[システム構成](system-architecture.md) 0.3、[DB設計](database-design.md) 1.0、[認証・認可](authentication-authorization-design.md) 1.0、[権限マトリクス](permission-matrix.md) 1.0（以上、承認済みまたは Approved）
-- 参照 Draft: [To-Be](../01_requirements/to-be.md) 0.4、[在庫設計](inventory-design.md) 0.2、[API設計](api-design.md) 0.1、[openapi.yaml](openapi.yaml) 0.1.0、[認証方式比較書](authentication-comparison.md) 0.3、[画面基本設計](screen-design.md) 0.2、[画面一覧](screen-list.md) 0.2、[画面遷移](screen-transition.md) 0.2
-- ADR: [ADR-001](../adr/ADR-001-inventory-movement-history.md)、[ADR-002](../adr/ADR-002-api-idempotency.md)、[ADR-003](../adr/ADR-003-openapi-contract.md)、[ADR-004](../adr/ADR-004-postgresql-session-authentication.md) はいずれも Proposed
+- 基準: [計画書](../00_project/project-plan.md) 1.3、[WBS](../00_project/wbs.md) 0.9、[リスク登録簿](../00_project/risk-register.md) 0.7、[スコープ](../01_requirements/scope.md) 0.5、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[要件最終レビュー記録](../01_requirements/requirements-review.md) 0.4、[システム構成](system-architecture.md) 0.6、[DB設計](database-design.md) 1.2、[認証・認可](authentication-authorization-design.md) 1.4、[権限マトリクス](permission-matrix.md) 1.4（以上、承認済みまたは Approved）
+- 当初参照 Draft（履歴、現行承認状態は最新版一覧）: [To-Be](../01_requirements/to-be.md) 0.4、[在庫設計](inventory-design.md) 0.2、[API設計](api-design.md) 0.1、[openapi.yaml](openapi.yaml) 0.1.0、[認証方式比較書](authentication-comparison.md) 0.3、[画面基本設計](screen-design.md) 0.2、[画面一覧](screen-list.md) 0.2、[画面遷移](screen-transition.md) 0.2
+- ADR: [ADR-001](../adr/ADR-001-inventory-movement-history.md)、[ADR-002](../adr/ADR-002-api-idempotency.md)、[ADR-003](../adr/ADR-003-openapi-contract.md)、[ADR-004](../adr/ADR-004-postgresql-session-authentication.md) はいずれも Accepted
 
 本書は BD-016 の発注境界定義である。WBS と Issue #33 の完了条件は、FR-003 を Release 0.1 の合格条件にしていないことである。アプリケーション実装、DB Migration、API 追加、画面追加は対象外である。
 
@@ -528,3 +528,7 @@ WBS と Issue #33 の完了条件は、FR-003 を Release 0.1 の合格条件に
 | 残存リスクを登録簿で追跡できる | リスク登録簿 0.4 の R-015 と本書第9節の相互参照 |
 
 本書 Version 1.0 とリスク登録簿 0.4 は、2026-12-28 にプロジェクト責任者が承認した。第14節の未決事項は後続タスクへ引き継ぎ、完了扱いにしない。アプリケーション、Migration、API 追加、リスク登録簿以外の既存文書の更新は行っていない。
+
+## BD-022 STEP 9（2026-12-30）
+
+既承認仕様の本文・要件ID・API契約・テスト実行状態は維持。ADR-001〜008は個別Accepted。過去のDraft/Proposedの記載、当初の版や起票前の記録は当時の履歴。現行参照は[基本設計レビュー記録](basic-design-review.md)、未決と実設定・実試験の区分は[設計指摘登録簿](design-issue-register.md)を正とする。

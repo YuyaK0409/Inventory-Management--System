@@ -2,13 +2,13 @@
 
 - 文書ID: BD-DOC-014
 - 文書名: 認証・認可基本設計書
-- Version: 1.3
-- Status: Approved（2026-12-30、BD-022 STEP 8-F 責任者A・設計静的再検証。実装・実試験・全体承認は別）
+- Version: 1.4
+- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別）
 - 作成日: 2026-12-26
 - 対象: [BD-014 / Issue #31](https://github.com/YuyaK0409/Inventory-Management--System/issues/31) / WBS 2.14
-- 依存: BD-013。比較書1.0 Approved、ADR-004はProposed
+- 依存: BD-013。比較書1.0 Approved、ADR-004はAccepted
 - 関連成果物: [権限マトリクス](permission-matrix.md)、[認証テストケース](authentication-test-cases.md)
-- ADR: [ADR-004](../adr/ADR-004-postgresql-session-authentication.md)（Proposed）
+- ADR: [ADR-004](../adr/ADR-004-postgresql-session-authentication.md)（Accepted）
 
 本書は BD-014 の基本設計である。WBS と Issue #31 の完了条件は、Staff が利用者管理できないことが書いてあることである。本書はその条件を含む。要件上の決定はSTEP 8-B、比較書・本書の承認はSTEP 8-E。ADR-004の承認は別管理。
 
@@ -33,7 +33,7 @@ Admin と Staff の固定 RBAC、サーバー側セッション、初期 Admin�
 - [環境設計](environment-design.md) 0.7 Approved
 - [IAM](iam-security-design.md) 0.9 Approved
 - [費用](aws-cost-design.md) 0.6 Approved
-- [ADR-004](../adr/ADR-004-postgresql-session-authentication.md) Proposed
+- [ADR-004](../adr/ADR-004-postgresql-session-authentication.md) Accepted
 
 承認済み本文と API Draft 本文は、本書では上書きしない。
 
@@ -785,7 +785,7 @@ erDiagram
 | BD-010-TBD-001 | login_id最大255文字決定済み。文字比較/正規化詳細 | プロジェクト責任者 | DB/API統一 | 実装開始前 |
 | BD-006-TBD-007 | Session Manager のログ保存 | プロジェクト責任者 | BD-019 または構築前 | 公開前 |
 | Issue #30 | Close 済みだが比較書は Draft | プロジェクト責任者 | BD-022 | 基本設計承認時 |
-| ADR-004 | Proposed のまま | プロジェクト責任者 | BD-022 | 基本設計承認時 |
+| ADR-004 | STEP 9 Accepted | プロジェクト責任者 | 個別承認済み | 全体承認は別 |
 | BD-CHANGE-004 | 関連設計書への反映 | プロジェクト責任者 | 起票承認後 | 実装開始前 |
 
 BD-014-TBD-007 は、CLI パスワードを本パスワードとする決定により解消した。
@@ -842,3 +842,7 @@ GET /api/v1/auth/csrf が提示された __Host-session を失効・期限切れ
 
 本人のログインID変更・降格・無効化成功で自身のセッションが失効する場合は保護データ・CSRF・操作中キーを消去し、詳細への遷移をせずログインへ。本人の管理リセット成功が許可された場合だけ、通常の保護画面を破棄して成功応答の仮パスワードを一時メモリの独立ダイアログに一度表示し、閉じる/離脱で消去してログインへ。再取得・再表示・永続保存なし。結果不明のリセットは自動再送せず、他の有効Adminによる確認・再発行へ。最後の有効Adminへの管理リセットは409のまま。他人の変更/リセットは既存詳細遷移。本人の表示名のみ変更でセッションが有効なら詳細へ。
 通常の本人パスワード変更は既存changeOwnPasswordを使用。画面のデータ破棄はサーバ失効の代替ではない。API1.2/OpenAPI1.2.0。
+
+## BD-022 STEP 9（2026-12-30）
+
+既承認仕様の本文・要件ID・API契約・テスト実行状態は維持。ADR-001〜008は個別Accepted。過去のDraft/Proposedの記載、当初の版や起票前の記録は当時の履歴。現行参照は[基本設計レビュー記録](basic-design-review.md)、未決と実設定・実試験の区分は[設計指摘登録簿](design-issue-register.md)を正とする。

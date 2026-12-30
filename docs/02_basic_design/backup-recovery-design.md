@@ -2,13 +2,13 @@
 
 - 文書ID: BD-DOC-018
 - 文書名: バックアップ・復旧基本設計書
-- Version: 1.0
-- Status: Approved（2026-12-30、BD-022 STEP 8-G 責任者A・設計静的再検証。実装・実試験・全体承認は別）
+- Version: 1.1
+- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別）
 - タスクID: BD-018 / WBS 2.18 / [Issue #35](https://github.com/YuyaK0409/Inventory-Management--System/issues/35)
 - 作成日: 2026-12-29
-- 基準: [計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.4、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[AWSサービス選定](aws-service-selection.md) 0.3、[システム構成](system-architecture.md) 0.3、[DB設計](database-design.md) 1.0、[認証・認可](authentication-authorization-design.md) 1.0、[納品完了・超過入庫](delivery-receipt-design.md) 1.0（以上、承認済みまたは Approved）
-- 参照 Draft: [ネットワーク](network-design.md) 0.2、[IAM・SG](iam-security-design.md) 0.3、[計算・ストレージ](compute-storage-design.md) 0.3、[コスト](aws-cost-design.md) 0.1、[環境](environment-design.md) 0.1、[在庫](inventory-design.md) 0.2、[API](api-design.md) 0.1
-- ADR: [ADR-006](../adr/ADR-006-backup-and-restore.md) は Proposed。[ADR-005](../adr/ADR-005-over-receipt-rejection.md) は Accepted。[ADR-001](../adr/ADR-001-inventory-movement-history.md)、[ADR-002](../adr/ADR-002-api-idempotency.md)、[ADR-003](../adr/ADR-003-openapi-contract.md)、[ADR-004](../adr/ADR-004-postgresql-session-authentication.md) は Proposed
+- 基準: [計画書](../00_project/project-plan.md) 1.3、[WBS](../00_project/wbs.md) 0.9、[リスク登録簿](../00_project/risk-register.md) 0.7、[スコープ](../01_requirements/scope.md) 0.5、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[AWSサービス選定](aws-service-selection.md) 0.6、[システム構成](system-architecture.md) 0.6、[DB設計](database-design.md) 1.2、[認証・認可](authentication-authorization-design.md) 1.4、[納品完了・超過入庫](delivery-receipt-design.md) 1.1（以上、承認済みまたは Approved）
+- 当初参照 Draft（履歴、現行承認状態は最新版一覧）: [ネットワーク](network-design.md) 0.2、[IAM・SG](iam-security-design.md) 0.3、[計算・ストレージ](compute-storage-design.md) 0.3、[コスト](aws-cost-design.md) 0.1、[環境](environment-design.md) 0.1、[在庫](inventory-design.md) 0.2、[API](api-design.md) 0.1
+- ADR: [ADR-006](../adr/ADR-006-backup-and-restore.md) は Accepted。[ADR-005](../adr/ADR-005-over-receipt-rejection.md) は Accepted。[ADR-001](../adr/ADR-001-inventory-movement-history.md)、[ADR-002](../adr/ADR-002-api-idempotency.md)、[ADR-003](../adr/ADR-003-openapi-contract.md)、[ADR-004](../adr/ADR-004-postgresql-session-authentication.md) は Accepted
 - 変更管理: 関連文書の本文更新は未実施。Issue 案は第20節。既存の OPEN は [#54](https://github.com/YuyaK0409/Inventory-Management--System/issues/54)、[#66](https://github.com/YuyaK0409/Inventory-Management--System/issues/66)、[#71](https://github.com/YuyaK0409/Inventory-Management--System/issues/71)
 
 本書は BD-018 のバックアップ・復旧基本設計である。WBS の完了条件は、4時間が目標であり合格条件ではないこと、7日の世代削除、最後の成功世代の保持が書いてあることである。Issue #35 の完了条件は、4時間は目標であり合格条件ではないと書いてあることである。アプリケーション実装、バックアップスクリプトの本実装、IaC、AWS リソースの作成・起動・停止・削除は対象外である。
@@ -750,7 +750,7 @@ BD-019 D2/D3/D12 により、環境別 SNS Topic から開発者へ通知し、5
 
 ### 20.2 ADR
 
-[ADR-006](../adr/ADR-006-backup-and-restore.md) を Proposed で追加した。採番前に ADR 一覧と `docs/adr/` を確認し、ADR-006 が未使用であることを確認した。当時の記録。設計書は1.0承認済みだが、ADRの採否は別枠で責任者確認までProposedを維持する。
+[ADR-006](../adr/ADR-006-backup-and-restore.md) を Proposed で追加した。採番前に ADR 一覧と `docs/adr/` を確認し、ADR-006 が未使用であることを確認した。当時の記録。設計書はSTEP 8-G承認、ADR-006はSTEP 9 Accepted。
 
 詳細手順は本書に書き、ADR には判断理由と代替案を残す。ADR-001 の履歴保全、ADR-002 の復元時冪等性、ADR-004 のセッションは、参照するだけで決定本文を変えない。
 
@@ -837,3 +837,7 @@ WBS と Issue #35 の完了条件に対する現時点:
 ## BD-022 STEP 8-G（2026-12-30）
 
 G-01〜05、D01/D05/D07/D08 A反映。20時間取得予定・停止前取得・独立監視1時間・RPO24時間を区別。BR-T03/05/07/08/12/13の実証は後続。責任者は具体的実行主体・猶予・DB GRANT・復旧照合を構築/実装前に確定。旧版の基準/改訂履歴は歴史的参照、現行版は[レビュー記録](basic-design-review.md)を正とする。
+
+## BD-022 STEP 9（2026-12-30）
+
+既承認仕様の本文・要件ID・API契約・テスト実行状態は維持。ADR-001〜008は個別Accepted。過去のDraft/Proposedの記載、当初の版や起票前の記録は当時の履歴。現行参照は[基本設計レビュー記録](basic-design-review.md)、未決と実設定・実試験の区分は[設計指摘登録簿](design-issue-register.md)を正とする。
