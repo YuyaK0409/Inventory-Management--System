@@ -2,14 +2,14 @@
 
 - 文書ID: BD-DOC-010
 - 文書名: データベース基本設計書
-- Version: 1.1-draft
-- Status: Draft（#66・#83 の統合変更。DB 1.0 の承認履歴は維持、差分レビュー待ち）
+- Version: 1.1-draft.2
+- Status: Draft（BD-022 改訂差分の責任者承認待ち。旧版の承認履歴は維持する）
 - タスクID: BD-010
 - 関連Issue: BD-010（[#27](https://github.com/YuyaK0409/Inventory-Management--System/issues/27)）
 - 根拠: [プロジェクト計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[To-Be](../01_requirements/to-be.md) 0.4 Draft、[システム構成設計書](system-architecture.md) 0.3 承認済み、[AWSサービス選定書](aws-service-selection.md) 0.3 承認済み、[コンピューティング・ストレージ設計書](compute-storage-design.md) 0.3 Draft、[環境設計書](environment-design.md) 0.1 Draft
 - 作成日: 2026-12-23
 
-本書は BD-010 のデータベース基本設計である。WBS の完了条件は、Must の数量三区分が読めることである。アプリケーションコード、DDL、Alembic 実装、AWSリソースの作成、DB への変更は対象外である。履歴の記録単位は BD-011、API と冪等性は BD-012、認証は BD-013、認可は BD-014、超過入庫は BD-017、バックアップ手順は BD-018、同時実行テストは BD-021 で扱う。
+本書は BD-010 のデータベース基本設計である。WBS の完了条件は、Must の数量三区分が読めることである。アプリケーションコード、DDL、Alembic 実装、AWSリソースの作成、DB への変更は対象外である。履歴の記録単位は BD-011、API と冪等性は BD-012、認証は BD-013、認可は BD-014、超過入庫は BD-017 で全体拒否、バックアップ手順は BD-018、同時実行テストは BD-021 で扱う。
 
 文中の区分は次のとおりとする。
 
@@ -115,7 +115,7 @@
 | 1 | 出庫は受注単位で管理する。`shipments.order_id` に UNIQUE を置く。MVP では部分出庫を行わない。入庫は発注明細単位で管理する。1件の発注明細に複数の入庫記録を許す。発注状態は納品前と納品済みのままとする |
 | 2 | 同一受注・発注内で同じ SKU の重複明細を禁止する。`order_items` は `(order_id, product_id)`、`purchase_order_items` は `(purchase_order_id, product_id)` を UNIQUE とする |
 | 3 | `products.sku_code` を必須とし、NOT NULL と UNIQUE を置く。商品名・色・サイズの組み合わせだけでは SKU の一意性を判断しない |
-| 4 | 入庫済み数量は `receipts` の数量を集計して算出する。`purchase_order_items` に入庫済み数量を重複保存しない。同時入庫による数量不整合を防ぐ。超過入庫は SCOPE-TBD-007 / BD-017 |
+| 4 | 入庫済み数量は `receipts` の数量を集計して算出する。`purchase_order_items` に入庫済み数量を重複保存しない。同時入庫による数量不整合を防ぐ。超過入庫は BD-017 で全体拒否（SCOPE-TBD-007 決定済み） |
 | 5 | `users.is_active` を置く。BOOLEAN、NOT NULL、DEFAULT TRUE。利用者の物理削除は禁止する。無効化された利用者はシステムを利用できない。セッション無効化と最後の Admin 制御は BD-013 / BD-014 |
 | 6 | `products` と `users` に `version` を置く。初期値は 1。更新時に競合を検出し、成功時にインクリメントする。在庫引当・入庫・出庫・キャンセルは悲観的ロックを基本とする。分離レベルは READ COMMITTED を基本とする |
 
@@ -128,7 +128,7 @@
 | 1 | `products.is_active` は MVP では置かない。商品無効化は、必要になった時点で検討する。`users.is_active` は維持する |
 | 2 | 受注状態の保存値は `unallocated`、`allocated`、`shipped`、`cancelled` とする。発注状態の保存値は `before_delivery`、`delivered` とする。画面表示名は BD-015 で分ける |
 | 3 | `inventory_movements` から受注・発注への外部キーの採否は BD-011 へ引き継ぐ。履歴理由の物理値も BD-011 とする |
-| 4 | 入庫済み数量は `receipts.quantity` の合計とし、未入庫は 0 とする。発注状態は各明細の合計と整合させる。超過入庫は BD-017 |
+| 4 | 入庫済み数量は `receipts.quantity` の合計とし、未入庫は 0 とする。発注状態は各明細の合計と整合させる。超過入庫は BD-017 で全体拒否 |
 | 5 | RDS の保存時暗号化は必須とする。キー方式は BD-007 0.3 Draft の BD-007-TBD-003 のまま未決とする。BD-007 の提案は `aws/rds` である |
 
 ## 5. データベース設計方針
@@ -440,7 +440,7 @@ VARCHAR 長は BD-010-TBD-001 とする。
 | 商品ID | `product_id` | BIGINT | FK | 不可 | `(purchase_order_id, product_id)` | なし | なし | SKU |
 | 発注数量 | `ordered_quantity` | INTEGER | なし | 不可 | なし | `> 0` | なし | 発注数 |
 
-入庫済み数量のカラムは置かない。入庫済み数量は、当該明細の `receipts.quantity` 合計とする。入庫が 0 件なら 0 とする。同一発注内で同じ SKU の明細は置けない。超過入庫の可否は SCOPE-TBD-007 / BD-017。確定済みの入庫記録は、明細の参照関係を変えて書き換えない。
+入庫済み数量のカラムは置かない。入庫済み数量は、当該明細の `receipts.quantity` 合計とする。入庫が 0 件なら 0 とする。同一発注内で同じ SKU の明細は置けない。超過入庫は許容誤差0%で全体拒否（SCOPE-TBD-007 / BD-017）。確定済みの入庫記録は、明細の参照関係を変えて書き換えない。
 
 ### 10.11 receipts
 
@@ -570,7 +570,7 @@ VARCHAR 長は BD-010-TBD-001 とする。
 
 商品登録時は、`products` の挿入と、`on_hand_qty = 0`、`allocated_qty = 0` の `inventories` 挿入を同一トランザクションで行う。
 
-入庫済み数量は、対象発注明細の `receipts.quantity` 合計とする。入庫が 0 件なら 0 とする。発注が `delivered` になる条件は、全明細でその合計が発注数量に達することである。1明細でも未達なら `before_delivery` のままとする。FR-004。超過入庫の扱いは SCOPE-TBD-007 / BD-017 とする。
+入庫済み数量は、対象発注明細の `receipts.quantity` 合計とする。入庫が 0 件なら 0 とする。発注が `delivered` になる条件は、全明細でその合計が発注数量に達することである。1明細でも未達なら `before_delivery` のままとする。FR-004。超過入庫は拒否し、全明細の累計が発注数量と一致した場合のみ delivered とする（BD-017）。
 
 ## 13. 受注・発注の状態遷移図
 
@@ -611,7 +611,7 @@ stateDiagram-v2
   delivered --> [*]
 ```
 
-複数回の入庫を許す。入庫済み数量は `receipts.quantity` の合計とし、未入庫は 0 とする。一部納品という独立状態、システム内承認、発注キャンセルは持たない。超過入庫の扱いは BD-017 で決める。状態の更新は、第15節の同一トランザクションに含める。
+複数回の入庫を許す。入庫済み数量は `receipts.quantity` の合計とし、未入庫は 0 とする。一部納品という独立状態、システム内承認、発注キャンセルは持たない。超過入庫および delivered への新規入庫は拒否する。成功済みキーの再送は冪等性規則を優先する（BD-017）。状態の更新は、第15節の同一トランザクションに含める。
 
 履歴理由の物理値は BD-011 とする。要件上の理由は、入庫、引当、出庫、未出庫の取消である。FR-010。
 
@@ -782,7 +782,7 @@ NFR-PER-002 の 10,000 SKU と NFR-PER-003 の 100,000 件は改善目標であ�
 
 既存の CI/CD 方針、AWS の学習時のみ稼働、予算制約は変えない。無断で AWS を起動しない。NFR-CICD-003、NFR-CICD-004。
 
-マイグレーションの実行タイミングと失敗時復旧の詳細は、環境設計 0.1 の BD-009-TBD-013 および BD-018、BD-020 に残す。本書では実装しない。
+BD-020 A7 に従い、デプロイ時の専用処理として検証済み Backend イメージを用い、SSM 経由で専用 DB Role により実行する。重要変更直前のバックアップを運用者が取得・成功確認後に許可する。通常のアプリ DB Role は DDL 不可。失敗時復旧の詳細・GRANT・SSM Document は詳細設計で確定し、本書では実装しない。
 
 ## 20. DBセキュリティ方針
 
@@ -924,7 +924,7 @@ Version 1.0 は、責任者承認により確定した。後続タスクの未�
 |---|---|
 | RDS 暗号化キー | 暗号化は必須とした。キーは BD-007-TBD-003 のまま未決とし、`aws/rds` は BD-007 の提案として参照した。BD-007 本文は更新していない |
 | ER 図の識別関係 | `products` と `inventories` を識別関係、独立主キーを持つ子との関係を非識別関係とした。カーディナリティは維持した |
-| 入庫済み数量 | `receipts.quantity` の合計とし、未入庫は 0 とした。発注状態との整合を書き、超過入庫は BD-017 へ引き継いだ |
+| 入庫済み数量 | `receipts.quantity` の合計とし、未入庫は 0 とした。発注状態との整合を書き、超過入庫は BD-017 で全体拒否と確定した |
 | BD-010-TBD-006 | `products.is_active` は MVP では置かない。`users.is_active` は維持した |
 | BD-010-TBD-010 | 履歴の受注IDと入庫ID FK を採用、発注IDは保存しない | プロジェクト責任者 | 決定済み BD-011 | 履歴参照 | #83差分レビュー待ち |
 | BD-010-TBD-011 | 状態の物理値を確定した。表示名は BD-015、履歴理由の物理値は BD-011 とした。要件の日本語区分との矛盾は無い |
