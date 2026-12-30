@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-006
 - 文書名: IAM・Security Group設計書
-- Version: 0.5
+- Version: 0.6
 - Status: Draft（BD-022 改訂差分の責任者承認待ち。旧版の承認履歴は維持する）
 - タスクID: BD-006
 - 関連Issue: BD-006（[#23](https://github.com/YuyaK0409/Inventory-Management--System/issues/23)）
@@ -255,7 +255,7 @@ Trust Policy は、Role を誰が引き受けられるかを決める。Permissi
 - `token.actions.githubusercontent.com:sub` は、確認済みの immutable 接頭辞と実行条件に限定する
 - 補助条件として `repository_id`、`repository_owner_id`、`ref`、`environment`、`workflow` を使える
 - ジョブが Environment を参照する場合、GitHub の `sub` は Environment 形式になる
-- Environment を使えない場合は、第11節の代替 `sub` を使う
+- Environment が利用できない場合は代替方式を未決として扱い、影響するデプロイを保留する（第11節、BD-020 A4）
 - `event_name` は AWS の GitHub 条件キー一覧に見当たらないため、Trust Policy だけで `workflow_dispatch` を強制できるとは書かない
 
 2026-12-19 時点の確認結果:
@@ -282,7 +282,8 @@ Environment を使える場合の Staging の例。次は設計案であり、�
           "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
           "token.actions.githubusercontent.com:sub": "repo:YuyaK0409@172795355/Inventory-Management--System@1493544680:environment:staging",
           "token.actions.githubusercontent.com:repository_id": "1493544680",
-          "token.actions.githubusercontent.com:repository_owner_id": "172795355"
+          "token.actions.githubusercontent.com:repository_owner_id": "172795355",
+          "token.actions.githubusercontent.com:ref": "refs/heads/main"
         }
       }
     }
@@ -292,14 +293,7 @@ Environment を使える場合の Staging の例。次は設計案であり、�
 
 Production は `environment:production` に置き換える。Production 用 Role は、BD-020 A4 の6条件を確認するまで通常運用で有効化しない。
 
-Environment を使えない場合の代替 `sub` は次のとおりとする。
-
-| 環境 | 代替 `sub` の案 | 理由 |
-|---|---|---|
-| Staging | `repo:YuyaK0409@172795355/Inventory-Management--System@1493544680:ref:refs/heads/main` | Staging は自動デプロイを基本とするため、対象リポジトリの `main` に限定する |
-| Production | `repo:YuyaK0409@172795355/Inventory-Management--System@1493544680:ref:refs/heads/main` | Production は手動実行に限定する。`workflow_dispatch` 自体は `sub` に出ないため、Trust Policy に加えてワークフロー側で手動実行以外を起動しない |
-
-Production の代替では、`sub` だけでは手動実行を証明できない。`workflow_dispatch` は手動実行であり、承認ゲートではない。正式な承認方式は BD-020 で決める。
+Environment を利用しない旧案では Staging と Production の `sub` が同一の main ブランチ形式となり、Trust Policy で環境間を分離できないため採用しない。workflow_dispatch は承認ゲートではなく、これのみで Production の引き受けを制限しない。Environment が利用できない場合は代替の設計・否定テスト・責任者承認まで該当デプロイを保留する。
 
 ## 8. Permissions Policy設計
 
@@ -474,17 +468,9 @@ Systems Manager について、AWS 管理ポリシー `AmazonSSMManagedInstanceC
 
 手動実行は、開始する人が自分で起動することである。手動承認は、開始後に別の確認を待つことである。個人学習では承認者と実行者が同一になり得る。その場合でも、無断の自動実行とは区別する。
 
-### 11.3 Required reviewers を使えない場合の代替案
+### 11.3 Environment・承認機能が利用できない場合
 
-提案:
-
-1. Production デプロイは `workflow_dispatch` だけにする。
-2. Production Role の Trust Policy を、immutable 接頭辞と `main` に限定する。`workflow_dispatch` は `sub` に出ないため、ワークフロー側で手動実行以外を起動しない。
-3. Staging Role の Trust Policy は、Environment が使えない場合、immutable 接頭辞と `main` に限定する。
-4. 実行前に、対象版、環境が起動していること、バックアップの要否を責任者が確認する。
-5. 実行記録を残す。
-
-この代替は、別人による承認ゲートではない。`workflow_dispatch` は手動実行であり、承認ゲートではない。正式な承認方式が決まるまで、Production 用 Role は有効化しない。正式な承認方式は BD-020 で決める。NFR-TBD-017 は BD-020 A1 で決定済み。Staging は再検証、Production は改めて手動判断する。
+BD-020 第15節を正本とする。Environment が利用可能で Required reviewers のみ利用不可の場合、A1/D9 の個人学習における手動判断と実行記録を維持する（別人による承認ゲートではない）。Production Deploy Role は A4 の6条件を確認するまで通常運用で有効化しない。Environment 自体が利用できない場合、同じ main ブランチの sub を共有する旧代替案は不採用とし、環境間の権限分離を証明できる代替方式の決定まで該当デプロイを保留する。
 
 ## 12. OIDC認証シーケンス図
 
@@ -605,7 +591,7 @@ VPC のネットワーク分割と、IAM の権限管理は役割が違う。サ
 | Outbound | TCP 3000 | app-sg | 画面とヘルスチェック |
 | Outbound | TCP 8000 | app-sg | `/api/*` とヘルスチェック |
 
-ALB の Security Group は、リスナーとヘルスチェックのポートについて、両方向の通信を許可する必要がある。アウトバウンドは 3000 と 8000 の送信だけにする。ヘルスチェックは1分間隔・3回連続失敗で確定、パス・成功条件・正常復帰条件は BD-005-TBD-003 の残存未決。
+ALB の Security Group は、リスナーとヘルスチェックのポートについて、両方向の通信を許可する必要がある。アウトバウンドは 3000 と 8000 の送信だけにする。ヘルスチェックは1分間隔・3回連続失敗で確定、パス・成功条件・タイムアウト・正常復帰条件は BD-005-TBD-003 の残存未決。
 
 ### 15.2 EC2（app-sg）
 
@@ -614,7 +600,7 @@ ALB の Security Group は、リスナーとヘルスチェックのポートに
 | Inbound | TCP 3000 | alb-sg | Next.js |
 | Inbound | TCP 8000 | alb-sg | FastAPI |
 | Outbound | TCP 5432 | db-sg | RDS |
-| Outbound | TCP 443 | `0.0.0.0/0` | NAT Gateway 経由の AWS API 等 |
+| Outbound | TCP 443 | `0.0.0.0/0` | NAT Gateway 経由の AWS API 等、S3 Gateway Endpoint 経由の S3 |
 
 - パブリック IP を割り当てない。
 - SSH 用の 22 番ポートを開放しない。
@@ -774,7 +760,7 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | ログ参照 | Operator と ReadOnly はログを参照できる。ReadOnly は起動・停止ができない |
 | ReadOnly | 起動・停止・Session Manager が拒否される |
 | Operator | IAM 変更と NAT Gateway 削除が拒否される |
-| OIDC | 対象外リポジトリからの引き受けが失敗する。Environment を使う場合は対象外 Environment、使えない場合は `main` 以外からの引き受けが失敗する。実際の immutable `sub` は実環境で確認する |
+| OIDC | 対象外リポジトリからの引き受けが失敗する。対象外 Environment、main 以外、CI/PR/Staging から Production Role への引き受けが失敗する。Environment が使えない場合の代替は未決。実際の immutable `sub` は実環境で確認する |
 | 長期キー | GitHub Secrets に AWS アクセスキーが無い |
 | CI | AWS 停止中も CI が実行できる |
 | CD 保留 | AWS 停止中は CD が実行されない |
@@ -829,7 +815,7 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | R-011 | 単一サーバーの障害 | 同一 EC2 上のコンテナは Role も SG も共有する |
 | R-012 | データ消失 | 秘密情報とバックアップの権限は、方式確定後に最小化する |
 | 学習時間 | 週 5時間未満 | カスタム NACL、Fargate は初期の必須にしない。マルチアカウントは BD-009 により一次から採用する |
-| GitHub プラン | Private の承認機能が使えないことがある | 代替案を書き、正式決定は BD-020 に残す |
+| GitHub プラン | Private の承認機能が使えないことがある | Environment 利用不可時はデプロイを保留し、代替方式は別途承認まで未決とする |
 | Identity Center | Permission Set には組織インスタンスが必要 | 構築前に確認する |
 | 間接権限 | アプリ侵害や sudo により、Role の権限を使われ得る | 残存リスクとして許容し、構築前に IMDS、sudo、文書パラメータを検証する |
 | BD-005 | Issue と PR は完了しているが、設計書は Draft | 正式承認は別作業。承認後に参照版を揃える |
@@ -873,7 +859,7 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | BD-004-TBD-009 | Staging と Production のアカウント分離 | プロジェクト責任者 | 決定済み BD-009 |
 | BD-005-TBD-001 | AZ-A / AZ-B の正式名 | プロジェクト責任者 | 構築前 |
 | BD-005-TBD-002 | VPC Flow Logs と Reachability Analyzer の採否 | プロジェクト責任者 | BD-008、BD-019 |
-| BD-005-TBD-003 | ALB ヘルスチェックのパス、間隔、成功条件 | プロジェクト責任者 | 構築前。Security Group は 3000 と 8000 への到達で足りる |
+| BD-005-TBD-003 | ALB ヘルスチェックのパス、成功条件、タイムアウト、正常復帰条件（間隔60秒・3回連続失敗は決定済み） | プロジェクト責任者 | 構築前。Security Group は 3000 と 8000 への到達で足りる |
 | NFR-TBD-009 | 監査ログの範囲と保存期間 | プロジェクト責任者 | 基本設計の後続、BD-019 |
 | NFR-TBD-010 | アプリの認証方式 | プロジェクト責任者 | BD-013 |
 | NFR-TBD-017 | 保留した CD を起動のたびに再承認するか | プロジェクト責任者 | BD-020 |
@@ -952,3 +938,7 @@ Management で組織インスタンスを管理し、Permission Set は構築・
 - Shared Services に ECR Push Role と候補記録、Staging 記録、Production 記録の各 Role を分離する。ECR のリポジトリポリシーは各 EC2 Role の読取のみを許可する。記録 Role は自身の記録区分への新規作成・必要な参照に限定し、既存記録の無条件上書き・削除を禁止する（BD-020 第15節）。OIDC の実際の claim、プラン、Environment 制限と否定テストは構築前のゲート。
 - バックアップ取得主体は daily/ のみ、保護更新権限は daily/ の読取と protected/ の書込み、期限削除・復元権限は別。本体・取得記録の Version ID を確認する。通常 EC2 Role に protected/ 削除や他環境バケットへの権限を与えない（BD-018 第11節）。
 - 監視 Lambda は自環境の Parameter Store、S3 取得記録・リソース状態の参照、SNS 通知、自身のログ、必要な Heartbeat メトリクスに限定する。Scheduler の起動権限は対象 Lambda のみ。EC2 Agent は事前作成ロググループの CreateLogStream/PutLogEvents と必要に応じ DescribeLogStreams、後半の PutMetricData は CWAgent namespace 限定。各 ARN・信頼条件・否定テストは構築前に確定する（BD-019 第17節の権限表を正本とする）。
+
+## BD-022 STEP 7-B 改訂（0.6）
+
+BD-020 の環境別 OIDC 制限・A4 ゲートを旧本文に統合。例は構築前の案であり実際の Trust Policy は未作成。

@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-004
 - 文書名: システム構成設計書
-- Version: 0.4
+- Version: 0.5
 - Status: Draft（BD-022 横断変更レビュー待ち。既承認の意思決定は維持し、本文差分の正式承認は未実施）
 - タスクID: BD-004
 - 関連Issue: BD-004（[#21](https://github.com/YuyaK0409/Inventory-Management--System/issues/21)）
@@ -199,7 +199,9 @@ flowchart TB
   subgraph send["送信通信"]
     nat["NAT Gateway"]
     igw["Internet Gateway"]
-    awsapi["S3 / ECR / CloudWatch / Secrets Manager / Systems Manager"]
+    awsapi["ECR API・Registry / CloudWatch / Secrets Manager / Systems Manager"]
+    s3ep["S3 Gateway Endpoint"]
+    s3["S3（自環境バケット・ECRイメージレイヤー）"]
   end
 
   user -->|画面またはブラウザからの /api| alb
@@ -210,6 +212,8 @@ flowchart TB
   api --> nat
   nat --> igw
   igw --> awsapi
+  api --> s3ep
+  s3ep --> s3
 ```
 
 図の読み方は次のとおりである。
@@ -219,7 +223,7 @@ flowchart TB
 - ブラウザから API を呼ぶ通信は、ALB の `/api/*` を経由する。
 - Next.js のサーバー側から FastAPI を呼ぶ正式な経路は未決である。図の破線は、呼び出しがあることだけを示す。
 - FastAPI だけが RDS に接続する。
-- EC2 からの外向き通信は、NAT Gateway と Internet Gateway を通る。受信の戻りと、外向き送信は別経路である。
+- EC2 から S3 と ECR イメージレイヤーへの通信は S3 Gateway Endpoint 経由、その他の AWS API（ECR API・Registry、CloudWatch、Secrets Manager、Systems Manager 等）は NAT Gateway と Internet Gateway 経由とする。受信の戻りと、外向き送信は別経路である。
 - Next.js と FastAPI を別コンテナにしても、同じ EC2 上にある。コンテナ分離はサーバー冗長化ではない。
 
 ## 8. 物理構成図
@@ -244,12 +248,14 @@ flowchart TB
       end
     end
 
+    s3ep["S3 Gateway Endpoint（Private App ルートテーブル）"]
     subgraph dbAz["Private DB Subnets（2 AZ 以上）"]
       rds["RDS PostgreSQL Single-AZ。非公開。:5432 候補"]
     end
   end
 
-  awsapi["S3 / ECR / CloudWatch / Secrets Manager / Systems Manager"]
+  awsapi["ECR API・Registry / CloudWatch / Secrets Manager / Systems Manager"]
+  s3["S3（自環境バケット・ECRイメージレイヤー）"]
 
   user -->|HTTPS| igw
   igw --> alb
@@ -260,12 +266,14 @@ flowchart TB
   next -->|外向きが必要な場合| nat
   nat --> igw
   igw --> awsapi
+  api --> s3ep
+  s3ep --> s3
 ```
 
 図の読み方は次のとおりである。
 
 - 利用者の通信は、Internet Gateway → ALB → EC2 → RDS の順である。
-- EC2 から外部の AWS サービスへの通信は、NAT Gateway → Internet Gateway を経由する。
+- EC2 から S3 と ECR イメージレイヤーへは S3 Gateway Endpoint（Private App のルートテーブルに関連付け）を経由する。ECR API・Registry 等、その他外向き通信は NAT Gateway → Internet Gateway を経由する。
 - ALB から Internet Gateway へ戻る矢印は置かない。
 - DB 用サブネットを 2 AZ 以上用意しても、RDS は Single-AZ であり、待機系はない。
 - EC2 が止まると、その上の Next.js と FastAPI は両方止まる。
@@ -347,7 +355,8 @@ flowchart TB
 | Next.js → ALB → 利用者 | 画面の応答 | 決定済み。シーケンス図で戻り経路を示す |
 | Next.js サーバー側 → FastAPI | REST API + JSON。ALB を再経由するかは未決 | BD-004-TBD-003 |
 | FastAPI → RDS | 必要なポートだけ | 決定済み。5432 は候補 |
-| EC2 → NAT Gateway → Internet Gateway → AWS API | S3、ECR、CloudWatch、Secrets Manager、Session Manager 等 | BD-003 の承認済み選定 |
+| EC2 → NAT Gateway → Internet Gateway → AWS API | ECR API・Registry、CloudWatch、Secrets Manager、Session Manager 等 | BD-005/007 の承認済み方針 |
+| EC2 → S3 Gateway Endpoint → S3 | 自環境バケット・ECRイメージレイヤー | BD-005/007 の承認済み方針。許可バケットを限定 |
 | 学習者 → Session Manager | EC2 の管理アクセス。SSH 公開はしない | BD-003 の承認済み選定 |
 
 受信の制限と、必要な送信の許可は分ける。正式な Security Group は BD-006 で書く。
@@ -676,3 +685,7 @@ flowchart TD
 認証は FastAPI + PostgreSQL セッション（Cognito・Redis なし）、Admin/Staff 固定 RBAC。
 
 関連 Issue: #84、#83、#66。この変更は既決定事項の本文反映であり、新しい業務要件の承認、実装・実環境の検証、Issue の完了を意味しない。以前の版の履歴・参考試算は当時の記録として維持する。
+
+## BD-022 STEP 7-B 改訂（0.5）
+
+S3経路を本文・構成図・通信表で統一。具体ARN、実環境到達性確認は構築前。

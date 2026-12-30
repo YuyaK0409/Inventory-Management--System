@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-022
 - 文書名: 基本設計レビュー記録
-- Version: 0.5
+- Version: 0.6
 - Status: Draft（承認済み意思決定の横断反映・レビュー待ち。基本設計全体の正式承認は未実施）
 - タスクID: BD-022 / WBS 2.22 / [Issue #39](https://github.com/YuyaK0409/Inventory-Management--System/issues/39)
 - 作成日: 2026-12-30
@@ -880,3 +880,29 @@ BD-022 本体には含めない。0.2 の三点見積は維持する。
 静的検証（Python/PyYAML・jsonschema、変更候補）：重複YAMLキーなし、36操作・operationId重複なし、465内部参照解決、全36操作のパス・メソッド・権限マトリクス整合、51コンポーネントスキーマのJSON Schema 2020-12メタスキーマ検証、84要件ID/RTM一致、17テーブル一覧、認証対象8操作のno-storeヘッダー、Cookie＆CSRF・仮パスワード専用応答・変更必須状態の定義を確認した。静的検査であり、OpenAPI仕様全体の専用バリデータ、Mermaidパース・描画、実DB、認証・CSRFの実行、回帰・AWS・復元試験は未実施。
 
 OpenAPI 0.2.1 の具体的JSON形状・ヘッダー契約は Draft（変更候補）。実装・公開前に #66 で責任者の契約レビューと認証テストケース照合、#83 で各業務ロック・競合・冪等性を確認する。既存Issueの状態・期限・正式承認は維持し、mainマージ・Issue Close・AWS操作を行わない。次工程は STEP 7-B AWS関連設計レビュー。
+
+
+## BD-022 STEP 7-B：AWS関連設計の再レビュー（2026-12-30）
+
+対象: PR #82 HEAD `c4eedf88861d76cdbd5b0ffcfb11dbc2ab3e799e`。既承認の BD-005/007/008/018/019/020 を根拠に本文を整合させる。実装、AWS操作、正式承認は含まない。
+
+| ID | 指摘・既決反映 | 未確認・残事項 |
+|---|---|---|
+| AWS-RV-01 | S3・ECRレイヤーは Gateway Endpoint、他のAWS APIは NAT。図・表・SG説明を整合 | Endpoint Policy ARN・到達性検証（#54、Phase 5） |
+| AWS-RV-02 | OIDCのEnvironment・main制限、A4ゲート。旧同一sub代替案は分離できず不採用、利用不可時は保留 | 代替を作るかの判断、実claimと否定テスト（#77、構築前） |
+| AWS-RV-03 | ALB 60秒・3回連続失敗を本文へ | パス・成功条件・タイムアウト・正常復帰・DB依存性（BD-005-TBD-003、#77、構築前） |
+| AWS-RV-04 | RDS停止日時記録・6日以内の予定確認・自動再起動後に業務書込閉鎖 | 短時間稼働・運用手順の実証（#73、構築前後） |
+| AWS-RV-05 | 組織税込5,000円、通常4,500円、予備500円。旧4,580円は80円超過 | BD-023の正式再見積もり（#84、構築前） |
+| AWS-RV-06 | EC2 CPU 5分平均近似、アプリログ14日・監査90日、独立監視、再試行方針 | Alarm等の実設定・費用・試験（#75、構築前後） |
+| AWS-RV-07 | 再見積もり対象と予算判定を明記 | 東京リージョン最新単価、税・為替、実利用条件、補助予算は未決（BD-023、構築前） |
+
+### 新規意思決定候補（未承認・未実装）
+
+1. OIDC: Environment 利用不可時は代替を設計せず保留する案（推奨）、または環境を分離できる代替を別途設計し承認・否定試験後に採用する案。
+2. ALB: Next.js `/health`、FastAPI `/api/v1/health`、HTTP 200 のみ成功、timeout 5秒、2回連続成功で復帰する案。FastAPIは短い読取専用DB接続確認を含む readiness とするか、プロセスのみとするか別途判断。応答に秘密情報を出さない。OpenAPI変更は承認後。
+3. 費用: BD-023の最新試算を確認した後にアカウント別補助予算・超過時の縮小案を判断。通常は一環境ずつ稼働する既決方針を維持する。
+4. 構築前残条件: Endpoint Policy ARN/アクセス試験、独立監視の猶予時間・Heartbeat/Alarm構成、RDS長期停止後の詳細運用等は既存TBDとIssueで管理し、推測で確定しない。
+
+参照: [AWS IAM OIDC条件キー](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html)、[GitHub OIDC](https://docs.github.com/en/actions/concepts/security/openid-connect)、[ALBターゲットヘルスチェック](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html)。
+
+静的再検証: 2 VPC・12サブネットの包含/非重複、S3経路とNATの分離（構成図テキスト）、IAM OIDC例のJSON構文・環境/main条件、ヘルスチェック・RDS・費用の決定値、要件IDとRTMの維持を確認。Mermaid描画、実OIDC/ALB/RDS/AWS試験、最新単価再計算は未実施。正式承認・Issue Close・mainマージ・AWSリソース作成は行わない。
