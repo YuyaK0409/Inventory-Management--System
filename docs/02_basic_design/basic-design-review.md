@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-022
 - 文書名: 基本設計レビュー記録
-- Version: 0.8
+- Version: 0.9
 - Status: Draft（承認済み意思決定の横断反映・レビュー待ち。基本設計全体の正式承認は未実施）
 - タスクID: BD-022 / WBS 2.22 / [Issue #39](https://github.com/YuyaK0409/Inventory-Management--System/issues/39)
 - 作成日: 2026-12-30
@@ -33,6 +33,7 @@
 | 0.2 | 2026-12-30 | 責任者の最終意思決定と二次レビュー RV-001〜RV-008 を反映した。再キャンセル、予算、アカウント構成は決定済み・文書反映待ちとした。RTM の網羅性を4指標に分けた。工程別品質ゲート、WBS 再見積案、BD-CHANGE-011（#83）と BD-CHANGE-012（#84）を記載した。基本設計全体の正式承認は未実施 |
 | 0.3 | 2026-12-30 | 再レビュー指摘 1〜7 を反映した。Identity Center 内蔵ディレクトリと SCOPE-TBD-008 を意思決定済み・文書反映待ちとした。Orphan Design の用語をやめ、API 契約の欠落と設計間の不整合として書いた。設計漏れがないとは断定しない。基本設計の正式承認、BD-023、BD-024 以降の開始条件を分けた。計上漏れの工数と管理先を追加した。基本設計全体の正式承認は未実施 |
 | 0.8 | 2026-12-30 | STEP 7-Cの指摘と責任者の4件のA決定を反映。正式承認は未実施 |
+| 0.9 | 2026-12-30 | STEP 8-Aの管理文書3件の個別承認を記録。基本設計全体の正式承認は未実施 |
 
 ## 2. 目的・対象範囲・対象外
 
@@ -57,7 +58,7 @@
 
 対象ディレクトリは `docs/00_project/`、`docs/01_requirements/`、`docs/02_basic_design/`、`docs/adr/`、`AGENTS.md` である。
 
-## 4. 成果物の Version・Status 一覧（初回レビュー時点の履歴：最新版は末尾 STEP 7-C）
+## 4. 成果物の Version・Status 一覧（初回レビュー時点の履歴：最新版は末尾の文書一覧）
 
 ### 4.1 プロジェクト管理
 
@@ -652,7 +653,7 @@ BD022-C-002 は、0.1 では Critical かつ未決扱いだった。0.2 では�
 - ADR-001〜004、006、README
 - 計画書、WBS、リスク登録簿は必要最小限。本作業では更新しない
 
-## 17. 対応順序と再見積（当時の案：現行の残作業案は WBS 0.7）
+## 17. 対応順序と再見積（当時の案：採用済み残作業計画は WBS 0.8）
 
 粒度は 1〜3 時間とする。PERT 期待値は `(楽観 + 4×最頻 + 悲観) / 6` である。予備 20% は工程単位に掛け、タスク見積には重ねない。BD-022 本体、変更管理 Issue、未計上作業の工数は分ける。実施済みと残作業も分ける。WBS 本文はまだ変えない。週 5 時間未満を前提とする。
 
@@ -936,19 +937,19 @@ API契約0.2.2はFastAPIの認証不要・読み取り専用ヘルスチェッ�
 | RV-C06 | 計画書・品質ゲートを既決の10人、改善目標80%、重大度、同一キー条件、A2/A3に整合 | #39/#80、文書承認・実行試験は別 |
 | RV-C07 | 最新版・Statusを下表へ整理。旧一覧はレビュー履歴 | #39、文書31件を個別承認、全体正式承認は別 |
 
-現行残作業案は [WBS 0.7](../00_project/wbs.md) STEP 7-C。変更管理9件11.4h、文書31件15.5h、ADR1.5h、最終レビュー・承認2.6h、計31.0h、予備20%6.2h、計37.2h。レビューのみ平均0.5h/文書とする提案で、最新実績未確認・正式再基準化前。BD-023の費用再見積（期待3.0h案）はPhase 2Bに分け、重複計上しない。既存期限・Actual・Projectsの値は変更しない。
+STEP 7-C時点の残作業案（STEP 8-Aで採用）は [WBS 0.8](../00_project/wbs.md) STEP 7-C/8-A。変更管理9件11.4h、文書31件15.5h、ADR1.5h、最終レビュー・承認2.6h、計31.0h、予備20%6.2h、計37.2h。レビューのみ平均0.5h/文書とする提案で、最新実績未確認・正式再基準化前。BD-023の費用再見積（期待3.0h案）はPhase 2Bに分け、重複計上しない。既存期限・Actual・Projectsの値は変更しない。
 
 静的再検証：84要件ID維持、73件のテスト参照・Not Run、11件N/A、既存認証92件（適用対象必須80件、その他12件の区分維持）・関連テストID213件の参照、37 API操作・465内部参照、51スキーマのJSON Schema 2020-12メタスキーマ、権限マトリクス、17 DB表を照合。スコアとWBSの式を確認。専用OpenAPIバリデータ、Mermaid描画、実テスト・ブラウザ実機・AWS・復元・料金再計算は未実施。
 
-### STEP 7-C 現行文書一覧
+### 文書一覧（STEP 8-A 更新）
 
-以下は今回の改訂後の状態。Draft 31件は個別レビュー・承認対象。既承認の3件、レビュー記録2件は別枠。学習・分析・ヒアリング原本は第4節を参照し、要件の正本と混同しない。過去版の承認履歴は維持する。旧版の根拠を記した箇所は歴史的参照であり、この一覧が現行Statusの確認先となる。
+STEP 7-CではDraft31件が個別承認対象だった。STEP 8-Aで管理3件を承認したため、対象31件中3件承認済み・28件Draft。既承認の3件、レビュー記録2件は別枠。以下はSTEP 8-A後の状態。学習・分析・ヒアリング原本は第4節を参照し、要件の正本と混同しない。過去版の承認履歴は維持する。旧版の根拠を記した箇所は歴史的参照であり、この一覧が現行Statusの確認先となる。
 
 | 区分 | 文書 | Version | Status |
 |---|---|---|---|
-| 管理 | [project-plan.md](../00_project/project-plan.md) | 1.2-draft.3 | Draft |
-| 管理 | [wbs.md](../00_project/wbs.md) | 0.7 | Draft |
-| 管理 | [risk-register.md](../00_project/risk-register.md) | 0.6 | Draft |
+| 管理 | [project-plan.md](../00_project/project-plan.md) | 1.2 | Approved（STEP 8-A） |
+| 管理 | [wbs.md](../00_project/wbs.md) | 0.8 | Approved（STEP 8-A） |
+| 管理 | [risk-register.md](../00_project/risk-register.md) | 0.7 | Approved（STEP 8-A） |
 | 要件 | [functional-requirements.md](../01_requirements/functional-requirements.md) | 0.6 | Draft |
 | 要件 | [non-functional-requirements.md](../01_requirements/non-functional-requirements.md) | 0.9 | Draft |
 | 要件 | [scope.md](../01_requirements/scope.md) | 0.5-draft.3 | Draft |
@@ -974,13 +975,25 @@ API契約0.2.2はFastAPIの認証不要・読み取り専用ヘルスチェッ�
 | 運用 | [monitoring-logging-design.md](monitoring-logging-design.md) | 1.1-draft | Draft |
 | 運用 | [ci-cd-design.md](ci-cd-design.md) | 1.1-draft | Draft |
 | 運用 | [ci-cd-runbook.md](ci-cd-runbook.md) | 1.1-draft | Draft |
-| 品質 | [test-strategy.md](test-strategy.md) | 0.4 | Draft |
+| 品質 | [test-strategy.md](test-strategy.md) | 0.5 | Draft |
 | 品質 | [requirements-traceability-matrix.md](requirements-traceability-matrix.md) | 0.5 | Draft |
 | 品質 | [test-management-rules.md](test-management-rules.md) | 0.3 | Draft |
 | 承認済み維持 | [requirements-review.md](../01_requirements/requirements-review.md) | 0.4 | 承認済み |
 | 承認済み維持 | [purchase-order-boundary.md](purchase-order-boundary.md) | 1.0 | 承認済み |
 | 承認済み維持 | [delivery-receipt-design.md](delivery-receipt-design.md) | 1.0 | 承認済み |
-| レビュー記録 | [basic-design-review.md](basic-design-review.md) | 0.8 | Draft |
-| レビュー記録 | [design-issue-register.md](design-issue-register.md) | 0.8 | Draft |
+| レビュー記録 | [basic-design-review.md](basic-design-review.md) | 0.9 | Draft |
+| レビュー記録 | [design-issue-register.md](design-issue-register.md) | 0.9 | Draft |
 
 ADR-001/002/003/004/006はProposed、005/007/008はAccepted。決定の採用とADR文書の承認は分ける。既存Issueの状態・期限は維持し、mainマージ、Issue Close、AWSリソース作成は行わない。
+
+## BD-022 STEP 8-A：管理文書の個別最終承認（2026-12-30）
+
+対象：PR #82 HEAD `04d53fe970450fc3ef75799fc3e8751d4b4460fb`。責任者は3件すべてAを明示承認し、修正・再検証後に問題がなければ個別承認するよう指示した。
+
+| ID | 文書 | 修正・確認 | 承認後版・判定 |
+|---|---|---|---|
+| S8A-01 | プロジェクト計画書 | 旧版参照、BD-001 Closed、BD-022/023 Open、Phase 2B 6.2h、通常4,500円/税込上限5,000円/予備500円、次回確認日を整合。既承認要件と改訂案を区別 | 1.2 Approved |
+| S8A-02 | WBS | STEP 7-C時点の37.2hを残作業計画として採用、当初値・最新Actual未確認・BD-023別計上を維持。基本設計22件、残作業21行、予備・合計の式を再計算 | 0.8 Approved |
+| S8A-03 | リスク登録簿 | 15件のスコア・優先度維持、高6/中9/低0。対策と定期確認2027-01-13・随時確認を整理 | 0.7 Approved |
+
+個別承認対象31件のうち3件完了、28件残。テスト方針0.5の参照版のみ整合し、Draftを維持した。STEP 7-C時点の37.2hは採用済み計画値であり、STEP 8-A実施後の最新残工数ではない。全体再基準化・実績工数の記録は最新Projects確認後、責任者判断とする。BD-023の期待3.0hは別の見積案として維持。既存Issue期限・状態は変更しない。未決事項、他文書・ADRの承認状態は維持する。基本設計全体の正式承認、実装試験、AWS操作、mainマージ、Issue Closeは未実施。次はSTEP 8-B（要件3文書）。

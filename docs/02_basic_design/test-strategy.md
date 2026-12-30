@@ -2,12 +2,12 @@
 
 - 文書ID: BD-DOC-021
 - 文書名: テスト方針書
-- Version: 0.4
+- Version: 0.5
 - Status: Draft（BD-022 改訂差分の責任者承認待ち。旧版の承認履歴は維持する）
 - タスクID: BD-021 / WBS 2.21 / [Issue #38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)
 - 作成日: 2026-12-29
 - 承認済み基準の履歴: 計画書1.1、WBS0.5、リスク0.4、スコープ0.4、機能0.5、非機能0.5、DB・認証・権限・認証テスト・監視・CI/CD各1.0。現行版の承認状態とは区別する。
-- 現行参照: [STEP 7-C 文書一覧](basic-design-review.md) の最新版を使用する。計画書1.2-draft.3、WBS0.7、リスク0.6、スコープ0.5-draft.3、機能0.6、非機能0.9、OpenAPI0.2.2、認証テスト1.1-draft、RTM0.5等の改訂はDraft。[発注境界](purchase-order-boundary.md)1.0、[納品完了・超過入庫](delivery-receipt-design.md)1.0、[要件レビュー](../01_requirements/requirements-review.md)0.4は承認済み。
+- 現行参照: [基本設計レビュー記録の最新版一覧](basic-design-review.md) を使用する。STEP 8-Aで計画書1.2、WBS0.8、リスク0.7は個別Approved。スコープ0.5-draft.3、機能0.6、非機能0.9、OpenAPI0.2.2、認証テスト1.1-draft、RTM0.5等の改訂はDraft。[発注境界](purchase-order-boundary.md)1.0、[納品完了・超過入庫](delivery-receipt-design.md)1.0、[要件レビュー](../01_requirements/requirements-review.md)0.4は承認済み。
 - 関連成果物: [基本RTM](requirements-traceability-matrix.md)、[テスト管理ルール](test-management-rules.md)
 - 変更管理: BD-022 にて本文を改訂。差分の正式承認・実行試験は未実施。既存の OPEN は [#54](https://github.com/YuyaK0409/Inventory-Management--System/issues/54)、[#66](https://github.com/YuyaK0409/Inventory-Management--System/issues/66)、[#71](https://github.com/YuyaK0409/Inventory-Management--System/issues/71)、[#73](https://github.com/YuyaK0409/Inventory-Management--System/issues/73)、[#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75)、[#77](https://github.com/YuyaK0409/Inventory-Management--System/issues/77)。BD-CHANGE-010 の正式参照は [#80](https://github.com/YuyaK0409/Inventory-Management--System/issues/80)。本文反映は BD-022。同名の [#81](https://github.com/YuyaK0409/Inventory-Management--System/issues/81) は確認時点で duplicate として Closed。本作業では Issue を変更していない
 
@@ -408,3 +408,7 @@ RTM 0.5 の必須テスト関連付けを採用。BD-012-TV-017、ML-T12、CD-T4
 Chrome・Edge を初期の重点確認対象とし、PC・タブレットで主要操作を検証する。Safari 等の具体的な対応範囲・ブラウザ版・タブレットOS/実機条件は詳細設計で責任者が実装開始前に決定する。Playwright は Chromium から開始するが、エミュレーションを実機検証とみなさない。
 
 全要件IDは維持。カバレッジ80%は改善目標、要件Passは必須テスト全合格と証跡。
+
+## BD-022 STEP 8-A 参照版更新（0.5）
+
+計画書1.2、WBS0.8、リスク登録簿0.7の個別承認に合わせて参照を更新した。本書は引き続きDraftであり、テスト方針・ゲート・実行結果の変更や承認を行わない。
