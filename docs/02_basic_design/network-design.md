@@ -69,7 +69,7 @@
 | BD-003 0.3 / BD-004 0.3 / WBS 0.5 | Security Group の正式設計は BD-006 | 本書は到達制御の方針とルール案を書く。最終確定は BD-006 |
 | BD-002 学習メモ | CIDR は学習用の例 | 学習記録としては残す |
 | BD-003-TBD-013 | DNS 管理方法 | 未決のまま残す |
-| BD-003-TBD-018 | VPC Endpoint の採否 | 未決のまま残す |
+| BD-003-TBD-018 | VPC Endpoint の採否 | S3 Gateway Endpoint 採用済み（BD-007） |
 
 ## 3. ネットワーク全体構成図
 
@@ -79,10 +79,12 @@
 flowchart TB
   user["学習者のブラウザ"]
   igw["Internet Gateway"]
-  awsapi["S3 / ECR / CloudWatch / Secrets Manager / Systems Manager"]
+  awsapi["ECR API / CloudWatch / Secrets Manager / Systems Manager"]
+  s3["S3 / ECR image layers"]
 
   subgraph vpc["VPC 10.10.0.0/16"]
     alb["ALB。Public A と Public B に配置"]
+    endpoint["S3 Gateway Endpoint"]
 
     subgraph azA["AZ-A"]
       subgraph pubA["Public A 10.10.1.0/24"]
@@ -114,7 +116,9 @@ flowchart TB
   alb -->|画面 :3000| ec2
   alb -->|/api/* :8000| ec2
   ec2 -->|TCP 5432| rds
-  ec2 -->|外向き HTTPS 443| nat
+  ec2 -->|S3 HTTPS 443| endpoint
+  endpoint --> s3
+  ec2 -->|その他の外向き HTTPS 443| nat
   nat --> igw
   igw --> awsapi
 ```
@@ -202,14 +206,14 @@ NAT Gateway を削除すると、Private App の `0.0.0.0/0` は blackhole に�
 NAT Gateway の障害時、または削除時の影響は次のとおりである。
 
 - Private App の既定経路は blackhole になる。
-- EC2 から Session Manager、ECR、S3、Secrets Manager、CloudWatch 等への外向き HTTPS が失敗し得る。
+- EC2 から Session Manager、ECR API、Secrets Manager、CloudWatch 等への外向き HTTPS が失敗し得る。S3 Gateway Endpoint の経路が正常なら S3 到達は維持される場合がある。
 - Session Manager による管理接続はできなくなる。
 - 利用者から ALB への受信、および ALB から EC2 への画面・API 通信は、直ちに止まるとは限らない。
 - 学習中に管理接続が必要なときは、NAT Gateway を残すか、別経路を先に用意する。代替経路の採否は決めない。
 
 再作成時は、新しい NAT Gateway を Public A に置き、Elastic IP を関連付け、Private App のルートを更新する。
 
-VPC Endpoint を NAT Gateway の補完として使うかは、BD-003-TBD-018 のまま未決である。
+S3 Gateway Endpoint を採用済み（BD-007、BD-003-TBD-018）。Interface Endpoint は初期不採用。
 
 ## 8. Security Group設計
 
@@ -317,7 +321,7 @@ Session Manager を使う条件は次のとおりである。詳細な IAM は B
 - `ssmmessages` は、SSM Agent から Session Manager への通信に使う。
 - KMS 暗号化、CloudWatch Logs、S3 へのログ保存を使う場合は、`kms`、`logs`、`s3` の各リージョンエンドポイントへの HTTPS 443 も必要になる。これらの採否は未決である。
 - 現行の選定では、この HTTPS 送信は NAT Gateway → Internet Gateway を通る。
-- Interface VPC Endpoint でも接続できる。採否は BD-003-TBD-018 のまま未決である。
+- Interface VPC Endpoint は初期不採用。S3 Gateway Endpoint は採用済み。
 - NAT Gateway を削除しているあいだは、上記の外向き HTTPS 経路がなくなるため、Session Manager では接続できない。
 
 ## 12. 通信許可・拒否一覧
@@ -330,7 +334,8 @@ Session Manager を使う条件は次のとおりである。詳細な IAM は B
 | ALB | EC2 の FastAPI | 8000 | Public → Private App A | 許可。`/api/*` とヘルスチェック |
 | ALB | RDS | 5432 | 直接到達 | 拒否 |
 | EC2 | RDS | 5432 | Private App A → Private DB A | 許可 |
-| EC2 | AWS API 等 | 443 | NAT Gateway → IGW | 許可。Session Manager、ECR、S3、Secrets Manager、CloudWatch 等 |
+| EC2 | AWS API 等 | 443 | NAT Gateway → IGW | 許可。Session Manager、ECR API、Secrets Manager、CloudWatch 等 |
+| EC2 | S3・ECRレイヤー | 443 | S3 Gateway Endpoint | カスタムポリシーの許可範囲のみ |
 | 学習者 | EC2 | Session Manager | Systems Manager。EC2 からの 443 送信が前提 | 許可。SSH は使わない |
 | インターネット | EC2 | 任意 | 直接到達 | 拒否。パブリック IP なし、SG でも受けない |
 | インターネット | EC2 | 22 | 直接到達 | 拒否 |
@@ -338,7 +343,7 @@ Session Manager を使う条件は次のとおりである。詳細な IAM は B
 | RDS | インターネット | 任意 | 新規の外向き | 原則拒否。Private DB に既定経路なし |
 | Private App B / Private DB B | 初期の業務通信 | なし | 初期は配置しない | 将来用 |
 
-ECR からイメージを取得するとき、レジストリ本体に加えて、レイヤー取得のための S3 への HTTPS が必要になることがある。初期構成では、これらも NAT Gateway 経由とする。
+ECR API は NAT Gateway、S3上のイメージレイヤー取得は S3 Gateway Endpoint を利用する。
 
 ## 13. 障害時の影響範囲
 
@@ -462,7 +467,7 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | BD-003-TBD-013 | DNS 管理方法 | プロジェクト責任者 | BD-005、BD-009。本書では未決のまま残す |
 | BD-003-TBD-014 | ACM の証明書検証方法 | プロジェクト責任者 | BD-006、BD-009 |
 | BD-003-TBD-015 | ALB 再作成時の DNS 更新方法 | プロジェクト責任者 | BD-009、運用設計 |
-| BD-003-TBD-018 | VPC Endpoint を NAT Gateway の補完として使うか | プロジェクト責任者 | BD-005、BD-008。本書では未決のまま残す |
+| BD-003-TBD-018 | S3 Gateway Endpoint 採用 | プロジェクト責任者 | 決定済み BD-007 |
 | BD-004-TBD-002 | ALB のパス変換有無とルール | プロジェクト責任者 | BD-006 |
 | BD-004-TBD-003 | Next.js のサーバー側から FastAPI を呼ぶ経路 | プロジェクト責任者 | BD-006、BD-012 |
 | BD-004-TBD-009 | Staging と Production は別アカウント・別VPC | プロジェクト責任者 | 決定済み BD-009 |
