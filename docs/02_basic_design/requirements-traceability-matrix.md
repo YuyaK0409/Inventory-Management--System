@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-021-RTM
 - 文書名: 基本要件トレーサビリティマトリクス
-- Version: 0.2
-- Status: Draft（最終レビュー指摘を反映済み。Version 1.0 / Approved にはしない）
+- Version: 0.3
+- Status: Draft（BD-022 横断修正の反映。テスト未実施、正式承認前）
 - タスクID: BD-021 / [Issue #38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)
 - 作成日: 2026-12-29
 - 親文書: [テスト方針書](test-strategy.md)
@@ -67,7 +67,7 @@ A3 により、テスト実行結果、改善目標の達成状況、リリー�
 | FR-007 | 受注確定時の引当 | MVP必須 | 0.1 | 在庫 0.2 | SCR-ORD-002 | allocateOrder | 結合 | 引当が増え、販売可能が減る。実在庫は不変。1明細でも不足なら全体を拒否する | BD-011-TV-001、BD-011-TV-004、BD-011-TV-006、BD-012-TV-004 | Local、CI、Staging | 観点あり・未実装 | Not Run | なし |
 | FR-008 | 出庫 | MVP必須 | 0.1 | 在庫 0.2 | SCR-ORD-002、SCR-SHP-001、002 | shipOrder、listShipments、getShipment | 結合 | 実在庫と引当が減る。販売可能は不変。未引当は出庫できない | BD-011-TV-001、BD-011-TV-005、BD-011-TV-006、BD-012-TV-005 | Local、CI、Staging | 観点あり・未実装 | Not Run | なし |
 | FR-009 | 在庫を負にしない | MVP必須 | 0.1 | 在庫 0.2 | SCR-ORD-002 | allocateOrder | 結合 | 不足時は確定せず、数量は不変 | BD-011-TV-004、BD-011-TV-007、BD-011-TV-008、BD-012-TV-004 | Local、CI、Staging | 観点あり・未実装 | Not Run | なし |
-| FR-010 | 在庫履歴 | MVP必須 | 0.1 | 在庫 0.2 | SCR-INV-002 | listInventoryMovements | 結合 | 時点、理由、数量、変更者、前後数量を確認できる。履歴は Append-only。アプリ用 DB Role の UPDATE と DELETE は拒否する。実在庫、引当、販売可能在庫と履歴を突合する | BD-011-TV-009、BD-011-TV-010、BD-011-TV-011、BD-012-TV-010 | Local、CI、Staging | 観点あり・未実装 | Not Run | SCOPE-TBD-008 |
+| FR-010 | 在庫履歴 | MVP必須 | 0.1 | 在庫 0.2 | SCR-INV-002 | listInventoryMovements | 結合 | 時点、理由、数量、変更者、前後数量を確認できる。履歴は Append-only。アプリ用 DB Role の UPDATE と DELETE は拒否する。実在庫、引当、販売可能在庫と履歴を突合する | BD-011-TV-009、BD-011-TV-010、BD-011-TV-011、BD-012-TV-010 | Local、CI、Staging | 観点あり・未実装 | Not Run | 決定済み：数量区分ごと、#83の差分レビュー待ち |
 | FR-011 | 返品 | 一次開発後半 | 1.0 | N/A。MVP対象外 | N/A。画面を置かない | N/A | N/A | MVP では実施しない | N/A | N/A | N/A | N/A | なし |
 | FR-012 | 棚卸 | 一次開発後半 | 1.0 | N/A。MVP対象外 | N/A。画面を置かない | N/A | N/A | MVP では実施しない | N/A | N/A | N/A | N/A | なし |
 | FR-013 | 数量を一つの記録として扱う | MVP必須 | 0.1 | DB 1.0 | 主要一覧 | 各 list API | 結合、E2E | 手入力の別台帳を持たない | BD-012-TV-001〜003 | Local、CI、Staging | 観点あり・未実装 | Not Run | なし |
@@ -168,3 +168,7 @@ A3 により、テスト実行結果、改善目標の達成状況、リリー�
 | GitHub 承認コメント | 確認時点で Issue #38 と PR #79 に無い。無い履歴は補完しない |
 
 本書は Draft である。テストは未実施である。
+
+## BD-022 契約・要件差分（2026-12-30）
+
+認証API getMe/getCsrf/changeOwnPassword/resetUserPassword を OpenAPI 0.2.0 に追加した（契約レビュー候補）。認証・認可監査MVP、同時10人の初回リリース前検証、同一キー再送条件、カバレッジ分母、予算を NFR 0.6 に反映した。旧版参照は当時の記録であり、新しい差分の全面再照合と証跡は未実施。Not Run を維持する。ヘルスチェック API はパス・成功条件の確定待ち。
