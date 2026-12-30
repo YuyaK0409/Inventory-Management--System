@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-005
 - 文書名: ネットワーク設計書
-- Version: 0.2
-- Status: Draft（承認前）。0.2 は RV-BD005-001〜RV-BD005-006 を反映した
+- Version: 0.3
+- Status: Draft（BD-022 横断変更レビュー待ち。承認済み意思決定は維持、本文差分の正式承認は未実施）
 - タスクID: BD-005
 - 関連Issue: BD-005（[#22](https://github.com/YuyaK0409/Inventory-Management--System/issues/22)）
 - 根拠: [プロジェクト計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[AWSサービス選定書](aws-service-selection.md) 0.3 承認済み、[システム構成設計書](system-architecture.md) 0.3 承認済み、[ネットワーク基礎学習メモ](learning/network-fundamentals.md)
@@ -27,7 +27,7 @@
 | 後続 | BD-006 権限と通信、BD-007 計算と保存、BD-008 費用、BD-009 環境分離、BD-019 監視 |
 | 承認 | 本書は Draft である。既存の承認済み文書は更新していない |
 
-学習メモの VPC `10.0.0.0/16` は学習用の例である。正式な CIDR は本書の `10.10.0.0/16` とする。
+学習メモの VPC `10.0.0.0/16` は学習用の例である。正式な CIDR は Staging `10.10.0.0/16`、Production `10.20.0.0/16` とする（BD-009）。本書の図・表はStagingの例。Productionは同じサブネット構造で第2オクテットを20へ置換する。
 
 ## 2. 前提条件・制約
 
@@ -127,7 +127,7 @@ flowchart TB
 - Public B は、ALB が異なる AZ のサブネットを少なくとも 2つ必要とするため確保する。
 - Private App B は、将来のアプリ冗長化と ECS Fargate 移行のために確保する。初期は EC2 を置かない。
 - Private DB B は、DB Subnet Group が Single-AZ でも 2 AZ を必要とするため確保する。初期の待機系ではない。
-- EC2 から外部の AWS サービスへの通信は、NAT Gateway → Internet Gateway を経由する。
+- EC2 から S3 本体と ECR レイヤーへの通信は S3 Gateway Endpoint を経由する。ECR API・CloudWatch・Secrets Manager・SSM 等は NAT Gateway → Internet Gateway を経由する。
 - RDS 用サブネットを 2 AZ 用意しても、初期の RDS は Single-AZ である。
 - Next.js と FastAPI は同一 EC2 上の別コンテナである。サブネット分割では、この2つを別ホストのようには分けられない。
 - 独自ドメインが未決定のあいだは、外部公開を前提とした業務機能の利用を行わない。
@@ -465,7 +465,7 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | BD-003-TBD-018 | VPC Endpoint を NAT Gateway の補完として使うか | プロジェクト責任者 | BD-005、BD-008。本書では未決のまま残す |
 | BD-004-TBD-002 | ALB のパス変換有無とルール | プロジェクト責任者 | BD-006 |
 | BD-004-TBD-003 | Next.js のサーバー側から FastAPI を呼ぶ経路 | プロジェクト責任者 | BD-006、BD-012 |
-| BD-004-TBD-009 | Staging と Production の分け方 | プロジェクト責任者 | BD-009 |
+| BD-004-TBD-009 | Staging と Production は別アカウント・別VPC | プロジェクト責任者 | 決定済み BD-009 |
 | BD-005-TBD-002 | VPC Flow Logs と Reachability Analyzer の採否 | プロジェクト責任者 | BD-008、BD-019 |
 | BD-005-TBD-003 | ALB ヘルスチェックのパス、間隔、成功条件 | プロジェクト責任者 | 構築前、BD-006 |
 
@@ -499,3 +499,9 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 |---|---|---|
 | 0.1 | 2026-12-19 | BD-005 の初版 Draft。VPC、サブネット、経路、到達制御案、障害時の影響、未決事項を記録した。既存の承認済み文書は変更していない |
 | 0.2 | 2026-12-19 | RV-BD005-001〜RV-BD005-006 を反映した。DNS と ACM の制約、停止・削除・再作成、構成図、Session Manager、検証項目、Security Group のアウトバウンド方針を更新した。CIDR、サブネット、AZ の分け方、サービス選定は変えていない |
+
+## BD-022 関連変更（2026-12-30）
+
+各環境の Private App のルートテーブルに S3 Gateway Endpoint を関連付け、S3向けプレフィックスリスト経路を追加する。NAT はその他の外向き通信で維持。DB サブネットはインターネット既定経路なし。カスタム Endpoint Policy の許可対象はプロジェクトバケットと必要なECRレイヤーバケット（実環境の ARN とアクセス確認は構築前）。ALB ヘルスチェックは1分間隔・3回連続失敗、パス・成功条件は構築前に確定。
+
+関連Issue: #54、#84、#75。実環境・実装・正式承認は未実施。
