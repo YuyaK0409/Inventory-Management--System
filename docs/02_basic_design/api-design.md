@@ -1,8 +1,8 @@
 # API基本設計書
 
 - 文書ID: BD-DOC-012
-- Version: 1.1
-- Status: Approved（2026-12-30、BD-022 STEP 8-E 責任者A・設計静的再検証。実装・実試験・全体承認は別）
+- Version: 1.2
+- Status: Approved（2026-12-30、BD-022 STEP 8-F 責任者A・設計静的再検証。実装・実試験・全体承認は別）
 - タスクID: BD-012 / WBS 2.12 / [Issue #29](https://github.com/YuyaK0409/Inventory-Management--System/issues/29)
 - 作成日: 2026-12-25
 - API契約: [openapi.yaml](openapi.yaml)
@@ -439,3 +439,10 @@ API 1.0 / OpenAPI 1.0.0 Approved（API URL /api/v1、MVP Release 0.1は変更し
 ## BD-022 STEP 8-E（2026-12-30）
 
 OpenAPI1.1.0契約（URL /api/v1変更なし）。getCsrf匿名60/5分、429 RATE_LIMITED＋Retry-After必須。resetUserPasswordは最後の有効Adminを409 LAST_ADMIN_PROTECTEDで拒否。login_idは認証設計1.2のNFC・大小文字区別・空白・試行引継ぎ規則。再有効化は既存must_change_password等維持。ALB右端IP信頼条件と鍵ローテーションは認証設計参照。全応答X-Request-ID、401 challenge、認証等no-store維持。
+
+## BD-022 STEP 8-F（2026-12-30）
+
+OpenAPI1.2.0（URL /api/v1、37 operation不変）。GET /api/v1/auth/csrf が提示された __Host-session を失効・期限切れ・無効とサーバで確定した場合、401 AUTHENTICATION_REQUIRED、Session challenge、no-store、X-Request-ID、Set-Cookie: __Host-session=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=Lax（Domainなし）を返し、CSRF Tokenは発行しない。Cookie削除後、画面は保護データ・CSRF・未解決キーを破棄してログイン画面で匿名CSRFを1回だけ再取得する。再取得が401/429/503等なら自動ループせず利用者に再操作を求める（429はRetry-Afterを尊重）。DB障害・検証不能・不明な結果は503等の安全側応答としCookieを無条件に削除せず認証を迂回しない。保護APIの401は従来のchallenge・拒否を維持し、失効Cookie削除契約はgetCsrfだけに限定。複数タブの競合で新Cookieを失った場合も再認証し、旧セッションを復活させない。
+
+本人のログインID変更・降格・無効化成功で自身のセッションが失効する場合は保護データ・CSRF・操作中キーを消去し、詳細への遷移をせずログインへ。本人の管理リセット成功が許可された場合だけ、通常の保護画面を破棄して成功応答の仮パスワードを一時メモリの独立ダイアログに一度表示し、閉じる/離脱で消去してログインへ。再取得・再表示・永続保存なし。結果不明のリセットは自動再送せず、他の有効Adminによる確認・再発行へ。最後の有効Adminへの管理リセットは409のまま。他人の変更/リセットは既存詳細遷移。本人の表示名のみ変更でセッションが有効なら詳細へ。
+明細最大100を既存listで取得、getProduct参照重複排除。画面正本1.0、キー等はメモリ保存、汎用ALBエラーはProblem前提にしない。

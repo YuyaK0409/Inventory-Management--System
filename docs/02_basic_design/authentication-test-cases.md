@@ -1,8 +1,8 @@
 # BD-014 認証・認可テストケース
 
 - 文書ID: BD-DOC-014-TC
-- Version: 1.2
-- Status: Approved（2026-12-30、BD-022 STEP 8-E 責任者A・設計静的再検証。実装・実試験・全体承認は別）
+- Version: 1.3
+- Status: Approved（2026-12-30、BD-022 STEP 8-F 責任者A・設計静的再検証。実装・実試験・全体承認は別）
 - 作成日: 2026-12-26
 - 親文書: [認証・認可基本設計書](authentication-authorization-design.md)
 - 対象 Issue: [BD-014 #31](https://github.com/YuyaK0409/Inventory-Management--System/issues/31)
@@ -233,3 +233,7 @@ BD-019 D10 により TV-061/063 の認証・認可監査をMVP必須へ整合し
 - TV-086/093/094：対象環境InfraAdminのみCLI、OperatorのSSM接続・sudo・Docker等からの迂回拒否、監査主体と秘密非出力。
 - TV-071/073/074：ログイン/ログアウト、変更必須遷移、同一Origin HTTPS Cookie実証。
 ローカル/CIで実DB・単体・結合・Playwrightを適用範囲すべて実施し、必須失敗はマージ不可。実ALB/HTTPS/SSMの検証は構築後のStaging公開ゲートで必須（CI模擬を実証の代わりにしない）。全件Not Run。
+
+## BD-022 STEP 8-F（2026-12-30）
+
+既存92必須IDを維持。TV-014/017/068/070/071のサブケース：失効Cookie getCsrf 401＋削除Set-Cookie、challenge/no-store/X-Request-ID、Tokenなし、匿名再取得1回、429/503では無限再試行なし、DB不明時Cookie削除なし、複数タブ競合で旧セッション復活なし。TV-071/073：通常変更リンク、成功204再ログイン、期限切れ401再発行案内。TV-008/012/020/089/090：本人改名・降格・無効化成功後ログイン、許可された本人管理リセットは保護データ破棄→仮パスワード一度→ログイン、最後の有効Admin409・結果不明時自動再送なし。既存ケースに証跡追加、すべてNot Run。

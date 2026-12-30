@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-022-REG
 - 文書名: 設計指摘登録簿
-- Version: 0.13
+- Version: 0.14
 - Status: Draft（承認済み意思決定の横断反映・レビュー待ち。基本設計全体の正式承認は未実施）
 - タスクID: BD-022 / [Issue #39](https://github.com/YuyaK0409/Inventory-Management--System/issues/39)
 - 作成日: 2026-12-30
@@ -56,14 +56,14 @@
 | BD022-M-009 | Major | 高 | Approved 運用設計が Draft インフラに依存 | 文書単位承認、#84 | AWS 先行構築前 | 文書単位承認 | AWS 先行構築 |
 | BD022-M-010 | Major | 中 | GitHub Public と IAM の Private 記載 | #77 | BD-022 完了まで | 反映実施 | Phase 3 前 |
 | BD022-m-001 | Minor | 中 | ヘルスチェックの契約欠落。OpenAPI に無い | BD-005-TBD-003、#75、#77 | 構築前 | 必要 | 構築前 |
-| BD022-m-002 | Minor | 低 | ワイヤー 3 画面と検索欄差 | 画面承認時 | 画面承認時 | 画像修正 | しない |
+| BD022-m-002 | Minor | 低 | ワイヤー 3 画面と検索欄差 | 画面承認時 | 画面承認時 | 検索2欄は現行画像済・他はMarkdown正本補足 | しない |
 | BD022-m-003 | Minor | 中 | SCOPE-TBD-008 は決定済み・本文未更新 | #83 | 実装開始前 | 反映実施 | 実装前 |
 | BD022-m-004 | Minor | 低 | 計画書のリバースプロキシ | 計画書の最小更新 | 計画見直し時 | 必要 | しない |
 | BD022-m-005 | Minor | 低 | WBS の REQ-008 が In Progress | WBS 見直し時 | 次回見直し | 必要 | しない |
 | BD022-m-006 | Minor | 中 | リスク登録簿の次回確認日 | 登録簿 0.4 | 2026-12-30 | 必要 | しない |
 | BD022-O-001 | Observation | 低 | README が短い | 任意 | 任意 | 任意 | しない |
 | BD022-O-002 | Observation | 低 | ADR README が運用ルール案 | ADR 運用確定時 | 任意 | 必要 | しない |
-| BD022-O-003 | Observation | 低 | Figma URL 未提供 | 画面 | 任意 | 提示 | しない |
+| BD022-O-003 | Observation | 低 | Figma URL 未提供 | 画面 | 入手後 | 責任者提示（承認阻害なし） | しない |
 | BD022-O-004 | Observation | 中 | BD-022 見積 2.0h と再見積 | 計画 | 承認判断時 | 必要 | しない |
 
 件数は Critical 1、Major 11、Minor 6、Observation 4、合計 22 である。
@@ -408,3 +408,9 @@ Issue #39 の完了条件に合わせ、残る未決の担当はプロジェク�
 STEP 8-E 責任者A全16件：比較書1.0、認証設計1.2、権限マトリクス1.3、認証テスト1.2の4文書を個別承認。Pepperなし、失効7日、弱リスト、環境別Secrets Manager、鍵最大8h、匿名CSRF60/5分、InfraAdmin限定CLI、NFCログインIDと試行引継ぎ、再有効化状態維持、最後の有効Adminリセット409、ALB信頼IP、全92認証ケース必須を横断反映。BD-014-TBD-001〜006/008の設計決定は反映済み。出典/ライセンス、鍵切替手順、OS/DB強制権限、DDL/Migration、負荷・実環境試験は責任者が実装/構築/公開前に確認。#39/#66/#73/#75/#77/#80の既存状態・期限を維持。ADR-004 Proposed維持。31件中21件承認済み・10件Draft。基本設計全体未承認、mainマージ・Issue Close・AWS作成なし。
 
 静的再検証PASS：37操作・477内部参照・51 JSON Schemaメタスキーマ・312応答（401 challenge 36、認証no-store 61、全X-Request-ID）、必須冪等性6操作、17DBテーブル、84要件（73 Not Run/11 N/A）、認証92必須IDとRTM参照、CSRF429 Retry-After、reset409、4文書承認版。専用OpenAPI validator、Mermaid描画、実装・DB・ブラウザ・負荷・AWS・復元実試験は未実施。
+
+## BD-022 STEP 8-F（2026-12-30）
+
+責任者A全12件：画面基本設計・画面一覧・画面遷移図各1.0個別承認。S8F-M01〜08、S8F-m01〜07を反映。Markdown正本・現行PNG3件補助（在庫検索2欄確認済、ログインラベル・履歴ID等は本文で補足、Figma URLは入手後/詳細設計時に画像更新確認）、失効Cookie削除、本人失効遷移、一覧復帰メモリ、未保存離脱確認、冪等性キー等メモリ、本人通常変更リンク、明細100・getProduct重複排除・履歴ID、主要画面必須品質ゲートを決定。API1.2/OpenAPI1.2.0・認証設計1.3・マトリクス1.4・認証テスト1.3は既承認の関連改訂。MVP範囲・DB17表・API37操作・認証92必須ID維持。実装前の責任者確認：ブラウザ版/実機/ブレークポイント、Figma URL入手後、通信数/性能、Cookie競合実証、具体E2E fixture。全体承認なし、既存Issue状態・期限維持。31件中24件承認済み・7件Draft。
+
+静的再検証PASS（Python/PyYAML重複キー検査・jsonschemaメタスキーマ・横断照合）：37操作/RBAC・既存getCsrf以外のoperation不変、478参照、51スキーマ、312応答（401 challenge 36、認証no-store 61、全X-Request-ID）、getCsrf個別401削除Cookie/429/503、キー必須6操作、17DB表、26画面項目/25URL/3ダイアログ、正常71/異常32遷移ID、36画面API・18MVP要件/例外、84RTM（73 Not Run/11 N/A）、92認証必須IDとRTM、3画面承認版。専用OpenAPI validator・Mermaid描画・Figma Prototype・実装/実DB/実ブラウザ/性能/AWS/復元試験は未実施。PNGは正本本文の補足指示で整合、画像の再作成なし。

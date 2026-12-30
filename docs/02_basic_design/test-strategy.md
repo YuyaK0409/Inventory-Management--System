@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-021
 - 文書名: テスト方針書
-- Version: 0.8
+- Version: 0.9
 - Status: Draft（BD-022 改訂差分の責任者承認待ち。旧版の承認履歴は維持する）
 - タスクID: BD-021 / WBS 2.21 / [Issue #38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)
 - 作成日: 2026-12-29
@@ -424,3 +424,7 @@ AWS 7文書は個別Approved。構築前の権限・ネットワーク・費用�
 ## BD-022 STEP 8-E（2026-12-30）
 
 認証92件すべて必須。実DB、単体・結合・Playwrightの適用対象をCIゲート、実ALB/HTTPS/SSMはStaging公開ゲート。模擬試験で実環境合格にしない。
+
+## BD-022 STEP 8-F（2026-12-30）
+
+画面設計1.0の必須主要業務・認証認可・異常系・PC/タブレット。既存認証92件はCI適用範囲と実環境ゲートを維持する。業務E2EはStaging公開必須。WCAG2.2 AAは従来の設計目標。具体ブラウザ版/実機/ブレークポイントは詳細設計。

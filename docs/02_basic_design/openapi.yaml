@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Inventory & Order Management API
-  version: 1.1.0
-  description: BD-012 / BD-022 STEP 8-E整合 Approved（2026-12-30、責任者A・設計静的再検証）。MVP Release 0.1、/api/v1。FastAPI/PostgreSQL Cookieセッション、状態変更時Origin（欠落時のみReferer）とCSRF、認証/CSRF/仮パスワード応答no-store。全FastAPI応答X-Request-ID。x-rolesはBackend RBAC条件。実装・実試験は未実施。
+  version: 1.2.0
+  description: BD-012 / BD-022 STEP 8-F整合 Approved（2026-12-30、責任者A・設計静的再検証）。MVP Release 0.1、/api/v1。FastAPI/PostgreSQL Cookieセッション、状態変更時Origin（欠落時のみReferer）とCSRF、認証/CSRF/仮パスワード応答no-store。全FastAPI応答X-Request-ID。x-rolesはBackend RBAC条件。実装・実試験は未実施。
   x-document-status: Approved
 servers:
 - url: /api/v1
@@ -90,7 +90,7 @@ paths:
     get:
       operationId: getCsrf
       summary: CSRF Token取得
-      description: '未ログイン時はログイン前Token（10分）と専用Cookie発行。ログイン済みはセッションごとのHMAC Token。失効Cookieは401。失敗を含め Cache-Control: no-store。未ログイン時の再発行は既存Tokenを原子的に置換する。匿名IP別60回/5分固定窓、61回目は429 RATE_LIMITED、Retry-After必須。認証済み取得は非計数、旧鍵は最大8時間。'
+      description: '未ログイン時はログイン前Token（10分）と専用Cookie発行。ログイン済みはセッションごとのHMAC Token。失効・無効Cookieが確定した場合のみ401と削除Set-Cookieを返しTokenは発行しない。DB障害や判定不能ではCookie削除なし。失敗を含め Cache-Control: no-store。未ログイン時の再発行は既存Tokenを原子的に置換する。匿名IP別60回/5分固定窓、61回目は429 RATE_LIMITED、Retry-After必須。認証済み取得は非計数、旧鍵は最大8時間。'
       x-requirement-ids:
       - FR-018
       x-authentication-required: false
@@ -124,7 +124,7 @@ paths:
                   csrf_token:
                     type: string
         '401':
-          $ref: '#/components/responses/AuthError401'
+          $ref: '#/components/responses/CsrfInvalidSession401'
         '429':
           $ref: '#/components/responses/CsrfError429'
         '503':
@@ -3253,6 +3253,35 @@ components:
     AuthError401:
       description: 認証されていない／無効な認証
       headers:
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+        X-Request-ID:
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
+        WWW-Authenticate:
+          required: true
+          schema:
+            type: string
+            const: Session realm="inventory"
+          description: 本システム独自のCookieセッション challenge（Bearer/Basicではない）。
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    CsrfInvalidSession401:
+      description: getCsrfで無効セッションCookie確認。Token発行なし、削除Cookieを返す。
+      headers:
+        Set-Cookie:
+          required: true
+          schema:
+            type: string
+          description: "__Host-session=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=Lax（Domainなし）"
         Cache-Control:
           required: true
           schema:

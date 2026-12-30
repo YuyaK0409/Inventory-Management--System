@@ -1,8 +1,8 @@
 # 画面遷移
 
 - 文書ID: BD-DOC-015-FLOW
-- Version: 0.2
-- Status: Draft
+- Version: 1.0
+- Status: Approved（2026-12-30、BD-022 STEP 8-F 責任者A・設計静的再検証。実装・実試験・全体承認は別）
 - 作成日: 2026-12-27
 - 親文書: [画面基本設計書](screen-design.md)
 - 関連: [画面一覧](screen-list.md)
@@ -69,6 +69,7 @@ flowchart TD
   InvList --> Purchases
   InvList -->|Admin のみ| Users
   InvList -->|ログアウト| Login
+  InvList -->|共通Headerの本人変更| Pwd
 ```
 
 ### 2.2 認証・認可
@@ -104,7 +105,7 @@ flowchart TD
   Login --> Relogin[再ログインが必要]
 ```
 
-ログインID変更時のセッション失効は BD-015-F06 の安全案である。認証設計本文への反映は変更管理とする。
+ログインID変更時のセッション失効はSTEP 8-D/Eで決定反映済み。本人失効時の遷移はSTEP 8-Fに従う。
 
 ### 2.4 受注
 
@@ -140,13 +141,13 @@ flowchart TD
   Detail -->|入庫成功| Detail
   Detail -->|入庫記録を見る| Receipt[SCR-RCV-002 入庫詳細]
   Detail --> List
-  Receipt -->|契約反映後。purchase_order_id| Detail
+  Receipt -->|purchase_order_id（必須）| Detail
   Receipt -->|一覧へ戻る| ReceiptList[SCR-RCV-001 入庫一覧]
   List --> ReceiptList
   ReceiptList --> Receipt
 ```
 
-入庫詳細から発注詳細への遷移は、`GET /api/v1/receipts/{id}` への `purchase_order_id` 追加が契約反映されたあとに成立する。現行 OpenAPI 0.1.0 では未反映である。
+入庫詳細から発注詳細への遷移は現行OpenAPI必須purchase_order_idで成立する。直接URLも同じ。
 
 ### 2.6 登録・変更とダイアログ
 
@@ -159,9 +160,11 @@ flowchart TD
   UsrEdit[SCR-USR-004 利用者変更] -->|キャンセル| UsrDetail[SCR-USR-002 利用者詳細]
   UsrNew -->|登録成功| TempDlg[DLG-USR-001 仮パスワード]
   UsrDetail -->|リセット成功| TempDlg
-  TempDlg -->|閉じる| UsrDetail
+  TempDlg -->|他人の操作で閉じる| UsrDetail
+  TempDlg -->|本人管理リセット後に閉じる| Login[SCR-AUTH-001 ログイン]
   Confirm[DLG-CMN-001 確認] -->|キャンセル| Stay[起動元画面]
-  Confirm -->|実行| Api[対象API]
+  Confirm -->|業務実行| Api[対象API]
+  Confirm -->|未保存破棄を確認| Leave[移動先へ。APIなし]
 ```
 
 ## 3. 画面遷移表
@@ -210,21 +213,21 @@ flowchart TD
 | TR-038 | SCR-POR-002 | 一覧へ戻る | なし | SCR-POR-001 |
 | TR-039 | SCR-POR-001 | 入庫一覧 | なし | SCR-RCV-001 |
 | TR-040 | SCR-RCV-001 | 詳細 | 対象あり | SCR-RCV-002 |
-| TR-041 | SCR-RCV-002 | 発注詳細 | 契約反映後の `purchase_order_id` | SCR-POR-002 |
+| TR-041 | SCR-RCV-002 | 発注詳細 | 現行必須の `purchase_order_id` | SCR-POR-002 |
 | TR-042 | SCR-CMN-001 | ユーザー管理 | Admin | SCR-USR-001 |
 | TR-043 | SCR-USR-001 | 詳細 | 対象あり | SCR-USR-002 |
 | TR-044 | SCR-USR-001 | 登録 | なし | SCR-USR-003 |
 | TR-045 | SCR-USR-002 | 変更 | 対象あり | SCR-USR-004 |
 | TR-046 | SCR-USR-003 | 登録成功 | 201 | DLG-USR-001 |
-| TR-047 | SCR-USR-004 | 保存成功 | 200 | SCR-USR-002 |
+| TR-047 | SCR-USR-004 | 保存成功 | 200、本人失効なし | SCR-USR-002 |
 | TR-048 | SCR-USR-002 | 一覧へ戻る | なし | SCR-USR-001 |
 | TR-049 | SCR-CMN-001 | ログアウト | 204 | SCR-AUTH-001 |
 | TR-050 | SCR-PRD-002 | 在庫詳細 | 対象商品あり | SCR-INV-002 |
 | TR-051 | SCR-RCV-002 | 一覧へ戻る | なし | SCR-RCV-001 |
 | TR-052 | SCR-SHP-002 | 一覧へ戻る | なし | SCR-SHP-001 |
-| TR-053 | SCR-USR-002 | パスワードリセット成功 | 200 | DLG-USR-001 |
+| TR-053 | SCR-USR-002 | パスワードリセット成功 | 200、他人対象 | DLG-USR-001 |
 | TR-054 | DLG-USR-001 | 閉じる | 登録成功後 | SCR-USR-002 |
-| TR-055 | DLG-USR-001 | 閉じる | リセット成功後 | SCR-USR-002 |
+| TR-055 | DLG-USR-001 | 閉じる | 他人のリセット成功後 | SCR-USR-002 |
 | TR-056 | SCR-PRD-003 | キャンセル | なし | SCR-PRD-001 |
 | TR-057 | SCR-PRD-004 | キャンセル | なし | SCR-PRD-002 |
 | TR-058 | SCR-SUP-003 | キャンセル | なし | SCR-SUP-001 |
@@ -232,7 +235,7 @@ flowchart TD
 | TR-060 | SCR-POR-003 | キャンセル | なし | SCR-POR-001 |
 | TR-061 | SCR-USR-003 | キャンセル | なし | SCR-USR-001 |
 | TR-062 | SCR-USR-004 | キャンセル | なし | SCR-USR-002 |
-| TR-063 | DLG-CMN-001 | 実行 | 確認済み | 起動元画面で API 実行 |
+| TR-063 | DLG-CMN-001 | 実行 | 確認済み | 起動元画面で API 実行（離脱モードはAPIなし） |
 | TR-064 | DLG-CMN-001 | キャンセル | なし | 起動元画面。API は呼ばない |
 | TR-065 | SCR-INV-001 | 検索 | SKU または商品名 | SCR-INV-001。page は 1 |
 
@@ -240,7 +243,7 @@ flowchart TD
 
 | 遷移ID | 起点 | 事象 | 画面動作 | 遷移先 |
 |---|---|---|---|---|
-| TR-E01 | SCR-AUTH-001 | 401 ログイン失敗 | 同じ画面にエラー。CSRF を取り直す | SCR-AUTH-001 |
+| TR-E01 | SCR-AUTH-001 | 401 ログイン失敗 | 同じ画面にエラー。失効Cookie確定401は削除してCSRFを一度再取得 | SCR-AUTH-001 |
 | TR-E02 | SCR-AUTH-001 | 429 | Retry-After を表示。自動再送しない | SCR-AUTH-001 |
 | TR-E03 | SCR-AUTH-001 | 403 CSRF | CSRF を取り直し、再操作を求める | SCR-AUTH-001 |
 | TR-E04 | 保護画面 | 401 未ログインまたは失効 | 保護データを破棄 | SCR-AUTH-001 |
@@ -263,7 +266,7 @@ flowchart TD
 | TR-E21 | キー必須操作 | キー喪失、再起動、期限超過 | 自動再送しない。手動照合 | 同じ画面 |
 | TR-E22 | 登録・変更画面 | 登録または保存の失敗 | 入力を残し、エラーを表示する | 同じ画面 |
 | TR-E23 | SCR-CMN-001 | ログアウト失敗 | 成功扱いにしない | 同じ画面 |
-| TR-E24 | SCR-RCV-002 | 契約未反映で発注IDが無い | 発注詳細へ進めない旨を出し、入庫一覧へ戻れる | SCR-RCV-002 |
+| TR-E24 | SCR-RCV-002 | 契約異常で必須発注IDが無い | 発注詳細へ進めない旨を出し、入庫一覧へ戻れる | SCR-RCV-002 |
 | TR-E25 | SCR-USR-004 | 409 DUPLICATE_LOGIN_ID | ログインIDの重複を表示する | SCR-USR-004 |
 | TR-E26 | DLG-CMN-002 | キー競合、期限切れ、キー喪失 | 再送ボタンを出さない | 起動元画面 |
 
@@ -322,3 +325,26 @@ Frontend の非表示は補助である。最終判定は Backend とする。
 |---|---|---|
 | 0.1 | 2026-12-27 | サイトマップ、遷移図、遷移表、認証・失効・主要業務フローを書いた |
 | 0.2 | 2026-12-27 | 入庫・出庫詳細の一覧戻り、仮パスワード表示、キャンセル、確認ダイアログ、冪等性の異常系を追加した。納品済み判定を全明細達成に直した |
+
+## BD-022 STEP 8-F（2026-12-30）
+
+画面設計1.0の決定を適用。追加・分岐遷移（既存IDは維持）：
+
+| 遷移ID | 起点 | 事象 | 条件・画面動作 | 遷移先 |
+|---|---|---|---|---|
+| TR-066 | SCR-CMN-001 | 本人パスワード変更 | 有効セッション、Admin/Staff | SCR-AUTH-002 |
+| TR-067 | SCR-USR-004 | 本人変更成功 | 改名・降格・無効化による失効、保護データ消去 | SCR-AUTH-001 |
+| TR-068 | SCR-USR-002 | 本人管理リセット成功 | 許可された200のみ。保護画面を破棄し仮パスワードを一度表示 | DLG-USR-001 |
+| TR-069 | DLG-USR-001 | 閉じる | 本人リセット後、仮パスワード消去 | SCR-AUTH-001 |
+| TR-070 | DLG-CMN-001 | 未保存破棄を確認 | 更新APIなし | 元の移動予定先 |
+| TR-071 | DLG-CMN-001 | 編集に戻る | 更新APIなし、入力保持 | 起動元 |
+| TR-E27 | SCR-AUTH-001 | getCsrf 401失効Cookie確定 | サーバの削除Cookieを適用後匿名CSRF1回だけ再取得。再失敗は手動再操作 | SCR-AUTH-001 |
+| TR-E28 | SCR-AUTH-001 | getCsrf 429 / 503等 | Retry-After尊重、無限再取得なし、障害時Cookie削除なし | SCR-AUTH-001 |
+| TR-E29 | SCR-USR-002 | 管理リセット409 LAST_ADMIN_PROTECTED | 仮パスワード表示なし | SCR-USR-002 |
+| TR-E30 | 業務更新 | 503 MAINTENANCE_MODE | 解除確認まで自動再送なし、既存キー保持、期限/復元疑義を確認 | 起動元 |
+| TR-E31 | SCR-USR-002 | 本人管理リセット結果不明 | 自動再送なし、成功/仮パスワード捏造なし、他の有効Adminで確認 | 起動元または401時ログイン |
+| TR-E32 | SCR-AUTH-002 | 仮パスワード期限切れ401 | 保護データ消去、再発行案内 | SCR-AUTH-001 |
+
+詳細から一覧へ戻る場合はメモリ上の検索条件とpageを再利用する。ログアウト・401で破棄、再読込保持は保証しない。業務フォームの未保存離脱はDLG-CMN-001を再利用（失効は即時破棄）。認証前のgetCsrf429は自動再試行しない。API・認可・CSRFは迂回しない。
+
+改訂履歴：2026-12-30 / 1.0 / STEP 8-F責任者A、横断修正・静的再検証、個別Approved（実装・全体承認とは別）。

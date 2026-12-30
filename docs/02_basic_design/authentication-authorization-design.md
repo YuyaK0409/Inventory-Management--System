@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-014
 - 文書名: 認証・認可基本設計書
-- Version: 1.2
-- Status: Approved（2026-12-30、BD-022 STEP 8-E 責任者A・設計静的再検証。実装・実試験・全体承認は別）
+- Version: 1.3
+- Status: Approved（2026-12-30、BD-022 STEP 8-F 責任者A・設計静的再検証。実装・実試験・全体承認は別）
 - 作成日: 2026-12-26
 - 対象: [BD-014 / Issue #31](https://github.com/YuyaK0409/Inventory-Management--System/issues/31) / WBS 2.14
 - 依存: BD-013。比較書1.0 Approved、ADR-004はProposed
@@ -29,7 +29,7 @@ Admin と Staff の固定 RBAC、サーバー側セッション、初期 Admin�
 - [認証方式比較書](authentication-comparison.md) 1.0 Approved
 - [DB](database-design.md) 1.0 承認済み
 - [履歴](inventory-design.md) 0.2 Draft
-- [API](api-design.md) 1.1 Approved、[openapi.yaml](openapi.yaml) 1.1.0
+- [API](api-design.md) 1.2 Approved、[openapi.yaml](openapi.yaml) 1.2.0
 - [環境設計](environment-design.md) 0.7 Approved
 - [IAM](iam-security-design.md) 0.9 Approved
 - [費用](aws-cost-design.md) 0.6 Approved
@@ -835,3 +835,10 @@ FastAPIの全応答X-Request-ID、401は独自 `WWW-Authenticate: Session realm=
 - AWSではALB appendの右端IPのみを信頼し、ALB経由がSG等で保証される通信に限定する。IPv4/IPv6を検証し、欠落・不正・未信頼経路の発行/ログインは安全側に拒否。直接公開禁止、左端の任意入力は信頼しない。Local/CIは信頼されたテスト経路のpeer IPを使い、外部から任意指定させない。
 
 現行契約：DB1.2、API1.1、OpenAPI1.1.0、権限マトリクス1.3、認証テスト1.2。BD-014-TBD-001〜006、008の設計方針は決定反映済み、具体的実装・試験条件は上記。旧TBD表は履歴。NFR-TBD-013等の残条件はレビュー記録参照。
+
+## BD-022 STEP 8-F（2026-12-30）
+
+GET /api/v1/auth/csrf が提示された __Host-session を失効・期限切れ・無効とサーバで確定した場合、401 AUTHENTICATION_REQUIRED、Session challenge、no-store、X-Request-ID、Set-Cookie: __Host-session=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=Lax（Domainなし）を返し、CSRF Tokenは発行しない。Cookie削除後、画面は保護データ・CSRF・未解決キーを破棄してログイン画面で匿名CSRFを1回だけ再取得する。再取得が401/429/503等なら自動ループせず利用者に再操作を求める（429はRetry-Afterを尊重）。DB障害・検証不能・不明な結果は503等の安全側応答としCookieを無条件に削除せず認証を迂回しない。保護APIの401は従来のchallenge・拒否を維持し、失効Cookie削除契約はgetCsrfだけに限定。複数タブの競合で新Cookieを失った場合も再認証し、旧セッションを復活させない。
+
+本人のログインID変更・降格・無効化成功で自身のセッションが失効する場合は保護データ・CSRF・操作中キーを消去し、詳細への遷移をせずログインへ。本人の管理リセット成功が許可された場合だけ、通常の保護画面を破棄して成功応答の仮パスワードを一時メモリの独立ダイアログに一度表示し、閉じる/離脱で消去してログインへ。再取得・再表示・永続保存なし。結果不明のリセットは自動再送せず、他の有効Adminによる確認・再発行へ。最後の有効Adminへの管理リセットは409のまま。他人の変更/リセットは既存詳細遷移。本人の表示名のみ変更でセッションが有効なら詳細へ。
+通常の本人パスワード変更は既存changeOwnPasswordを使用。画面のデータ破棄はサーバ失効の代替ではない。API1.2/OpenAPI1.2.0。
