@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-003
 - 文書名: AWSサービス選定書
-- Version: 0.3
-- Status: 承認済み（2026-12-19）。未決は完了にしない。0.2 は RV-BD003-001〜RV-BD003-004 を反映した
+- Version: 0.4
+- Status: Draft（BD-022 横断変更レビュー待ち。既承認の意思決定は維持し、本文差分の正式承認は未実施）
 - タスクID: BD-003
 - 関連Issue: BD-003（[#20](https://github.com/YuyaK0409/Inventory-Management--System/issues/20)）
 - 根拠: [プロジェクト計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.3、[AWS基礎学習メモ](learning/aws-fundamentals.md)、[ネットワーク基礎学習メモ](learning/network-fundamentals.md)
@@ -106,6 +106,9 @@
 | 監視 | Amazon CloudWatch | 決定済みの選定案 |
 | 監査 | AWS CloudTrail | 決定済みの選定案 |
 | 権限 | AWS IAM。最小権限 | 決定済みの選定案 |
+| 組織・アカウント | AWS Organizations（4アカウント、3 OU、一括請求） | BD-009 確定 |
+| 開発者アクセス | IAM Identity Center 組織インスタンス、内蔵ディレクトリ、Permission Set | BD-009 確定 |
+| 独立バックアップ監視 | EventBridge Scheduler、Lambda、SNS、SSM Parameter Store | BD-019 確定 |
 | 管理アクセス | AWS Systems Manager Session Manager | 決定済みの選定案 |
 | 秘密情報 | AWS Secrets Manager | 決定済みの選定案 |
 | 証明書 | AWS Certificate Manager | 決定済みの選定案 |
@@ -235,7 +238,7 @@ flowchart TB
 - EC2 は Private Application Subnet に置く。
 - RDS は Private DB Subnet に置き、インターネットから直接接続させない。
 - EC2 の外部通信は、NAT Gateway → Internet Gateway を経由する。
-- S3、ECR、CloudWatch、Secrets Manager、Systems Manager への接続は、現行の選定案では NAT Gateway を経由する。
+- S3 と ECR イメージレイヤーは S3 Gateway Endpoint（カスタムポリシー）を利用する。ECR API、CloudWatch、Secrets Manager、Systems Manager は NAT Gateway 経由を基本とする。
 - VPC Endpoint は将来の検討候補であり、今回の採用サービスにはしない。
 - ALB から Internet Gateway へ戻る矢印は置かない。戻り通信は、確立済みの接続として扱う。
 - Route Table と Security Group は図では省略する。詳細は BD-005 と BD-006 で書く。
@@ -470,7 +473,7 @@ gp3 のベースライン性能を超える IOPS やスループットは、試�
 | BD-003-TBD-003 | 暗号化方式。NFR-SEC-002 | プロジェクト責任者 | BD-007 |
 | BD-003-TBD-004 | バックアップ保存先を要件文書で確定するか。NFR-TBD-015 | プロジェクト責任者 | 基本設計の承認時 |
 | BD-003-TBD-005 | CIDR、AZ、ポート、Security Group の正式値 | プロジェクト責任者 | BD-005、BD-006 |
-| BD-003-TBD-006 | Staging と Production のそれぞれに ALB、NAT Gateway、RDS を置くか | プロジェクト責任者 | BD-009 |
+| BD-003-TBD-006 | 各 AWS 環境に ALB、NAT Gateway、RDS を配置する | プロジェクト責任者 | 決定済み（BD-009）。必要環境のみ構築・稼働 |
 | BD-003-TBD-007 | Terraform を初回手動構築の後のどの時点で使うか。NFR-CICD-008 | プロジェクト責任者 | インフラ改善の前 |
 | BD-003-TBD-008 | 不要な手動スナップショットの削除条件 | プロジェクト責任者 | 運用設計 |
 | BD-003-TBD-009 | 停止後に残す料金の上限と、削除してよいリソース | プロジェクト責任者 | BD-008、BD-023 |
@@ -481,8 +484,8 @@ gp3 のベースライン性能を超える IOPS やスループットは、試�
 | BD-003-TBD-014 | ACM の証明書検証方法 | プロジェクト責任者 | BD-006、BD-009 |
 | BD-003-TBD-015 | ALB 再作成時の DNS 更新方法 | プロジェクト責任者 | BD-009、運用設計 |
 | BD-003-TBD-016 | ドメイン、DNS、証明書検証、ALB 再作成に伴う費用 | プロジェクト責任者 | BD-008 |
-| BD-003-TBD-017 | 予備費の採否と割合。提案は予算の 10% | プロジェクト責任者 | BD-008 |
-| BD-003-TBD-018 | VPC Endpoint を NAT Gateway の補完として使うか | プロジェクト責任者 | BD-005、BD-008 |
+| BD-003-TBD-017 | 予備費 500円（10%） | プロジェクト責任者 | 決定済み BD-008 |
+| BD-003-TBD-018 | S3 Gateway Endpoint、カスタムポリシー | プロジェクト責任者 | 決定済み BD-007。#54 |
 | NFR-TBD-017 | 保留した CD を起動のたびに再承認するか | プロジェクト責任者 | 基本設計 |
 | NFR-TBD-009 | 監査ログの範囲と保存期間 | プロジェクト責任者 | 基本設計 |
 
@@ -529,3 +532,9 @@ gp3 のベースライン性能を超える IOPS やスループットは、試�
 | 0.1 | 2026-12-19 | BD-003 の初版 Draft。選定案、不採用案、費用への影響、未決事項を記録した。既存の承認済み文書は変更していない |
 | 0.2 | 2026-12-19 | RV-BD003-001〜RV-BD003-004。論理構成図の通信経路、受信と送信の区別、Session Manager の利用条件、ドメイン・DNS・ACM の未決事項、Budgets の通知遅延と予備費の提案、学習終了時の課金リソース確認を追記した。技術選定と月額 5,000円は変えていない |
 | 0.3 | 2026-12-19 | プロジェクト責任者が承認した。Status を承認済みに更新した。技術選定、費用条件、未決事項は変えていない |
+
+## BD-022 関連変更の記録（2026-12-30）
+
+Management（組織管理・一括請求）、Shared Services（Infrastructure OU、ECR共有）、Staging（NonProduction OU）、Production（Production OU）の4アカウント。Management にアプリ資源を置かない。SCP は Staging 検証から段階導入。各環境の DB・秘密情報・バックアップを分離。費用は税込5,000円以内（通常4,500円・予備500円）、最新の料金検証は BD-023 の前に行う。
+
+関連 Issue: #84、#54、#75。この変更は既決定事項の本文反映であり、新しい業務要件の承認、実装・実環境の検証、Issue の完了を意味しない。以前の版の履歴・参考試算は当時の記録として維持する。
