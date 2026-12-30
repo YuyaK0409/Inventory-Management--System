@@ -9,7 +9,7 @@
 
 Proposed
 
-本 ADR は責任者レビュー前である。Issue #29 の Close と PR #62 のマージだけでは Accepted にしない。`api-design.md` と `openapi.yaml` は Draft である。
+本 ADR は責任者レビュー前である。Issue #29 の Close と PR #62 のマージだけでは Accepted にしない。現行のAPI設計1.0・OpenAPI1.0.0はSTEP 8-D個別Approved。ADRの承認は別。
 
 ## 3. 作成日
 
@@ -112,3 +112,7 @@ BD-013/014の認証、BD-020のCI/CD、BD-021テスト設計、Phase 3のツー�
 API0.5・OpenAPI0.2.2・CI/CD1.1-draft・テスト方針0.4・RTM0.5が現行差分。型生成・契約比較方針を参照し、ツール版と実装はPhase 3で確認。契約文書とADRの個別承認は未実施。
 
 既存Status Proposed、未記入承認日を維持する。今回の記録は文書の正式承認・ADR Acceptedを意味しない。
+
+## BD-022 STEP 8-D 整合更新（2026-12-30）
+
+API1.0とOpenAPI1.0.0が個別Approved。37操作維持、ID文字列、明細100、X-Request-ID、Session challenge、表示名と入庫発注ID。契約と生成物・互換性検査は実装前/CI。ADRはProposed維持。

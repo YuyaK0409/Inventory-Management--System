@@ -179,3 +179,7 @@ Cognito Identity Pool、初期からの ElastiCache も、初期開発では使�
 FastAPI + PostgreSQL セッション、Cognito/Redis初期不採用はNFR-TBD-010、BD-014で決定済み。認証設計1.1-draft・権限1.2-draft・DB1.1-draft.3・OpenAPI0.2.2、認証テスト1.1-draftを参照（#66）。旧版の未反映記述は当時の状態。ADRの個別Accepted判定は別。
 
 既存Status Proposed、未記入承認日を維持する。今回の記録は文書の正式承認・ADR Acceptedを意味しない。
+
+## BD-022 STEP 8-D 整合更新（2026-12-30）
+
+Cookieセッションを維持し401独自Session challenge、ログインID変更時の全セッション失効・試行制限引継ぎ・監査を決定。認証文書の個別承認とADR Acceptedは別。

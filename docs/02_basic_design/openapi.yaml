@@ -1,8 +1,9 @@
 openapi: 3.1.0
 info:
   title: Inventory & Order Management API
-  version: 0.2.2
-  description: "BD-012 Draft。MVP Release 0.1の設計契約案。認証はFastAPIとPostgreSQLセッション（BD-014）。認証方式は決定済み。追加APIと変更レスポンスの JSON フィールド名は契約レビュー候補。認証・CSRF・仮パスワード応答（成功・失敗）は Cache-Control: no-store を必須とする。状態変更時は Origin（欠落時のみ Referer）を検証する。x-roles はBackendのRBAC検証条件。未承認のまま公開・実装しない。"
+  version: 1.0.0
+  description: BD-012 / BD-022 STEP 8-D Approved（2026-12-30、責任者A・設計静的再検証）。MVP Release 0.1、/api/v1。FastAPI/PostgreSQL Cookieセッション、状態変更時Origin（欠落時のみReferer）とCSRF、認証/CSRF/仮パスワード応答no-store。全FastAPI応答X-Request-ID。x-rolesはBackend RBAC条件。実装・実試験は未実施。
+  x-document-status: Approved
 servers:
 - url: /api/v1
 paths:
@@ -10,11 +11,14 @@ paths:
     get:
       operationId: getHealth
       summary: 運用ヘルスチェック（readiness）
-      description: "BD-022 STEP 7-B A。PostgreSQLへの短い読取専用接続確認が成功した場合のみ200。接続不能・クエリ失敗・タイムアウトは503。5秒未満で処理を完了できる設計とし、認証・Cookie・CSRF不要、業務データの参照・更新や秘密情報の応答なし。本文なし。"
+      description: BD-022 STEP 7-B A。PostgreSQLへの短い読取専用接続確認が成功した場合のみ200。接続不能・クエリ失敗・タイムアウトは503。5秒未満で処理を完了できる設計とし、認証・Cookie・CSRF不要、業務データの参照・更新や秘密情報の応答なし。本文なし。
       security: []
       x-authentication-required: false
       x-roles: []
-      x-requirement-ids: [NFR-AVL-001, NFR-OPS-006]
+      x-requirement-ids:
+      - NFR-AVL-001
+      - NFR-OPS-006
+      - NFR-SEC-004
       responses:
         '200':
           description: 正常（DB接続確認成功）
@@ -24,6 +28,12 @@ paths:
               schema:
                 type: string
                 const: no-store
+            X-Request-ID:
+              required: true
+              schema:
+                type: string
+                format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
         '503':
           description: 異常（DB接続確認失敗）
           headers:
@@ -32,16 +42,25 @@ paths:
               schema:
                 type: string
                 const: no-store
+            X-Request-ID:
+              required: true
+              schema:
+                type: string
+                format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
   /auth/me:
     get:
       operationId: getMe
       security:
       - cookieAuth: []
       summary: ログイン中の利用者情報
-      description: "BD-014 の最新の利用者情報とパスワード変更必須状態。変更必須ユーザーも利用可。Cache-Control: no-store。"
-      x-requirement-ids: [FR-018]
+      description: 'BD-014 の最新の利用者情報とパスワード変更必須状態。変更必須ユーザーも利用可。Cache-Control: no-store。'
+      x-requirement-ids:
+      - FR-018
       x-authentication-required: true
-      x-roles: [admin, staff]
+      x-roles:
+      - admin
+      - staff
       responses:
         '200':
           description: 成功
@@ -51,6 +70,12 @@ paths:
               schema:
                 type: string
                 const: no-store
+            X-Request-ID:
+              required: true
+              schema:
+                type: string
+                format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -59,12 +84,15 @@ paths:
           $ref: '#/components/responses/AuthError401'
         '503':
           $ref: '#/components/responses/AuthError503'
+        '500':
+          $ref: '#/components/responses/AuthError500'
   /auth/csrf:
     get:
       operationId: getCsrf
       summary: CSRF Token取得
-      description: "未ログイン時はログイン前Token（10分）と専用Cookie発行。ログイン済みはセッションごとのHMAC Token。失効Cookieは401。失敗を含め Cache-Control: no-store。未ログイン時の再発行は既存Tokenを原子的に置換する。"
-      x-requirement-ids: [FR-018]
+      description: '未ログイン時はログイン前Token（10分）と専用Cookie発行。ログイン済みはセッションごとのHMAC Token。失効Cookieは401。失敗を含め Cache-Control: no-store。未ログイン時の再発行は既存Tokenを原子的に置換する。'
+      x-requirement-ids:
+      - FR-018
       x-authentication-required: false
       security: []
       responses:
@@ -77,14 +105,21 @@ paths:
                 type: string
                 const: no-store
             Set-Cookie:
-              description: "未ログインの場合のみ __Host-login-csrf を発行または更新。HttpOnly, Secure, SameSite=Lax, Path=/, Domainなし。"
+              description: 未ログインの場合のみ __Host-login-csrf を発行または更新。HttpOnly, Secure, SameSite=Lax, Path=/, Domainなし。
               schema:
                 type: string
+            X-Request-ID:
+              required: true
+              schema:
+                type: string
+                format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
                 type: object
-                required: [csrf_token]
+                required:
+                - csrf_token
                 properties:
                   csrf_token:
                     type: string
@@ -94,6 +129,8 @@ paths:
           $ref: '#/components/responses/AuthError429'
         '503':
           $ref: '#/components/responses/AuthError503'
+        '500':
+          $ref: '#/components/responses/AuthError500'
   /auth/password:
     post:
       operationId: changeOwnPassword
@@ -101,10 +138,13 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: 自分のパスワード変更
-      description: "BD-014。変更必須ユーザーも利用可。成功時は既存セッションを失効し再ログイン。仮パスワード期限はロック後に再確認する。Cache-Control: no-store。入力フィールド名はレビュー候補。"
-      x-requirement-ids: [FR-018]
+      description: 'BD-014。変更必須ユーザーも利用可。成功時は既存セッションを失効し再ログイン。仮パスワード期限はロック後に再確認する。Cache-Control: no-store。入力フィールド名は確定契約。'
+      x-requirement-ids:
+      - FR-018
       x-authentication-required: true
-      x-roles: [admin, staff]
+      x-roles:
+      - admin
+      - staff
       requestBody:
         required: true
         content:
@@ -112,7 +152,9 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [current_password, new_password]
+              required:
+              - current_password
+              - new_password
               properties:
                 current_password:
                   type: string
@@ -134,9 +176,15 @@ paths:
                 type: string
                 const: no-store
             Set-Cookie:
-              description: "失効した __Host-session を削除する。"
+              description: 失効した __Host-session を削除する。
               schema:
                 type: string
+            X-Request-ID:
+              required: true
+              schema:
+                type: string
+                format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
         '401':
           $ref: '#/components/responses/AuthError401'
         '403':
@@ -145,6 +193,10 @@ paths:
           $ref: '#/components/responses/AuthError422'
         '503':
           $ref: '#/components/responses/AuthError503'
+        '400':
+          $ref: '#/components/responses/AuthError400'
+        '500':
+          $ref: '#/components/responses/AuthError500'
   /users/{id}/password-reset:
     post:
       operationId: resetUserPassword
@@ -152,10 +204,12 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: Adminによる仮パスワード発行
-      description: "仮パスワードを一度だけ返す。24時間有効、初回変更必須、既存セッション失効。秘密をログに残さず Cache-Control: no-store。変更必須のAdminは利用不可。フィールド名はレビュー候補。"
-      x-requirement-ids: [FR-019]
+      description: '仮パスワードを一度だけ返す。24時間有効、初回変更必須、既存セッション失効。秘密をログに残さず Cache-Control: no-store。変更必須のAdminは利用不可。フィールド名は確定契約。'
+      x-requirement-ids:
+      - FR-019
       x-authentication-required: true
-      x-roles: [admin]
+      x-roles:
+      - admin
       parameters:
       - name: id
         in: path
@@ -171,11 +225,18 @@ paths:
               schema:
                 type: string
                 const: no-store
+            X-Request-ID:
+              required: true
+              schema:
+                type: string
+                format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
                 type: object
-                required: [temporary_password]
+                required:
+                - temporary_password
                 properties:
                   temporary_password:
                     type: string
@@ -187,16 +248,21 @@ paths:
           $ref: '#/components/responses/AuthError404'
         '503':
           $ref: '#/components/responses/AuthError503'
+        '400':
+          $ref: '#/components/responses/AuthError400'
+        '422':
+          $ref: '#/components/responses/AuthError422'
+        '500':
+          $ref: '#/components/responses/AuthError500'
   /auth/login:
     post:
       operationId: login
       summary: ログイン
-      description: "BD-014 のセッション認証。ログイン前CookieとCSRFヘッダーの両方、Origin（欠落時のみReferer）を検証しTokenを一度だけ消費。成功時に新セッションCookie発行・ログイン前Cookie削除、失敗後はCSRF再取得。変更必須でもセッション発行。Cache-Control: no-store。JSONにSession IDは含めない。"
+      description: 'BD-014 のセッション認証。ログイン前CookieとCSRFヘッダーの両方、Origin（欠落時のみReferer）を検証しTokenを一度だけ消費。成功時に新セッションCookie発行・ログイン前Cookie削除、失敗後はCSRF再取得。変更必須でもセッション発行。Cache-Control: no-store。JSONにSession IDは含めない。'
       x-requirement-ids:
       - FR-018
       x-authentication-required: false
       x-roles: []
-      x-auth-contract-review-pending: true
       requestBody:
         required: true
         content:
@@ -213,13 +279,15 @@ paths:
                 type: string
                 const: no-store
             Set-Cookie:
-              description: "__Host-session の新規発行と __Host-login-csrf の削除は別々の Set-Cookie ヘッダーで返す。HttpOnly, Secure, SameSite=Lax, Path=/, Domainなし。"
+              description: __Host-session の新規発行と __Host-login-csrf の削除は別々の Set-Cookie ヘッダーで返す。HttpOnly, Secure, SameSite=Lax, Path=/, Domainなし。
               schema:
                 type: string
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -238,6 +306,8 @@ paths:
           $ref: '#/components/responses/AuthError500'
         '503':
           $ref: '#/components/responses/AuthError503'
+        '409':
+          $ref: '#/components/responses/AuthError409'
       security:
       - loginCsrfCookie: []
         csrfToken: []
@@ -248,14 +318,13 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: ログアウト
-      description: "BD-014。操作者 users 行ロック下でセッションを失効しCookieを削除する。変更必須ユーザーも利用可。Cache-Control: no-store。"
+      description: 'BD-014。操作者 users 行ロック下でセッションを失効しCookieを削除する。変更必須ユーザーも利用可。Cache-Control: no-store。'
       x-requirement-ids:
       - FR-018
       x-authentication-required: true
       x-roles:
       - admin
       - staff
-      x-auth-contract-review-pending: true
       responses:
         '204':
           description: 成功（本文なし）
@@ -266,13 +335,15 @@ paths:
                 type: string
                 const: no-store
             Set-Cookie:
-              description: "__Host-session を削除する。"
+              description: __Host-session を削除する。
               schema:
                 type: string
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
         '400':
           $ref: '#/components/responses/AuthError400'
         '401':
@@ -309,7 +380,8 @@ paths:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力最大255文字、空白のみ不可。DB/APIの文字比較・正規化は実装前に統一。
+          pattern: \S
       - name: is_active
         in: query
         schema:
@@ -319,9 +391,11 @@ paths:
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -346,14 +420,13 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: ユーザー登録
-      description: "BD-014。Adminが利用者を登録し仮パスワードをサーバで生成、24時間有効、初回変更必須。201で一度だけ返す。秘密をログに残さず Cache-Control: no-store。JSONのレスポンス形状は契約レビュー候補。"
+      description: 'BD-014。Adminが利用者を登録し仮パスワードをサーバで生成、24時間有効、初回変更必須。201で一度だけ返す。秘密をログに残さず Cache-Control: no-store。JSONのレスポンス形状は確定契約。'
       x-requirement-ids:
       - FR-019
       - FR-020
       x-authentication-required: true
       x-roles:
       - admin
-      x-auth-contract-review-pending: true
       requestBody:
         required: true
         content:
@@ -370,9 +443,11 @@ paths:
                 type: string
                 const: no-store
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
             Location:
               schema:
                 type: string
@@ -422,9 +497,11 @@ paths:
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -451,14 +528,13 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: ユーザー変更
-      description: "version必須。BD-014 のユーザー行ロック・最後の有効Admin保護・無効化/権限変更時セッション失効を適用。変更必須のAdminは利用不可。Cache-Control: no-store。"
+      description: 'version必須。BD-014 のユーザー行ロック・最後の有効Admin保護・無効化/権限変更時セッション失効を適用。変更必須のAdminは利用不可。Cache-Control: no-store。。Adminのlogin_id変更時はversion/UNIQUE照合、全session失効、旧新試行制限引継ぎ、監査を同一トランザクションで確定。'
       x-requirement-ids:
       - FR-019
       - FR-020
       x-authentication-required: true
       x-roles:
       - admin
-      x-auth-contract-review-pending: true
       parameters:
       - name: id
         in: path
@@ -481,9 +557,11 @@ paths:
                 type: string
                 const: no-store
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -529,36 +607,42 @@ paths:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力最大255文字、空白のみ不可。DB/APIの文字比較・正規化は実装前に統一。
+          pattern: \S
       - name: name
         in: query
         schema:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力最大255文字、空白のみ不可。DB/APIの文字比較・正規化は実装前に統一。
+          pattern: \S
       - name: color
         in: query
         schema:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力最大255文字、空白のみ不可。DB/APIの文字比較・正規化は実装前に統一。
+          pattern: \S
       - name: size
         in: query
         schema:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力最大255文字、空白のみ不可。DB/APIの文字比較・正規化は実装前に統一。
+          pattern: \S
       responses:
         '200':
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -583,7 +667,7 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: 商品登録
-      description: 商品と初期在庫0の行を同一トランザクションで登録する。
+      description: 商品と初期在庫0の行を同一トランザクションで登録する。。新規業務更新はメンテナンス中503 MAINTENANCE_MODE、解除確認まで自動再送しない。
       x-requirement-ids:
       - FR-001
       - FR-013
@@ -602,9 +686,11 @@ paths:
           description: 作成成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
             Location:
               schema:
                 type: string
@@ -654,9 +740,11 @@ paths:
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -683,7 +771,7 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: 商品変更
-      description: version必須。SKUコード変更・無効化はMVP対象外。
+      description: version必須。SKUコード変更・無効化はMVP対象外。。新規業務更新はメンテナンス中503 MAINTENANCE_MODE、解除確認まで自動再送しない。
       x-requirement-ids:
       - FR-014
       x-authentication-required: true
@@ -707,9 +795,11 @@ paths:
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -754,15 +844,18 @@ paths:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力最大255文字、空白のみ不可。DB/APIの文字比較・正規化は実装前に統一。
+          pattern: \S
       responses:
         '200':
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -787,7 +880,7 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: 仕入先登録
-      description: 仕入先登録
+      description: 仕入先登録。名称重複を許可しIDで区別。。新規業務更新はメンテナンス中503 MAINTENANCE_MODE、解除確認まで自動再送しない。
       x-requirement-ids:
       - FR-002
       x-authentication-required: true
@@ -805,9 +898,11 @@ paths:
           description: 作成成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
             Location:
               schema:
                 type: string
@@ -855,9 +950,11 @@ paths:
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -902,22 +999,26 @@ paths:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力最大255文字、空白のみ不可。DB/APIの文字比較・正規化は実装前に統一。
+          pattern: \S
       - name: name
         in: query
         schema:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力最大255文字、空白のみ不可。DB/APIの文字比較・正規化は実装前に統一。
+          pattern: \S
       responses:
         '200':
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -961,9 +1062,11 @@ paths:
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -1015,9 +1118,11 @@ paths:
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -1042,7 +1147,7 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: 受注登録
-      description: 全明細必須、同一SKU重複禁止。引当前として登録し、在庫は変えない。
+      description: 全明細必須、同一SKU重複禁止。引当前として登録し、在庫は変えない。。明細1〜100件、同一SKU重複・上限超過は422で全体拒否。冪等性キー必須。。新規業務更新はメンテナンス中503 MAINTENANCE_MODE、解除確認まで自動再送しない。
       x-requirement-ids:
       - FR-015
       - FR-013
@@ -1063,9 +1168,11 @@ paths:
           description: 作成成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
             Location:
               schema:
                 type: string
@@ -1118,9 +1225,11 @@ paths:
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -1167,9 +1276,11 @@ paths:
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -1197,7 +1308,7 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: 在庫引当
-      description: 全明細一括引当。引当前のみ。ロック後に在庫再確認。
+      description: 全明細一括引当。引当前のみ。ロック後に在庫再確認。。新規業務更新はメンテナンス中503 MAINTENANCE_MODE、解除確認まで自動再送しない。
       x-requirement-ids:
       - FR-007
       - FR-009
@@ -1217,9 +1328,11 @@ paths:
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -1249,7 +1362,7 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: 出庫
-      description: 引当済みのみ全明細出庫。部分出庫なし。
+      description: 引当済みのみ全明細出庫。部分出庫なし。。新規業務更新はメンテナンス中503 MAINTENANCE_MODE、解除確認まで自動再送しない。
       x-requirement-ids:
       - FR-008
       - NFR-REL-003
@@ -1269,9 +1382,11 @@ paths:
           description: 作成成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
             Location:
               schema:
                 type: string
@@ -1306,7 +1421,7 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: 受注取消・引当解除
-      description: 未出庫のみ。取消済み再操作は200で数量・履歴変更なし。出庫済みは409。 新規の有効なキーの再取消でも業務変更なしで成功結果の冪等性情報のみCOMMITする（BD-022-D03決定済み）。同一キー・異内容は既存冪等性方針に従う。
+      description: 未出庫のみ。取消済み再操作は200で数量・履歴変更なし。出庫済みは409。 新規の有効なキーの再取消でも業務変更なしで成功結果の冪等性情報のみCOMMITする（BD-022-D03決定済み）。同一キー・異内容は既存冪等性方針に従う。。新規業務更新はメンテナンス中503 MAINTENANCE_MODE、解除確認まで自動再送しない。
       x-requirement-ids:
       - EX-01
       - FR-017
@@ -1326,9 +1441,11 @@ paths:
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -1380,9 +1497,11 @@ paths:
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -1407,7 +1526,7 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: 発注登録
-      description: 登録済み仕入先・SKU、正の数量、全明細。納品前として登録。在庫は変えない。
+      description: 登録済み仕入先・SKU、正の数量、全明細。納品前として登録。在庫は変えない。。明細1〜100件、同一SKU重複・上限超過は422で全体拒否。冪等性キー必須。。新規業務更新はメンテナンス中503 MAINTENANCE_MODE、解除確認まで自動再送しない。
       x-requirement-ids:
       - FR-002
       - FR-004
@@ -1429,9 +1548,11 @@ paths:
           description: 作成成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
             Location:
               schema:
                 type: string
@@ -1484,9 +1605,11 @@ paths:
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -1534,9 +1657,11 @@ paths:
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -1584,9 +1709,11 @@ paths:
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -1611,7 +1738,7 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: 入庫登録
-      description: 発注明細単位。累計未達は納品前、全明細達成は納品済み。超過は要求全体を409で拒否（BD-017確定、許容誤差0%）。納品済みへの新規追加入庫は拒否し、成功済みキーの再送は冪等性規則に従う。
+      description: 発注明細単位。累計未達は納品前、全明細達成は納品済み。超過は要求全体を409で拒否（BD-017確定、許容誤差0%）。納品済みへの新規追加入庫は拒否し、成功済みキーの再送は冪等性規則に従う。。新規業務更新はメンテナンス中503 MAINTENANCE_MODE、解除確認まで自動再送しない。
       x-requirement-ids:
       - FR-005
       - FR-004
@@ -1634,9 +1761,11 @@ paths:
           description: 作成成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
             Location:
               schema:
                 type: string
@@ -1689,9 +1818,11 @@ paths:
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -1739,9 +1870,11 @@ paths:
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -1785,9 +1918,11 @@ paths:
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -1859,9 +1994,11 @@ paths:
           description: 成功
           headers:
             X-Request-ID:
+              required: true
               schema:
                 type: string
                 format: uuid
+              description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
           content:
             application/json:
               schema:
@@ -1898,12 +2035,12 @@ components:
     Id:
       type: string
       pattern: ^[1-9][0-9]{0,18}$
-      description: BIGINT の10進文字列（1〜9223372036854775807）。上限はサーバ側で検証する。JavaScript の整数精度対策案。
+      description: BIGINTの10進文字列（1〜9223372036854775807）。上限はサーバ側検証。JavaScript整数精度対策。
     PositiveQuantity:
       type: integer
       minimum: 1
       maximum: 2147483647
-      description: JSON整数のみ。文字列、真偽値、小数表記はPydanticの厳格な整数検証で拒否する。
+      description: JSON整数のみ。文字列、真偽値、小数表記はPydanticの厳格な整数検証で拒否する。 JSON Schema単独では1.0を識別できないため、実装・結合テストで保証。
     NonNegativeQuantity:
       type: integer
       minimum: 0
@@ -1988,6 +2125,7 @@ components:
       - status
       - code
       - request_id
+      description: 統一Problem Details。503業務メンテナンスはMAINTENANCE_MODE、再開既知ならRetry-After。401はSession challenge、FastAPIの全応答にX-Request-ID。
     LoginRequest:
       type: object
       additionalProperties: false
@@ -1996,7 +2134,8 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         password:
           type: string
           minLength: 1
@@ -2022,12 +2161,14 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         display_name:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         role:
           $ref: '#/components/schemas/Role'
       required:
@@ -2038,7 +2179,7 @@ components:
     UserCreateResponse:
       type: object
       additionalProperties: false
-      description: 仮パスワードは登録成功時の一度だけ返す。レスポンス形状は契約レビュー候補。
+      description: 仮パスワードは登録成功時の一度だけ返す。レスポンス形状は確定契約。
       properties:
         user:
           $ref: '#/components/schemas/User'
@@ -2060,12 +2201,14 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         display_name:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         role:
           $ref: '#/components/schemas/Role'
         is_active:
@@ -2083,19 +2226,21 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         display_name:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         role:
           $ref: '#/components/schemas/Role'
         is_active:
           type: boolean
         must_change_password:
           type: boolean
-          description: BD-014 のパスワード変更必須状態。フィールド名は契約レビュー候補。
+          description: BD-014 のパスワード変更必須状態。フィールド名は確定契約。
         version:
           type: integer
           minimum: 1
@@ -2124,22 +2269,26 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         name:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         color:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         size:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
       required:
       - sku_code
       - name
@@ -2157,17 +2306,20 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         color:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         size:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
       required:
       - version
       minProperties: 2
@@ -2181,22 +2333,26 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         name:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         color:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         size:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         version:
           type: integer
           minimum: 1
@@ -2224,7 +2380,8 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
       required:
       - name
     Supplier:
@@ -2237,7 +2394,8 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         created_at:
           type: string
           format: date-time
@@ -2259,22 +2417,26 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         name:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         color:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         size:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         on_hand_qty:
           $ref: '#/components/schemas/NonNegativeQuantity'
         allocated_qty:
@@ -2316,6 +2478,7 @@ components:
           items:
             $ref: '#/components/schemas/OrderItemCreate'
           minItems: 1
+          maxItems: 100
       required:
       - channel
       - items
@@ -2360,6 +2523,12 @@ components:
         updated_at:
           type: string
           format: date-time
+        created_by_display_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 現在のusers.display_name（冪等性再送は保存済み応答値）。IDは別途保持し履歴を上書きしない。
+          pattern: \S
       required:
       - id
       - channel
@@ -2368,6 +2537,7 @@ components:
       - created_by
       - created_at
       - updated_at
+      - created_by_display_name
     OrderDetail:
       type: object
       additionalProperties: false
@@ -2394,6 +2564,13 @@ components:
           items:
             $ref: '#/components/schemas/OrderItem'
           minItems: 1
+          maxItems: 100
+        created_by_display_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 現在のusers.display_name（冪等性再送は保存済み応答値）。IDは別途保持し履歴を上書きしない。
+          pattern: \S
       required:
       - id
       - channel
@@ -2403,6 +2580,7 @@ components:
       - created_at
       - updated_at
       - items
+      - created_by_display_name
     PurchaseOrderItemCreate:
       type: object
       additionalProperties: false
@@ -2425,6 +2603,7 @@ components:
           items:
             $ref: '#/components/schemas/PurchaseOrderItemCreate'
           minItems: 1
+          maxItems: 100
       required:
       - supplier_id
       - items
@@ -2469,6 +2648,12 @@ components:
         updated_at:
           type: string
           format: date-time
+        created_by_display_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 現在のusers.display_name（冪等性再送は保存済み応答値）。IDは別途保持し履歴を上書きしない。
+          pattern: \S
       required:
       - id
       - supplier_id
@@ -2477,6 +2662,7 @@ components:
       - created_by
       - created_at
       - updated_at
+      - created_by_display_name
     PurchaseOrderDetail:
       type: object
       additionalProperties: false
@@ -2503,6 +2689,13 @@ components:
           items:
             $ref: '#/components/schemas/PurchaseOrderItem'
           minItems: 1
+          maxItems: 100
+        created_by_display_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 現在のusers.display_name（冪等性再送は保存済み応答値）。IDは別途保持し履歴を上書きしない。
+          pattern: \S
       required:
       - id
       - supplier_id
@@ -2512,6 +2705,7 @@ components:
       - created_at
       - updated_at
       - items
+      - created_by_display_name
     ReceiptCreate:
       type: object
       additionalProperties: false
@@ -2538,12 +2732,22 @@ components:
           format: date-time
         received_by:
           $ref: '#/components/schemas/Id'
+        received_by_display_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 現在のusers.display_name（冪等性再送は保存済み応答値）。IDは別途保持し履歴を上書きしない。
+          pattern: \S
+        purchase_order_id:
+          $ref: '#/components/schemas/Id'
       required:
       - id
       - purchase_order_item_id
       - quantity
       - received_at
       - received_by
+      - received_by_display_name
+      - purchase_order_id
       description: 入庫記録。発注状態は発注詳細または作成時のReceiptResultを参照する。
     ReceiptResult:
       type: object
@@ -2565,6 +2769,14 @@ components:
         operation_id:
           type: string
           format: uuid
+        received_by_display_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 現在のusers.display_name（冪等性再送は保存済み応答値）。IDは別途保持し履歴を上書きしない。
+          pattern: \S
+        purchase_order_id:
+          $ref: '#/components/schemas/Id'
       required:
       - id
       - purchase_order_item_id
@@ -2573,6 +2785,8 @@ components:
       - received_by
       - purchase_order_status
       - operation_id
+      - received_by_display_name
+      - purchase_order_id
     Shipment:
       type: object
       additionalProperties: false
@@ -2586,11 +2800,18 @@ components:
           format: date-time
         shipped_by:
           $ref: '#/components/schemas/Id'
+        shipped_by_display_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 現在のusers.display_name（冪等性再送は保存済み応答値）。IDは別途保持し履歴を上書きしない。
+          pattern: \S
       required:
       - id
       - order_id
       - shipped_at
       - shipped_by
+      - shipped_by_display_name
     ShipmentResult:
       type: object
       additionalProperties: false
@@ -2636,7 +2857,8 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-          description: 文字数上限は暫定。BD-010-TBD-001 で DB と統一する。
+          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
+          pattern: \S
         changed_at:
           type: string
           format: date-time
@@ -2664,6 +2886,12 @@ components:
           anyOf:
           - $ref: '#/components/schemas/Id'
           - type: 'null'
+        changed_by_display_name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 現在のusers.display_name（冪等性再送は保存済み応答値）。IDは別途保持し履歴を上書きしない。
+          pattern: \S
       required:
       - id
       - operation_id
@@ -2678,6 +2906,7 @@ components:
       - after_qty
       - order_id
       - receipt_id
+      - changed_by_display_name
     UserPage:
       type: object
       additionalProperties: false
@@ -2972,9 +3201,11 @@ components:
       description: 構文不正・不正なリクエスト
       headers:
         X-Request-ID:
+          required: true
           schema:
             type: string
             format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
       content:
         application/problem+json:
           schema:
@@ -2988,9 +3219,11 @@ components:
             type: string
             const: no-store
         X-Request-ID:
+          required: true
           schema:
             type: string
             format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
       content:
         application/problem+json:
           schema:
@@ -2999,9 +3232,17 @@ components:
       description: 認証されていない／無効な認証
       headers:
         X-Request-ID:
+          required: true
           schema:
             type: string
             format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
+        WWW-Authenticate:
+          required: true
+          schema:
+            type: string
+            const: Session realm="inventory"
+          description: 本システム独自のCookieセッション challenge（Bearer/Basicではない）。
       content:
         application/problem+json:
           schema:
@@ -3015,9 +3256,17 @@ components:
             type: string
             const: no-store
         X-Request-ID:
+          required: true
           schema:
             type: string
             format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
+        WWW-Authenticate:
+          required: true
+          schema:
+            type: string
+            const: Session realm="inventory"
+          description: 本システム独自のCookieセッション challenge（Bearer/Basicではない）。
       content:
         application/problem+json:
           schema:
@@ -3026,9 +3275,11 @@ components:
       description: 操作権限なし
       headers:
         X-Request-ID:
+          required: true
           schema:
             type: string
             format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
       content:
         application/problem+json:
           schema:
@@ -3042,9 +3293,11 @@ components:
             type: string
             const: no-store
         X-Request-ID:
+          required: true
           schema:
             type: string
             format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
       content:
         application/problem+json:
           schema:
@@ -3053,9 +3306,11 @@ components:
       description: 対象または参照先が存在しない
       headers:
         X-Request-ID:
+          required: true
           schema:
             type: string
             format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
       content:
         application/problem+json:
           schema:
@@ -3069,9 +3324,11 @@ components:
             type: string
             const: no-store
         X-Request-ID:
+          required: true
           schema:
             type: string
             format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
       content:
         application/problem+json:
           schema:
@@ -3080,9 +3337,11 @@ components:
       description: 業務状態・数量・一意制約・更新競合・冪等性競合
       headers:
         X-Request-ID:
+          required: true
           schema:
             type: string
             format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
       content:
         application/problem+json:
           schema:
@@ -3096,9 +3355,11 @@ components:
             type: string
             const: no-store
         X-Request-ID:
+          required: true
           schema:
             type: string
             format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
       content:
         application/problem+json:
           schema:
@@ -3107,9 +3368,11 @@ components:
       description: 入力検証エラー
       headers:
         X-Request-ID:
+          required: true
           schema:
             type: string
             format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
       content:
         application/problem+json:
           schema:
@@ -3123,9 +3386,11 @@ components:
             type: string
             const: no-store
         X-Request-ID:
+          required: true
           schema:
             type: string
             format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
       content:
         application/problem+json:
           schema:
@@ -3134,9 +3399,11 @@ components:
       description: 一時的な要求制限（導入時）
       headers:
         X-Request-ID:
+          required: true
           schema:
             type: string
             format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
         Retry-After:
           schema:
             type: string
@@ -3149,9 +3416,11 @@ components:
       description: 一時的な要求制限（適用範囲は承認済み設計・残TBDに従う）
       headers:
         X-Request-ID:
+          required: true
           schema:
             type: string
             format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
         Cache-Control:
           required: true
           schema:
@@ -3169,9 +3438,11 @@ components:
       description: ログイン試行制限。Retry-After と no-store が必須。
       headers:
         X-Request-ID:
+          required: true
           schema:
             type: string
             format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
         Retry-After:
           required: true
           schema:
@@ -3189,9 +3460,11 @@ components:
       description: 内部エラー
       headers:
         X-Request-ID:
+          required: true
           schema:
             type: string
             format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
       content:
         application/problem+json:
           schema:
@@ -3205,31 +3478,35 @@ components:
             type: string
             const: no-store
         X-Request-ID:
+          required: true
           schema:
             type: string
             format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
     Error503:
-      description: 一時的な利用不可
+      description: 一時的な利用不可。業務更新のメンテナンス時はMAINTENANCE_MODE、解除確認前の自動再送禁止。
       headers:
         X-Request-ID:
+          required: true
           schema:
             type: string
             format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
         Retry-After:
+          required: false
           schema:
             type: string
-          description: 利用可能な場合の待機秒数またはHTTP日時
+          description: 解除時刻既知の場合に付与。
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
-
     AuthError503:
-      description: 一時的な利用不可
+      description: 一時的な利用不可。業務更新のメンテナンス時はMAINTENANCE_MODE、解除確認前の自動再送禁止。
       headers:
         Cache-Control:
           required: true
@@ -3237,15 +3514,17 @@ components:
             type: string
             const: no-store
         X-Request-ID:
+          required: true
           schema:
             type: string
             format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
         Retry-After:
+          required: false
           schema:
             type: string
-          description: 利用可能な場合の待機秒数またはHTTP日時
+          description: 解除時刻既知の場合に付与。
       content:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
-

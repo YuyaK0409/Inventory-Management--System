@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-014
 - 文書名: 認証・認可基本設計書
-- Version: 1.1-draft
+- Version: 1.2-draft
 - Status: Draft（BD-022 改訂差分の文書単位レビュー待ち。旧版1.0の承認履歴は維持）
 - 作成日: 2026-12-26
 - 対象: [BD-014 / Issue #31](https://github.com/YuyaK0409/Inventory-Management--System/issues/31) / WBS 2.14
@@ -138,7 +138,7 @@ Next.js と FastAPI は、ブラウザから同一 Origin で使う。Staging / 
 
 1. IP の `login_attempts` 行。ログイン要求の短い独立トランザクションだけで取る
 2. ログイン前 CSRF 行。消費または再発行の短い独立トランザクションだけで取る
-3. アカウントの `login_attempts` 行。制限判定からパスワード検証、結果に応じたカウンタ確定まで保持する
+3. アカウントの `login_attempts` 行。制限判定からパスワード検証、結果に応じたカウンタ確定まで保持する。ID変更では旧・新行を同じ決定的順序で取得しusersより先に確保（STEP 8-D節）
 4. 最後の Admin 判定、初期化 CLI、緊急復旧 CLI は、共通の transaction advisory lock
 5. 関係する `users` 行は ID 昇順で `FOR UPDATE` する。操作者と対象が異なる場合も ID 昇順を守る
 6. その後、対象の `sessions` 行を更新する
@@ -157,7 +157,7 @@ Next.js と FastAPI は、ブラウザから同一 Origin で使う。Staging / 
 5. 失敗なら同じトランザクションで失敗カウンタを更新し、COMMIT してから 401 または 429 を返す。画面へのエラー応答で ROLLBACK しない。失敗監査は別トランザクション
 6. パスワード検証に成功しても、ログイン完了前に失敗カウンタを消さない
 7. 対象 `users` 行を `FOR UPDATE` する
-8. `password_hash`、`password_changed_at`、`is_active`、`role`、`must_change_password`、仮パスワード期限を、ロック後の `clock_timestamp()` で再検証する
+8. `login_id`、`password_hash`、`password_changed_at`、`is_active`、`role`、`must_change_password`、仮パスワード期限を、ロック後の `clock_timestamp()` で再検証する
 9. 不一致ならセッションを作らず失敗にする。失敗カウンタは消さない
 10. 期限切れ未失効セッションを失効し、Last Login Wins で旧セッションを失効する
 11. アカウント行ロックを保持したまま、新セッションを INSERT し、当該アカウントの失敗カウンタを消し、成功監査をして COMMIT する
@@ -410,7 +410,7 @@ flowchart TD
 - 再有効化しても、旧セッションは復活させない
 - パスワード変更必須の利用者は、`GET /auth/me`、`GET /auth/csrf`、`POST /auth/password`、`POST /auth/logout` だけを使える
 - パスワード変更後は全セッションを失効し、再ログインさせる
-- 既存の `PATCH /users/{id}` は、表示名、Role、有効状態の変更に使う。パスワードリセットは別 API にする
+- 既存の `PATCH /users/{id}` は、ログインID、表示名、Role、有効状態の変更に使う（Adminのみ）。パスワードリセットは別 API にする
 
 ```mermaid
 stateDiagram-v2
@@ -639,7 +639,7 @@ erDiagram
 
 ### 14.1 users への追加候補
 
-既存列は維持する。`login_id` の長さは BD-010-TBD-001 のまま未決。
+既存列は維持する。login_id・display_nameはVARCHAR(255)、空文字/空白のみ拒否。文字比較・正規化は実装前にDB/APIで統一。
 
 | 論理名 | 物理名 | 型 | NULL | 制約 | 役割 |
 |---|---|---|---|---|---|
@@ -781,7 +781,7 @@ erDiagram
 | BD-014-TBD-005 | ログイン前 CSRF 発行の回数と窓 | プロジェクト責任者 | 実装前 | 実装開始前 |
 | BD-014-TBD-006 | HMAC キーローテーション時に旧キーを残す時間 | プロジェクト責任者 | 実装前。案は 8 時間 | 実装開始前 |
 | BD-014-TBD-008 | CLI 実行権限と SSM 接続権限の強制方法 | プロジェクト責任者 | インフラ構築前 | 公開前。SSM 接続だけでは CLI を実行できない |
-| BD-010-TBD-001 | `login_id` の長さ | プロジェクト責任者 | DB 変更管理 | 実装開始前 |
+| BD-010-TBD-001 | login_id最大255文字決定済み。文字比較/正規化詳細 | プロジェクト責任者 | DB/API統一 | 実装開始前 |
 | BD-006-TBD-007 | Session Manager のログ保存 | プロジェクト責任者 | BD-019 または構築前 | 公開前 |
 | Issue #30 | Close 済みだが比較書は Draft | プロジェクト責任者 | BD-022 | 基本設計承認時 |
 | ADR-004 | Proposed のまま | プロジェクト責任者 | BD-022 | 基本設計承認時 |
@@ -815,3 +815,8 @@ BD-014-TBD-007 は、CLI パスワードを本パスワードとする決定に�
 | 2026-12-26 | 0.3 Draft | 最終レビューの M-01〜M-04 と Minor、追加意思決定 5 項目を反映した。業務更新の行ロック、CSRF 消費の独立 COMMIT、試行回数の保持、CLI の非表示入力、P13 廃止、17 テーブル候補を書いた。正式承認は未実施 |
 | 2026-12-26 | 1.0 Approved | 0.3 最終レビューの残指摘を反映した。アカウント試行制限のロック保持、IP 要求回数の独立加算、CLI 本パスワードと復旧後状態、CSRF 再発行、BD-CHANGE-004 の統合案を確定した。テストは未実施。要件定義書と ADR-004 の状態は更新していない |
 
+## BD-022 STEP 8-D 整合更新（2026-12-30）
+
+AdminのログインID変更はversionとUNIQUE確認、対象の全セッション失効、アカウント試行制限引継ぎ、監査（旧/新ID、操作者、対象、結果。秘密なし）を同一トランザクションとする。旧IDは未登録IDと同じ401。ロック前に現ID候補を読み、旧/新のアカウント試行行を必要なら作成し同一比較規則の決定的な順でFOR UPDATE（同一IDは一度）。必要な最後のAdmin共通advisory lock→関係users ID昇順→sessions→監査。users取得後に現IDとversion・権限・制限候補を再検証し、不一致はROLLBACK/409。usersを保持して試行行を取り直さない。新IDに既存の試行状態があれば旧/新の有効制限・失敗回数を弱めず引き継ぎ、旧ID側の制限を消さない。IP試行行は変更しない。窓の境界、競合時集約式、行の比較・期限削除との同期は責任者が実装前に確定し境界値・同時実行試験で確認。ログインはアカウント試行行→usersの既決順序を維持し、ロック後にlogin_idも再検証、変更済みならセッション発行せず失敗。異なるIDの同時変更・ログイン、重複ID、途中障害の原子性を検証する。
+
+FastAPIの全応答X-Request-ID、401は独自 `WWW-Authenticate: Session realm="inventory"`（Bearer/Basicなし）。認証/CSRF/仮パスワード応答はno-store。OpenAPI 1.0.0 Approved。認証文書自体はDraftのまま次回文書別レビュー。

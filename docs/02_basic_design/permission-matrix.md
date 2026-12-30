@@ -1,8 +1,8 @@
 # BD-014 権限マトリクス
 
 - 文書ID: BD-DOC-014-PM
-- Version: 1.2-draft
-- Status: Draft（OpenAPI 0.2.2 の追加契約との整合レビュー待ち。既決定RBACは維持）
+- Version: 1.3-draft
+- Status: Draft（OpenAPI 1.0.0 との整合反映、文書個別レビュー待ち。既決定RBACは維持）
 - 作成日: 2026-12-26
 - 親文書: [認証・認可基本設計書](authentication-authorization-design.md)
 - 対象 Issue: [BD-014 #31](https://github.com/YuyaK0409/Inventory-Management--System/issues/31)
@@ -115,3 +115,6 @@ Admin と Staff は、Must の業務操作を同じ権限で実行できる。�
 | 2026-12-26 | 0.3 Draft | 業務更新時のロック後再確認と、CLI が HTTP 権限表の対象外であることを追記した。operation の権限自体は変えていない |
 | 2026-12-26 | 1.0 Approved | CLI 実行権限と SSM 接続権限を区別した。operation の権限自体は変えていない |
 
+## BD-022 STEP 8-D 整合更新（2026-12-30）
+
+37操作の権限と既決RBACを維持。updateUserはAdminのみ、ログインID変更時は全セッション失効・試行制限引継ぎ・監査。業務履歴の表示名は該当業務APIから取得しStaffへのユーザー管理API開放なし。401 challenge/no-store/X-Request-IDはAPI設計1.0に従う。文書Draft維持。

@@ -1,27 +1,28 @@
 # API基本設計書
 
 - 文書ID: BD-DOC-012
-- Version: 0.7
-- Status: Draft（BD-022 改訂差分の責任者承認待ち。旧版の承認履歴は維持する）
+- Version: 1.0
+- Status: Approved（2026-12-30、BD-022 STEP 8-D 責任者A・設計静的再検証。実装・実試験・全体承認は別）
 - タスクID: BD-012 / WBS 2.12 / [Issue #29](https://github.com/YuyaK0409/Inventory-Management--System/issues/29)
 - 作成日: 2026-12-25
-- API契約案: [openapi.yaml](openapi.yaml)
+- API契約: [openapi.yaml](openapi.yaml)
 - 基準: 計画書1.2、WBS0.8、スコープ0.5、機能0.7、非機能1.0（個別Approved）。現行参照は[最新版一覧](basic-design-review.md)。
-- 設計: [システム構成](system-architecture.md) 0.6（Approved）、[DB設計](database-design.md) 1.0（承認済み）、[在庫設計](inventory-design.md) 0.2 Draft、[ADR-001](../adr/ADR-001-inventory-movement-history.md) Proposed
+- 設計: [システム構成](system-architecture.md) 0.6（Approved）、[DB設計](database-design.md) 1.1（Approved）、[在庫設計](inventory-design.md) 1.0（Approved）、[ADR-001](../adr/ADR-001-inventory-movement-history.md) Proposed
 
 | Version | 日付 | 変更 |
 |---|---|---|
 | 0.1 | 2026-12-25 | BD-012 STEP 8 の14決定、API一覧、契約案、冪等性、テスト方針、変更管理を追加 |
+| 1.0 | 2026-12-30 | STEP 8-D API個別承認、OpenAPI1.0.0整合 |
 
 ## 1. 目的と範囲
 
-MVP（Release 0.1）に必要な API と、入庫・引当・出庫・未出庫取消を別操作として定義する。業務の正本はスコープと機能要件、承認済みDB設計。APIの項目・URI・エラーコードは本書の詳細提案であり、PRレビュー後に確定する。履歴の詳細は BD-011 の Draft を参照し、確定済みと偽らない。
+MVP（Release 0.1）に必要な API と、入庫・引当・出庫・未出庫取消を別操作として定義する。業務の正本はスコープと機能要件、承認済みDB設計。API項目・URI・エラーコードはOpenAPI 1.0.0と本書で確定。履歴は在庫設計1.0を参照。
 
 対象外: 発注のシステム内承認、発注取消、一部納品状態、部分引当・部分出庫、返品、棚卸し、通知、CSV、ダッシュボード、仕入先変更・無効化、商品無効化・削除、在庫直接編集、外部連携、複数倉庫、SaaS・AI機能。発注に対する実納品数量の複数回入庫は Must（FR-005）であり、一部納品という状態を持つこととは別。認証・権限は BD-014、超過入庫拒否は BD-017、画面は BD-015 の決定に従う。CI実装、DBマイグレーション、AWS構築は後続。
 
 ## 2. 責任者の意思決定
 
-以下は STEP 8 の回答で採用した方針。詳細値や契約は第3節以降の Draft。
+以下は STEP 8 の回答で採用した方針。第3節以降はSTEP 8-Dで個別承認済み。実装詳細は別。
 
 | ID | 決定 |
 |---|---|
@@ -46,8 +47,8 @@ MVP（Release 0.1）に必要な API と、入庫・引当・出庫・未出庫�
 flowchart LR
   U[Browser] -->|HTTPS| A[ALB]
   A -->|画面| F[Next.js]
-  A -->|/api/v1/*| B[FastAPI]
-  F -. "必要に応じAPIへ" .-> A
+  A -->|/api/* パス変換なし| B[FastAPI]
+  F -. "Docker内部・実行時設定" .-> B
   subgraph API
     B --> V[Pydantic / 認証・認可]
     V --> S[業務サービス]
@@ -60,8 +61,8 @@ flowchart LR
 
 - API共通接頭辞: `/api/v1`。リソース名は複数形、複数単語はハイフン区切り（例: purchase-orders）。業務操作は明示的POST。JSONの項目は snake_case。
 - GETは参照のみ、POSTは新規作成・業務操作、PATCHは一部更新。DELETEによる物理削除を提供しない。APIバージョンv1と製品Release 0.1、文書Version 0.1は別。
-- HTTP JSON UTF-8。日付時刻はタイムゾーン付きISO 8601、UTCを基準に返す。IDはDBのBIGINT IDENTITYを維持する。APIではJSでの整数精度喪失を避けるため10進文字列とする案（1〜9223372036854775807、上限はサーバ検証）。業務番号の採否は BD-010-TBD-009 / BD-015 で未決。本契約はDBのIDで識別し、order_no等を必須にしない（DBの案と変更管理で合わせるまで実装しない）。
-- 数量は整数、正の入力は1〜2147483647。増減・加算のオーバーフローも業務側で拒否。金額は現行DBに無いため追加しない。文字数の暫定上限255、文字列の空白のみ拒否、Unicode・大文字小文字等の正規化はDB制約と合意する。SKUは変更不可の案。名称・色・サイズのみ変更。商品登録時に初期在庫0の行を同一トランザクションで作成。
+- HTTP JSON UTF-8。日付時刻はタイムゾーン付きISO 8601、UTCを基準に返す。IDはDBのBIGINT IDENTITYを維持する。APIではJSでの整数精度喪失を避けるため10進文字列とする（1〜9223372036854775807、上限はサーバ検証）。DBのIDで識別し、専用伝票番号はMVPでは保持しない（BD-015-F07）。
+- 数量は整数、正の入力は1〜2147483647。増減・加算のオーバーフローも業務側で拒否。金額は現行DBに無いため追加しない。一般入力文字数の上限255、文字列の空白のみ拒否、Unicode・大文字小文字等の正規化はDB制約と合意する。SKUは変更不可。名称・色・サイズのみ変更。商品登録時に初期在庫0の行を同一トランザクションで作成。
 - リクエスト・レスポンス・内部ORMを分離。Pydantic V2のstrictなJSON整数（真偽値、文字列、浮動小数表記は拒否）とextra=forbidを候補とする。URL/queryは文字列から明示的に検証し型変換。PATCHは省略と明示nullを区別し、非NULL項目にnullは拒否。versionだけは拒否し、更新対象を1項目以上要求。レスポンスは許可リストでシリアライズし、秘密情報・パスワードハッシュ・トークンを漏らさない。既存DBのCHECK/UNIQUE/FKも維持する。
 - 作成・操作日時と操作者はサーバが確定。入力された任意のcreated_by、状態、在庫、履歴、引当数を信用しない。受注・発注は1明細以上、同一SKU重複を拒否。件数上限は詳細設計で決め、DBと性能試験に反映する。
 
@@ -109,13 +110,13 @@ flowchart LR
 | `getShipment` | GET `/shipments/{id}` | 出庫詳細 | Admin / Staff | 200 | — | FR-008、FR-010 |
 | `listInventoryMovements` | GET `/inventory-movements` | 在庫変更履歴一覧 | Admin / Staff | 200 | — | FR-010 |
 
-GETの一覧・詳細は受注/発注・履歴の参照と再送前照合のための候補。追加の業務機能を意味しない。明細一覧のアクセス権は親と同じ。リクエスト/レスポンス項目、必須性、検索パラメータ、応答スキーマの詳細は [openapi.yaml](openapi.yaml) を併読する。初回登録のレスポンスは201とLocation（取得URI）を返す案。引当・取消は200で更新後の受注、出庫は201で出庫レコードと状態、入庫は201で入庫レコードと発注状態。ログアウトは204で本文なし。
+GETの一覧・詳細は受注/発注・履歴の参照と再送前照合のための候補。追加の業務機能を意味しない。明細一覧のアクセス権は親と同じ。リクエスト/レスポンス項目、必須性、検索パラメータ、応答スキーマの詳細は [openapi.yaml](openapi.yaml) を併読する。初回登録のレスポンスは201とLocation（取得URI）を返す。引当・取消は200で更新後の受注、出庫は201で出庫レコードと状態、入庫は201で入庫レコードと発注状態。ログアウトは204で本文なし。
 
-認証は BD-014 のサーバー側 PostgreSQL セッション。LoginRequest は login_id と password、成功後は __Host-session Cookie。ログイン前は __Host-login-csrf と X-CSRF-Token、状態変更時はサーバー側 CSRF 検証と Origin 検証を行う。登録・リセットの成功時のみ仮パスワードを一度返し、認証・CSRF・仮パスワード応答は no-store。x-roles は認可実装を代替しない。OpenAPI の JSON フィールド名は契約案として、実装前に確定する。
+認証は BD-014 のサーバー側 PostgreSQL セッション。LoginRequest は login_id と password、成功後は __Host-session Cookie。ログイン前は __Host-login-csrf と X-CSRF-Token、状態変更時はサーバー側 CSRF 検証と Origin 検証を行う。登録・リセットの成功時のみ仮パスワードを一度返し、認証・CSRF・仮パスワード応答は no-store。x-roles は認可実装を代替しない。OpenAPI 1.0.0のJSONフィールド名は確定契約。
 
 ## 5. 業務操作・状態・数量
 
-| 操作 | 前提と成功時 | 在庫変化（実/引当/販売可能） | 履歴（BD-011案） |
+| 操作 | 前提と成功時 | 在庫変化（実/引当/販売可能） | 履歴（BD-011確定） |
 |---|---|---|---|
 | 受注登録 | unallocated、store/online、1明細以上 | 0/0/0 | なし |
 | 在庫引当 | unallocated → allocated、全商品充足 | 0/+q/-q | allocated・available |
@@ -135,7 +136,7 @@ READ COMMITTEDを基本とし、サービス層がトランザクション境界
 - 商品とユーザー: versionを条件とした UPDATE（idとversionが一致した行だけ変更、versionを+1）。対象なし404、競合409 VERSION_CONFLICT。画面へ再取得を促す。SQLAlchemyの適切な更新方式でDB上の競合を検知。
 - 全業務更新: BEGIN 後に操作者 users 行を FOR UPDATE し、セッション・is_active・role・must_change_password を再確認し、COMMIT/ROLLBACK まで保持する（BD-014-P18）。受注系: 続いて冪等性キー、受注ヘッダ、在庫をproduct_id昇順でロック。状態・明細・在庫をロック後に検証。入庫系: キー、発注ヘッダ、対象明細/在庫の順（DB設計と順序統一）。発注ヘッダロック中に全明細の累計を再集計。関連操作も同じ順序を遵守。デッドロックやロック待ちタイムアウトを例外処理し、必要時に全体を再実行（第9節）。
 - 実在庫>=0、0<=引当<=実在庫、販売可能=実-引当、明細の引当数合計と在庫側引当を一致させる。数量や状態だけでなく履歴も同じトランザクションに含める。
-- 出庫済・取消済の状態保護、出庫UNIQUEはキーと独立に機能する。異なるキーで同じ商品を引き当てても過剰引当しない。履歴の数量区分、理由、operation_id、外部キーは BD-011案を参照し、DB変更管理で反映。履歴はappend-only。
+- 出庫済・取消済の状態保護、出庫UNIQUEはキーと独立に機能する。異なるキーで同じ商品を引き当てても過剰引当しない。履歴の数量区分、理由、operation_id、外部キーは 在庫1.0・DB1.1に反映済み。履歴はappend-only。
 
 ```mermaid
 sequenceDiagram
@@ -197,11 +198,11 @@ sequenceDiagram
 | Operation ID | 1業務操作の複数在庫履歴を関連付け | サーバUUID、初回成功時。同じ結果の再送で再生成しない |
 | version | 更新競合の検出 | DB行の整数 |
 
-対象は入庫・引当・出庫・取消、および受注・発注登録（後二者はAI詳細提案）。その他のPOST/PATCHはキー必須とはせず、結果不明時に自動再送しない。資格情報・認証応答を冪等性テーブルに保存しない。
+対象は入庫・引当・出庫・取消、および受注・発注登録（STEP 8-D A、六操作すべて必須）。その他のPOST/PATCHはキー必須とはせず、結果不明時に自動再送しない。資格情報・認証応答を冪等性テーブルに保存しない。
 
-### 7.2 テーブル追加案
+### 7.2 冪等性テーブル
 
-DB 1.0 の基本11テーブルに idempotency_keys を追加する（本PRではDDL・ER正本の変更なし。認証に伴う別途追加は含まない）。
+DB 1.1 の17テーブル構成に idempotency_keys は統合済み。DDLは実装前。
 
 | カラム | 型（案） | 制約・意味 |
 |---|---|---|
@@ -273,14 +274,14 @@ RFC 9457を参考にapplication/problem+jsonを使用。typeはabout:blankまた
 | 201 | 新規リソース作成（Location） |
 | 204 | ログアウト成功、本文なし |
 | 400 | 不正なJSON構文等 MALFORMED_REQUEST（FastAPIの標準検証応答との差は例外ハンドラで統一） |
-| 401 | AUTHENTICATION_REQUIRED。必要な認証チャレンジはBD-013で設計 |
+| 401 | AUTHENTICATION_REQUIRED。独自Cookieセッション challenge `WWW-Authenticate: Session realm="inventory"` 必須（Bearer/Basicではない） |
 | 403 | FORBIDDEN |
 | 404 | NOT_FOUND（参照先を含む） |
 | 409 | INSUFFICIENT_STOCK、INVALID_ORDER_STATE、OVER_RECEIPT、VERSION_CONFLICT、DUPLICATE_SKU、DUPLICATE_LOGIN_ID、IDEMPOTENCY_KEY_CONFLICT、IDEMPOTENCY_KEY_EXPIRED |
 | 422 | VALIDATION_ERROR（型・空・範囲・必須・不正な明細/キー） |
 | 429 | RATE_LIMITED（制御導入時の候補） |
 | 500 | INTERNAL_ERROR（内部詳細非公開） |
-| 503 | TEMPORARILY_UNAVAILABLE、OPERATION_IN_PROGRESS（ロック待ち等） |
+| 503 | TEMPORARILY_UNAVAILABLE、OPERATION_IN_PROGRESS（ロック待ち等）、MAINTENANCE_MODE（新規業務更新拒否） |
 | 502/504 | ゲートウェイ障害・タイムアウト。DBがROLLBACK済みとは限らない |
 
 例（在庫不足）:
@@ -307,11 +308,11 @@ RFC 9457を参考にapplication/problem+jsonを使用。typeはabout:blankまた
 
 ## 10. 検索・性能
 
-- Offset方式: page=1、page_size=20、上限100（詳細候補）。OFFSET=(page-1)*page_size。APIスキーマで範囲チェックし、DB計算のオーバーフロー・過大なoffsetやタイムアウトを防ぐ上限は詳細設計。ページ範囲外は200、items=[]。
+- Offset方式: page=1、page_size=20、上限100（確定）。1受注・1発注の明細数は1〜100件、重複SKUおよび101件以上は422、業務更新なし。OFFSET=(page-1)*page_size。APIスキーマで範囲チェックし、DB計算のオーバーフロー・過大なoffsetやタイムアウトを防ぐ上限は詳細設計。ページ範囲外は200、items=[]。
 - 共通ページ応答 items、page、page_size、total。データの追加・変更でページ間重複/欠落が起こり得る。totalは同じ条件の件数を返すがREAD COMMITTEDではページ取得と件数の瞬間差があり得る。厳密な時点固定は保証しない。
 - 初期は固定ソートのみ: マスタ id ASC、在庫 product_id ASC、明細 id ASC、受注/発注 ordered_at DESC, id DESC、入出庫 received_at/shipped_at DESC, id DESC、履歴 changed_at DESC, id DESC。同時刻にidで決定する。任意のsort文字列は受け付けない。将来許可リスト方式へ拡張。検索は仕様案の列に限定、SKU等は完全一致、名称は文字列部分一致案、時間範囲は changed_from <= changed_at < changed_to。未指定はフィルタ無し。組み合わせはAND。開始>終了は422、同時刻は空範囲。
 - DBで絞り込み、SQLAlchemyのselectinload等でN+1を回避、ページを取得後に必要な関連レコードをまとめて読む。DBコネクションプールの大きさは実測してRDS接続数に合わせる。バインドパラメータを利用し、文字列連結SQLを禁止。インデックスは必要最小限のB-treeから。EXPLAINを用いて検証し、追加は実測後。
-- 実在庫と引当在庫から販売可能在庫を算出する。専用VIEWなし（D11に基づくBD-010-TBD-008の解消案）。Redis等は導入しない。古いキャッシュだけで在庫引当を判断しない。
+- 実在庫と引当在庫から販売可能在庫を算出する。専用VIEWなし（STEP 8-D確定）。Redis等は導入しない。古いキャッシュだけで在庫引当を判断しない。
 - NFR-PER-001は10人同時、10分、操作間隔1〜3秒のMVP必須条件。正常動作の必須負荷試験で必須業務が成立し、在庫・履歴不整合0件、予期しないHTTP 5xx 0件（STEP 8-B A）。意図的障害注入や想定済み業務エラーの検証は別に判定、件数と証跡を保存。PER-002/003の10,000 SKU/100,000受注、PER-004の画面p95 2秒、PER-005の通常API p95 500msはいずれも改善目標。APIのサーバ処理時間と画面時間を区別。監視方針は BD-019、詳細性能試験は BD-021。達成を保証しない。
 
 ## 11. セキュリティ・ログ
@@ -351,31 +352,31 @@ Development/StagingのSwagger UIと仕様URLは検証用途。外部Stagingは�
 | BD-012-TV-004 | 全明細引当、数量0/不足/ちょうど/超過、明細重複を拒否 | 単体・DB結合 | FR-007,009,NFR-REL-002 |
 | BD-012-TV-005 | 出庫・取消の12パターン。出庫済取消拒否、再取消不変 | 状態遷移・DB結合 | FR-008,017,EX-01 |
 | BD-012-TV-006 | 部分入庫を正しく累計、全明細達成のみdelivered、超過は要求全体拒否（BD-017 確定） | DB結合 | FR-004,005 |
-| BD-012-TV-007 | 同キー同内容・異内容、同時到着、失敗後再送、期限境界、期限超過自動再送なし | 実DB結合・クライアント | NFR-REL-003 |
+| BD-012-TV-007 | 同キー同内容・異内容、同時到着、失敗後再送、期限境界、期限超過自動再送なし。受注・発注を含む6操作すべてにキー必須、同一キー・同一内容再送と異内容409。 | 実DB結合・クライアント | NFR-REL-003 |
 | BD-012-TV-008 | 異なるキー同時引当、出庫対取消、並行入庫、デッドロック/待ち失敗 | 実DB結合 | FR-009,NFR-REL-002 |
 | BD-012-TV-009 | 履歴/応答保存失敗を注入し全ROLLBACK。COMMIT後応答喪失で保存済み結果返却 | 実DB結合 | FR-010,NFR-REL-001,003 |
 | BD-012-TV-010 | 履歴にSKU・変更者・理由・日時・前後数量・増減、数量区分、同一Operation ID。不変数量は履歴なし | DB結合 | FR-010 |
 | BD-012-TV-011 | version不一致409、状態・数量不変 | DB結合 | FR-014,019 |
 | BD-012-TV-012 | 未認証拒否、Staffユーザー操作403、無効利用者拒否、ログアウト後拒否、秘密非返却 | API結合・E2E | FR-018,019,020,NFR-SEC-004,007 |
-| BD-012-TV-013 | 201/Location、204本文なし、Problem形式、型・null/省略・追加項目、パス/ページ境界 | 契約 | FR-001〜020（MVP対象のみ） |
+| BD-012-TV-013 | 201/Location、204本文なし、Problem形式、型・null/省略・追加項目、パス/ページ境界。100/101明細、255/256文字、空白のみ、BIGINT上限超過、1.0拒否、仕入先同名成功、全応答Request ID、401 challenge、入庫発注ID/操作者表示名。 | 契約 | FR-001〜020（MVP対象のみ） |
 | BD-012-TV-014 | ページ順安定、フィルタ一致、上限100、10人負荷（正常負荷で予期しないHTTP 5xx 0件、在庫・履歴不整合0件、証跡）、N+1測定 | 結合・性能 | FR-016,NFR-PER-001〜005 |
 | BD-012-TV-015 | 生成OpenAPIと契約比較、必須追加等の互換性検知、型定義差分 | CI | BD-012-D12〜14 |
-| BD-012-TV-016 | リトライ上限、同キー再送、Retry-After、409業務エラー非再試行、504後照合 | 単体・結合 | NFR-REL-003 |
-| BD-012-TV-017 | GET /api/v1/health：DB正常200、接続不能・遅延503、認証不要、Cookie発行・業務更新・秘密出力なし、キャッシュなし | 契約・API結合 | NFR-AVL-001、NFR-OPS-006、NFR-SEC-004 |
+| BD-012-TV-016 | リトライ上限、同キー再送、Retry-After、409業務エラー非再試行、504後照合。MAINTENANCE_MODE 503で業務/在庫/履歴/キー不変、解除前再送なし、既知時Retry-After。 | 単体・結合 | NFR-REL-003 |
+| BD-012-TV-017 | GET /api/v1/health：DB正常200、接続不能・遅延503、認証不要、Cookie発行・業務更新・秘密出力なし、キャッシュなし。X-Request-ID必須。メンテナンス中もreadinessはDB接続で判定。 | 契約・API結合 | NFR-AVL-001、NFR-OPS-006、NFR-SEC-004 |
 
 ## 14. 変更管理・未決事項
 
 | ID | 内容・扱い | 担当・期限 |
 |---|---|---|
-| BD-012-TBD-001 | 認証スキーム、資格情報、初期管理者、401チャレンジ、無効化・権限細則 | 責任者 / BD-013・014 |
-| BD-012-TBD-002 | DB文字長、API ID文字列、SKU変更不可、検索・件数上限など契約詳細の承認 | 責任者 / BD-015・詳細設計前 |
-| BD-012-TBD-003 | 業務番号 order_no/purchase_order_no の採否（BD-010-TBD-009） | 責任者 / BD-015 |
+| BD-012-TBD-001 | 認証、初期Admin、独自401 challenge、ID変更安全策決定済み | 責任者 / #66、実装前ロック試験詳細 |
+| BD-012-TBD-002 | ID文字列、一般VARCHAR(255)、SKU不変、一覧20/100、伝票明細100決定済み。比較/正規化、過大offset防止の詳細残 | 責任者 / 実装前 |
+| BD-012-TBD-003 | 専用業務番号なし（BD-015-F07） | 決定済み・反映済み |
 | BD-012-TBD-004 | 超過入庫・納品済への新規追加入庫を拒否（SCOPE-TBD-007） | 決定済み BD-017 |
-| BD-012-TBD-005 | 17テーブル統合案、冪等性テーブル・履歴ER/制約のレビュー | 責任者 / #66、#83、実装前 |
+| BD-012-TBD-005 | DB17テーブル、履歴制約、冪等性統合 | STEP 8-D設計反映済み / #66、#83 / 実装前DDL・テスト詳細 |
 | BD-012-TBD-006 | 再取消は200・冪等性結果のみCOMMIT、同一入出庫は同一利用者・操作・キー（決定済み）。ハッシュ正規化、待機・期限削除・復元時の残詳細 | 責任者 / 詳細設計前 |
-| BD-012-TBD-007 | 専用VIEW不要案（BD-010-TBD-008）・性能評価 | 責任者 / DB変更管理・詳細設計前 |
+| BD-012-TBD-007 | SQL都度算出・専用VIEWなし | 決定済みSTEP 8-D / 性能評価は実装後 |
 | BD-012-TBD-008 | OpenAPI/型生成・差分チェックのツール版、採用ルール・認証確定後契約更新、ブランチ保護 | 責任者 / BD-020・021、Phase3 |
-| BD-012-TBD-009 | BD-011 Issueは完了報告済みだがmainの在庫設計は0.2 Draft、ADR-001 Proposed。版・正式承認と変更管理の照合 | 責任者 / BD-022前 |
+| BD-012-TBD-009 | 在庫1.0 Approved、ADR-001は別レビュー | STEP 8-D反映済み / ADR承認別 |
 
 変更要求Issue案（新規番号は採番時に既存Issueを照合。起票・工数変更は別タスク）:
 
@@ -388,7 +389,7 @@ Development/StagingのSwagger UIと仕様URLは検証用途。外部Stagingは�
 
 ## 15. BD-012 完了条件対応
 
-Issue #29 / WBSはMust操作一覧を作り、入庫 / 引当 / 出庫 / 未出庫取消を分けること。第4節とopenapi.yamlに全Mustと4独立操作を提示。権限・例外・CI/CD・変更影響を第5〜14節に記録。Draftの設計レビューと人の承認は未完了。アプリ・DDL・クラウド操作は行っていない。
+Issue #29 / WBSはMust操作一覧を作り、入庫 / 引当 / 出庫 / 未出庫取消を分けること。第4節とopenapi.yamlに全Mustと4独立操作を提示。権限・例外・CI/CD・変更影響を第5〜14節に記録。STEP 8-D設計レビュー・責任者承認済み。アプリ・DDL・クラウド操作は行っていない。
 
 ## 参考
 
@@ -398,14 +399,14 @@ Issue #29 / WBSはMust操作一覧を作り、入庫 / 引当 / 出庫 / 未出�
 
 ## BD-022 関連変更の記録（2026-12-30）
 
-認証契約4件・Cookie/CSRF・DB冪等性テーブルを反映済み。ヘルスチェック契約は BD-005-TBD-003 / BD-022 STEP 7-B により OpenAPI 0.2.2 に追加した。#66/#75/#77 で検証する。現時点では未実装・未承認の契約。
+認証契約4件・Cookie/CSRF・DB冪等性テーブルを反映済み。ヘルスチェック契約は BD-005-TBD-003 / BD-022 STEP 7-B により OpenAPI 0.2.2 に追加した。#66/#75/#77 で検証する。当時の契約記録。現行はOpenAPI 1.0.0 Approved、未実装。
 
 関連 Issue: #83、#71、#66。この変更は既決定事項の本文反映であり、新しい業務要件の承認、実装・実環境の検証、Issue の完了を意味しない。以前の版の履歴・参考試算は当時の記録として維持する。
 
 
 ## BD-022 再レビューによる整合補足（2026-12-30）
 
-メンテナンス状態では新規業務更新を拒否し、実行中更新の完了を確認してから停止前バックアップを取得する（BD-018 A2）。応答の具体コード・切替方式は詳細設計候補として #73 で管理し、認証失効や履歴保護を迂回しない。
+メンテナンス状態では新規業務更新を拒否し、実行中更新の完了を確認してから停止前バックアップを取得する（BD-018 A2）。HTTP 503 MAINTENANCE_MODE（再開時刻既知ならRetry-After）、新規業務データ・在庫・履歴・キーの更新なし。認可/CSRFを迂回しない。既存処理の完了・停止前バックアップを確認。再開確認後のみ、同キー・同内容・24時間内で結果不明操作を再送、期限超過/復元後は手動照合。具体的な切替・処理ドレイン方式は責任者が実装前に#73で確定。ReadinessはDB接続の可否だけを判定。
 
 
 ## BD-022 STEP 7 再レビュー差分（2026-12-30）
@@ -418,7 +419,7 @@ Issue #29 / WBSはMust操作一覧を作り、入庫 / 引当 / 出庫 / 未出�
 
 FastAPI は実際の PostgreSQL 接続を短い読取専用クエリ（例 SELECT 1）で確認し、接続不能・タイムアウト時は503を返す。DBアクセスは5秒未満に収まるよう制限し、具体的な接続・クエリの予算配分は詳細設計で確認する。Next.js は自プロセスの応答可否を判定する。認証不要の読み取り専用運用エンドポイントで、Cookie・CSRF・セッション・業務データの参照・更新を行わず、秘密情報・障害原因詳細を応答しない。
 
-GET /api/v1/health の200/503応答は本文なし、Cache-Control: no-store とする最小契約案（通常業務JSON/Problem形式とは別）。Next.js GET /health は OpenAPI の /api/v1 配下の対象外。認証不要はこの運用専用GETだけに追加し、業務APIの認可・CSRF・メンテナンス時更新拒否は維持する。実装詳細と結合試験は後続。
+GET /api/v1/health の200/503応答は本文なし、Cache-Control: no-store・X-Request-ID必須とする最小契約（通常業務JSON/Problem形式とは別）。Next.js GET /health は OpenAPI の /api/v1 配下の対象外。認証不要はこの運用専用GETだけに追加し、業務APIの認可・CSRF・メンテナンス時更新拒否は維持する。実装詳細と結合試験は後続。
 
 ## BD-022 STEP 8-B 参照整合（0.6）
 
@@ -431,3 +432,6 @@ GET /api/v1/health の200/503応答は本文なし、Cache-Control: no-store と
 ブラウザは同一オリジンの相対パス `/api/v1/*`、ALB は `/api/*` を FastAPI に振り分け、パス変換しない。必要な Next.js サーバー側通信は Docker Compose 内部ネットワークのサービス名（例 `http://backend:8000/api/v1`）を実行時設定で利用し、ALB を再経由しない。Cookie・CSRF・Origin/Referer・認証認可・no-store・Request ID の既決条件を維持し、認証情報は必要なものだけ伝達、ログに出さず、利用者別応答を共有キャッシュしない。具体的な呼出箇所・転送ヘッダー・設定名は実装前に確定（STEP 8-C A）。
 
 OpenAPI契約のURI・操作・スキーマは変更しない。既存認証・CSRF・契約観点で照合し、同一オリジン・内部経路での認証回避なし、誤った環境接続なしを実装時に検証する。Draft維持。
+
+## BD-022 STEP 8-D 個別承認（2026-12-30）
+API 1.0 / OpenAPI 1.0.0 Approved（API URL /api/v1、MVP Release 0.1は変更しない）。六操作必須キー、24時間、最大3回。成功済み同キー再送は元の応答スナップショット（表示名も当時の応答値）を返却、X-Request-IDは当該要求の新規ID。通常参照はusers結合による現在の表示名（created_by_display_name、received_by_display_name、shipped_by_display_name、changed_by_display_name）を対応IDと返す。入庫応答・参照はpurchase_order_idを発注明細経由で返す。Staffにユーザー管理APIを開放しない。仕入先名称重複可。文字列の空白のみ拒否、BIGINT上限はサーバで検証、数量の1.0/文字列/真偽値は厳格なパーサ・Pydanticで拒否（JSON Schema整数型だけでは1.0を区別しない）。401は独自Session challenge、認証/CSRF/仮パスワード成功失敗はno-store、すべてのFastAPI応答はX-Request-ID必須。認証エラー・入力エラーはProblem統一（healthのみ本文なし）。ログインID変更はAdminのみ、version・UNIQUE・全セッション失効・試行制限引継ぎ・監査を同一トランザクション（認証設計STEP 8-D節）。再試行条件にMAINTENANCE_MODEを例外として追加（解除確認前の自動再送なし）。設計承認は実装テストを意味しない。

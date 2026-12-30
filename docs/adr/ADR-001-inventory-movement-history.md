@@ -9,7 +9,7 @@
 
 Proposed
 
-`inventory-design.md` は Version 0.2、Status は Draft である。Issue #28 は CLOSED、PR #59 は MERGED だが、設計書の Version 1.0 承認記録は確認できない。そのため本 ADR は Proposed とする。
+当初 `inventory-design.md` は Version 0.2 Draftであった。現行は1.0 Approved（STEP 8-D）。Issue #28 は CLOSED、PR #59 は MERGED だが、当時は設計書のVersion 1.0承認記録がなかった。そのため本 ADR は Proposed とする。
 
 ## 3. 作成日
 
@@ -280,3 +280,7 @@ WBS 0.5 に ADR 専用タスクは無い。本 ADR の作成は、BD-011 の判�
 数量区分ごとに変更された数量だけ履歴登録、業務データ・履歴の同一トランザクションと操作者ロック、再取消不変は在庫0.4・DB1.1-draft.3・RTM0.5参照。#83を管理先とし、文書承認後に個別採否判断。
 
 既存Status Proposed、未記入承認日を維持する。今回の記録は文書の正式承認・ADR Acceptedを意味しない。
+
+## BD-022 STEP 8-D 整合更新（2026-12-30）
+
+在庫設計1.0、DB1.1の履歴記録単位・8組合せCHECK、Operation ID、再取消不変を個別承認。ADR自体はProposedを維持。
