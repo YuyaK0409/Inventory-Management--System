@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-022-REG
 - 文書名: 設計指摘登録簿
-- Version: 0.3
-- Status: Draft（レビュー記録と本登録簿の内容を確定する。基本設計全体の正式承認とは区別する）
+- Version: 0.4
+- Status: Draft（承認済み意思決定の横断反映・レビュー待ち。基本設計全体の正式承認は未実施）
 - タスクID: BD-022 / [Issue #39](https://github.com/YuyaK0409/Inventory-Management--System/issues/39)
 - 作成日: 2026-12-30
 - 親文書: [基本設計レビュー記録](basic-design-review.md)
@@ -12,6 +12,8 @@
 本書は BD-022 の指摘、TBD、Change Issue の対応表である。リスクの評価値、RTM の要件行、ADR 本文、既存 Issue の正本は置き換えない。指摘の詳細は親文書にある。
 
 本登録簿の更新だけでは、既存 Issue の期限を変えない。未決を解消済みにしない。決定済み事項を未決に戻さない。
+
+**注記（0.4）:** 以下のレビュー所見は修正前の基準コミットに対する履歴。現在の修正状況と残作業は末尾「横断整合修正の進捗」を参照する。
 
 ## 1. 文書管理情報・変更履歴
 
@@ -247,3 +249,43 @@ Issue #39 の完了条件に合わせ、残る未決の担当はプロジェク�
 | 登録簿の確認 | 未記入。0.3 の内容確定と、基本設計全体の正式承認は区別する |
 | 日付 | 未記入 |
 | 承認者 | 未記入 |
+
+## 横断整合修正の進捗（2026-12-30、PR #82）
+
+責任者の指示により、レビュー記録0.3の調査対象コミットに対する指摘を維持したまま、同一PRで関連文書の本文差分も修正した。第4節の一覧・第14節の指摘件数・元の行番号は **修正前のベースラインを評価した履歴** であり、現在のファイル状態ではない。変更後の正式承認と指摘のCloseは未実施。全体は Draft / Conditional Go、AWS構築・実装は保留。
+
+| 管理先 | 今回の反映 | 残作業・品質ゲート |
+|---|---|---|
+| #54 | S3 Gateway Endpoint、ECR API/レイヤー経路、ネットワーク・IAM | SG・経路・ポリシー全件照合、構築前レビュー |
+| #66 | DB17テーブル統合、認証API4件、Cookie/CSRF契約案、権限マトリクス | 全スキーマ、既存login/logout/user API、認証テスト、権限・Migration詳細、ADRの整合レビュー |
+| #71 | 超過入庫拒否を要件・APIに反映 | 要件と納品設計・テストの全条項照合 |
+| #73 | 税込予算、予備費、RDS停止対策、コスト・リスク本文 | バックアップ保護世代、IAM、メンテナンス契約の全体確認、最新構成再見積 |
+| #75 | 独立監視方針、認証監査MVP、ログ保管、ヘルス間隔 | 閾値・パス・成功条件、監視権限・監視テストの照合 |
+| #77 | Public、環境別Role、Shared ECR、保留再開 | 全Role信頼条件、CI/CD・リリース記録・Migration・ヘルス契約確認 |
+| #80 | 同一キー再送、カバレッジ分母、性能試験時期、RTM追記 | 全84要件・テストの再照合、BD-021各文書承認 |
+| #83 | 履歴カラム、FK、再キャンセル、DBロック順序 | ER図・制約・履歴テスト・全シーケンスの検証 |
+| #84 | 4アカウント/3OU、Identity Center内蔵ディレクトリ、CIDR、同時稼働条件、補助予算 | 全構成図・環境設定・権限の照合、費用再見積、文書別承認 |
+| #39 | WBS、リスク、計画書、レビュー記録更新 | 残工数・実績再評価、文書別承認、ADR、設計全体正式承認 |
+
+変更後も未解消の事項は対応先IssueをOpenのまま保持する。既存の対応期限を変更しない。過去の承認済み版はGit履歴で保持し、今回の改訂版をDraftとする。OpenAPI 0.2.0のフィールド名はレビュー候補であり、YAMLの完全な契約検証、Mermaidレンダリング、AWS料金の最新再計算、DB・CI・復元・実装テストは未実施。
+
+変更ファイル（本記録・登録簿以外）:
+- `docs/02_basic_design/aws-service-selection.md`
+- `docs/02_basic_design/system-architecture.md`
+- `docs/02_basic_design/iam-security-design.md`
+- `docs/02_basic_design/environment-design.md`
+- `docs/02_basic_design/aws-cost-design.md`
+- `docs/01_requirements/scope.md`
+- `docs/01_requirements/functional-requirements.md`
+- `docs/02_basic_design/inventory-design.md`
+- `docs/02_basic_design/api-design.md`
+- `docs/02_basic_design/openapi.yaml`
+- `docs/01_requirements/non-functional-requirements.md`
+- `docs/02_basic_design/compute-storage-design.md`
+- `docs/02_basic_design/network-design.md`
+- `docs/00_project/risk-register.md`
+- `docs/00_project/wbs.md`
+- `docs/02_basic_design/database-design.md`
+- `docs/00_project/project-plan.md`
+- `docs/02_basic_design/permission-matrix.md`
+- `docs/02_basic_design/requirements-traceability-matrix.md`
