@@ -1,8 +1,8 @@
 # API基本設計書
 
 - 文書ID: BD-DOC-012
-- Version: 1.0
-- Status: Approved（2026-12-30、BD-022 STEP 8-D 責任者A・設計静的再検証。実装・実試験・全体承認は別）
+- Version: 1.1
+- Status: Approved（2026-12-30、BD-022 STEP 8-E 責任者A・設計静的再検証。実装・実試験・全体承認は別）
 - タスクID: BD-012 / WBS 2.12 / [Issue #29](https://github.com/YuyaK0409/Inventory-Management--System/issues/29)
 - 作成日: 2026-12-25
 - API契約: [openapi.yaml](openapi.yaml)
@@ -435,3 +435,7 @@ OpenAPI契約のURI・操作・スキーマは変更しない。既存認証・C
 
 ## BD-022 STEP 8-D 個別承認（2026-12-30）
 API 1.0 / OpenAPI 1.0.0 Approved（API URL /api/v1、MVP Release 0.1は変更しない）。六操作必須キー、24時間、最大3回。成功済み同キー再送は元の応答スナップショット（表示名も当時の応答値）を返却、X-Request-IDは当該要求の新規ID。通常参照はusers結合による現在の表示名（created_by_display_name、received_by_display_name、shipped_by_display_name、changed_by_display_name）を対応IDと返す。入庫応答・参照はpurchase_order_idを発注明細経由で返す。Staffにユーザー管理APIを開放しない。仕入先名称重複可。文字列の空白のみ拒否、BIGINT上限はサーバで検証、数量の1.0/文字列/真偽値は厳格なパーサ・Pydanticで拒否（JSON Schema整数型だけでは1.0を区別しない）。401は独自Session challenge、認証/CSRF/仮パスワード成功失敗はno-store、すべてのFastAPI応答はX-Request-ID必須。認証エラー・入力エラーはProblem統一（healthのみ本文なし）。ログインID変更はAdminのみ、version・UNIQUE・全セッション失効・試行制限引継ぎ・監査を同一トランザクション（認証設計STEP 8-D節）。再試行条件にMAINTENANCE_MODEを例外として追加（解除確認前の自動再送なし）。設計承認は実装テストを意味しない。
+
+## BD-022 STEP 8-E（2026-12-30）
+
+OpenAPI1.1.0契約（URL /api/v1変更なし）。getCsrf匿名60/5分、429 RATE_LIMITED＋Retry-After必須。resetUserPasswordは最後の有効Adminを409 LAST_ADMIN_PROTECTEDで拒否。login_idは認証設計1.2のNFC・大小文字区別・空白・試行引継ぎ規則。再有効化は既存must_change_password等維持。ALB右端IP信頼条件と鍵ローテーションは認証設計参照。全応答X-Request-ID、401 challenge、認証等no-store維持。

@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-006
 - 文書名: IAM・Security Group設計書
-- Version: 0.8
-- Status: Approved（2026-12-30、BD-022 STEP 8-C 個別承認。基本設計全体・構築承認とは別）
+- Version: 0.9
+- Status: Approved（2026-12-30、BD-022 STEP 8-E 責任者A・設計静的再検証。実装・実試験・全体承認は別）
 - タスクID: BD-006
 - 関連Issue: BD-006（[#23](https://github.com/YuyaK0409/Inventory-Management--System/issues/23)）
 - 根拠: [計画書](../00_project/project-plan.md) 1.2、[WBS](../00_project/wbs.md) 0.8、[リスク](../00_project/risk-register.md) 0.7、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[スコープ](../01_requirements/scope.md) 0.5（Approved）。関連設計の現行版は[基本設計レビュー記録](basic-design-review.md)の最新版一覧を正とする。
@@ -975,3 +975,7 @@ Route 53 の環境別ホスト名から各 ALB へ Alias レコードを設定�
 VPC Flow Logs と Reachability Analyzer は初期の障害調査・疎通検証に必要な場合のみ利用を検討し、常時利用はインフラ改善工程へ回す。使用前に BD-023 で追加費用を確認し責任者が承認。既存の必須監視・疎通確認は維持する（STEP 8-C A）。
 
 追加Roleの権限詳細はBD-018/019/020を正とし、各ARN・信頼条件・S3 prefix・動作確認は構築前。記録RoleにECR登録・環境Deployを付けない。監視Roleに業務更新・停止権限を付けない。
+
+## BD-022 STEP 8-E（2026-12-30）
+
+環境別csrf_secretの読取はFastAPIの対象Roleのみ。CLIは対象環境Inventory-InfraAdmin限定。OperatorのSSM接続はsudo/Docker/CLI/秘密アクセスと分離し、OS・DB実行権限と操作者監査を構築前に具体化、公開前に実証。

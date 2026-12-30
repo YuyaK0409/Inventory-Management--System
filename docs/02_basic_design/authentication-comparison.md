@@ -2,14 +2,14 @@
 
 - 文書ID: BD-DOC-013
 - 文書名: 認証方式比較書
-- Version: 0.3
-- Status: Draft（責任者の方式変更を反映。文書の正式承認と NFR-TBD-010 の解消は未実施）
+- Version: 1.0
+- Status: Approved（2026-12-30、BD-022 STEP 8-E 責任者A・設計静的再検証。実装・実試験・全体承認は別）
 - 作成日: 2026-12-26
 - 対象: [BD-013 / Issue #30](https://github.com/YuyaK0409/Inventory-Management--System/issues/30) / WBS 2.13
 - 後続: [BD-014 / Issue #31](https://github.com/YuyaK0409/Inventory-Management--System/issues/31)
 - ADR: [ADR-004](../adr/ADR-004-postgresql-session-authentication.md)（Proposed）
 
-本書は BD-013 の方式比較と結論案である。WBS と Issue #30 の完了条件は、未決 NFR-TBD-010 への結論案があることである。責任者の方式変更、本書の承認、ADR の Accepted は別である。
+本書は BD-013 の方式比較と承認済み結論である。WBS と Issue #30 の完了条件は、未決 NFR-TBD-010 への結論案があることである。責任者の方式変更と本書承認は完了。ADRのAcceptedは別管理。
 
 ## 1. 目的・範囲・完了条件
 
@@ -23,7 +23,7 @@ BD-013は方式比較・基本方針・影響整理まで。初期Admin、最後
 
 文中の区分は次のとおりとする。
 
-- 責任者方針: 2026-12-26 にプロジェクト責任者が示した方式変更。比較書 Draft への記録であり、文書の正式承認ではない
+- 責任者方針: 2026-12-26 にプロジェクト責任者が示した方式変更。比較書 Draft への記録であり、当時の記録。STEP 8-Eで正式承認済み
 - 提案: 詳細設計の候補。未承認
 - 検討: 採否を後続で決める案
 - 未決: 後続タスクまたは責任者が決める事項
@@ -53,7 +53,7 @@ BD-013は方式比較・基本方針・影響整理まで。初期Admin、最後
 - API 0.1 Draft の仮契約 `POST /auth/login`（`login_id`, `password`）および `POST /auth/logout` と整合しやすい
 - 資格情報、セッション、試行制限、監査をアプリと DB の責務として学習できる
 
-この選択案は、計画書 TBD-004、NFR-TBD-010、BD-004 の「認証方式は未決」をまだ解消しない。正式な結論は、責任者の文書承認の後とする。
+STEP 8-Bで要件上の認証方式を決定反映し、STEP 8-Eで本書の正式結論とする。
 
 ### 2.1 Cognito＋Redis を初期開発で採用しない理由
 
@@ -128,9 +128,10 @@ sequenceDiagram
     participant F as FastAPI
     participant D as PostgreSQL
     U->>F: POST login_id と password
-    F->>D: login_id で利用者検索
+    F->>D: IP試行制限を確認・計数
+    F->>D: ログイン前CSRFを消費
+    F->>D: アカウント試行制限とlogin_idを確認
     F->>F: Argon2id で password を検証
-    F->>D: 試行制限を確認・更新
     F->>D: is_active と role を確認
     F->>F: Session ID を再生成
     F->>D: セッションを登録
@@ -146,18 +147,18 @@ sequenceDiagram
 
 - ログイン成功時に Session ID を再生成する。未認証時の ID を認証後に使い回さない。
 - Session ID は暗号学的乱数で作る。OWASP は少なくとも 64 bit、自前生成なら 128 bit 以上を推奨している。具体長は BD-014。
-- DB へ Session ID のハッシュを保存する案を検討する。OWASP は、セッション保管先の読み取り漏えいを脅威に含める場合、一方向の検証値保存を挙げている。採否とアルゴリズムは未決。生の Session ID はログに出さない。
+- DB へ Session ID のハッシュを保存する案を検討する。OWASP は、セッション保管先の読み取り漏えいを脅威に含める場合、一方向の検証値保存を挙げている。現行はSHA-256ハッシュ保存で確定。生の Session ID はログに出さない。
 - Cookie は Secure / HttpOnly / SameSite=Lax。CSRF Token と Origin 検証を組み合わせる。SameSite だけを CSRF 対策の代わりにしない。認証レスポンスはキャッシュしない。
 - Idle 30 分と Absolute 8 時間を両方強制する。操作による Idle 延長は Absolute を延ばさない。
 - 保護 API では、セッションの有効性と、DB 上の最新 `is_active` / `role` を確認する。
 - ログアウトはサーバー側失効のあと Cookie を削除する。失効済み Cookie の再利用は拒否する。
 - 利用者の無効化、Role 変更では、最新状態による拒否を必須とする。関連セッションの失効範囲は BD-014。
 - DB が利用不能なら認証を迂回せず安全側に失敗する。503 等の契約は BD-014。バックアップ復元で旧セッションを復活させない方針は BD-014 / BD-018 で確認する。
-- パスワード、ハッシュ、Cookie、CSRF Token は応答とログに出さない。
+- 秘密はログに出さない。Cookie、CSRF Token、仮パスワードは承認済みの専用応答のみ許可。ハッシュは応答しない。
 
 ## 6. PostgreSQL への追加・変更候補
 
-DB 1.0 は 11 テーブル構成で、`users` にパスワード列を置いていない。認証方式に依存するセッション等は BD-013 以降で検討する、と書いている。以下は変更候補であり、DB 1.0 本文は更新しない。
+以下は旧DB1.0に対する比較時の変更候補（履歴）。現行DB1.2は認証5表を含む17表である。
 
 | 候補 | 内容 | 扱い |
 |---|---|---|
@@ -176,7 +177,7 @@ Cognito プラン、MAU、Managed Login、Redis メモリ、ElastiCache は、�
 
 - 既存 RDS / EC2 でセッション参照が増えても、現行の費用前提を維持できるか
 - 監査ログの保存先と保持によるログ費用
-- Secrets Manager に pepper 等を足すか。採否は未決。BD-008 0.1 Draft の参考値は 2 シークレット
+- Pepper不採用。環境別csrf_secretをSecrets Managerに保管。既存の参考2シークレットはBD-023で再見積
 - 通常計画 4,500 円を超える場合は、構成・同時稼働時間を見直す
 
 AWS 管理者 MFA、OIDC 短期資格情報、最小権限、DB 非公開は既存要件を維持する。アプリ利用者向けの Cognito 管理 API 権限は不要になる。
@@ -204,7 +205,7 @@ AWS 管理者 MFA、OIDC 短期資格情報、最小権限、DB 非公開は既�
 
 CI は pytest、実 PostgreSQL 結合、Playwright、契約・互換性とセキュリティ検査。必須失敗を隠蔽せずマージ/公開しない。RTM・品質ゲート具体値は BD-020/021。すべて未実施の設計項目。Redis 結合と Cognito Staging 検証は、初期開発の対象から外す。
 
-## 9. 変更管理候補・未決事項・BD-014 引継ぎ
+## 9. 変更管理候補・未決事項・BD-014 引継ぎ（比較時の履歴）
 
 承認済み本文と API Draft は、変更管理の承認まで更新しない。
 
@@ -266,3 +267,7 @@ BD-014 で詳細化するもの:
 | 2026-12-26 | 0.1 Draft | STEP 8の12項目・追加3項目、比較、責務、影響と未決を記録 |
 | 2026-12-26 | 0.2 Draft | レビュー指摘を反映した。採用表現、Cognito プラン未決、`login_id` 対応、自己登録、Redis 条件、費用未試算、公式リンク、未決一覧を更新した。選択案と承認済み仕様は区別したままとする |
 | 2026-12-26 | 0.3 Draft | 責任者の方式変更を反映した。FastAPI + PostgreSQL セッションを選択案とし、Cognito / Redis / JWT / ElastiCache は初期開発で採用しない。比較、図、DB 変更候補、費用条件、BD-014 引継ぎを更新した。文書の正式承認と NFR-TBD-010 の解消は未実施 |
+
+## BD-022 STEP 8-E（2026-12-30）
+
+FastAPI＋PostgreSQLセッション、固定RBAC、SHA-256セッションIDハッシュ、Argon2id、Pepper不採用を正式承認。詳細値と試行制限・CLI・鍵・保存・品質ゲートは認証設計1.2を正とする。比較時の候補表・旧版参照は履歴であり現行の契約はDB1.2/API1.1/OpenAPI1.1.0、権限マトリクス1.3、テスト1.2。ADR-004は別管理。

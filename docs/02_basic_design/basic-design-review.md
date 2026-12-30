@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-022
 - 文書名: 基本設計レビュー記録
-- Version: 0.12
+- Version: 0.13
 - Status: Draft（承認済み意思決定の横断反映・レビュー待ち。基本設計全体の正式承認は未実施）
 - タスクID: BD-022 / WBS 2.22 / [Issue #39](https://github.com/YuyaK0409/Inventory-Management--System/issues/39)
 - 作成日: 2026-12-30
@@ -943,9 +943,9 @@ STEP 7-C時点の残作業案（STEP 8-Aで採用）は [WBS 0.8](../00_project/
 
 静的再検証：84要件ID維持、73件のテスト参照・Not Run、11件N/A、既存認証92件（適用対象必須80件、その他12件の区分維持）・関連テストID213件の参照、37 API操作・465内部参照、51スキーマのJSON Schema 2020-12メタスキーマ、権限マトリクス、17 DB表を照合。スコアとWBSの式を確認。専用OpenAPIバリデータ、Mermaid描画、実テスト・ブラウザ実機・AWS・復元・料金再計算は未実施。
 
-### 文書一覧（STEP 8-D 更新）
+### 文書一覧（STEP 8-E 更新）
 
-STEP 7-CではDraft31件が個別承認対象だった。STEP 8-Aで管理3件、STEP 8-Bで要件3件、STEP 8-CでAWS7文書を承認し、STEP 8-DでDB/API4文書を承認、対象31件中17件承認済み・14件Draft。既承認の3件、レビュー記録2件は別枠。以下はSTEP 8-D後の状態。計画書1.2・WBS0.8・リスク0.7の参照はSTEP 8-A承認時点の記録であり、現行版の状態は本一覧を正とする。学習・分析・ヒアリング原本は第4節を参照し、要件の正本と混同しない。過去版の承認履歴は維持する。旧版の根拠を記した箇所は歴史的参照であり、この一覧が現行Statusの確認先となる。
+STEP 7-CではDraft31件が個別承認対象だった。STEP 8-Aで管理3件、STEP 8-Bで要件3件、STEP 8-CでAWS7文書を承認し、STEP 8-DでDB/API4文書を承認、STEP 8-Eで認証4文書を追加承認し、対象31件中21件承認済み・10件Draft。既承認の3件、レビュー記録2件は別枠。以下はSTEP 8-E後の状態。計画書1.2・WBS0.8・リスク0.7の参照はSTEP 8-A承認時点の記録であり、現行版の状態は本一覧を正とする。学習・分析・ヒアリング原本は第4節を参照し、要件の正本と混同しない。過去版の承認履歴は維持する。旧版の根拠を記した箇所は歴史的参照であり、この一覧が現行Statusの確認先となる。
 
 | 区分 | 文書 | Version | Status |
 |---|---|---|---|
@@ -957,29 +957,29 @@ STEP 7-CではDraft31件が個別承認対象だった。STEP 8-Aで管理3件�
 | 要件 | [scope.md](../01_requirements/scope.md) | 0.5 | Approved（STEP 8-B） |
 | AWS | [aws-service-selection.md](aws-service-selection.md) | 0.6 | Approved（STEP 8-C） |
 | AWS | [system-architecture.md](system-architecture.md) | 0.6 | Approved（STEP 8-C） |
-| AWS | [network-design.md](network-design.md) | 0.6 | Approved（STEP 8-C） |
-| AWS | [iam-security-design.md](iam-security-design.md) | 0.8 | Approved（STEP 8-C） |
+| AWS | [network-design.md](network-design.md) | 0.7 | Approved（STEP 8-E） |
+| AWS | [iam-security-design.md](iam-security-design.md) | 0.9 | Approved（STEP 8-E） |
 | AWS | [compute-storage-design.md](compute-storage-design.md) | 0.7 | Approved（STEP 8-C） |
-| AWS | [aws-cost-design.md](aws-cost-design.md) | 0.5 | Approved（STEP 8-C） |
-| AWS | [environment-design.md](environment-design.md) | 0.6 | Approved（STEP 8-C） |
-| DB/API | [database-design.md](database-design.md) | 1.1 | Approved（STEP 8-D） |
+| AWS | [aws-cost-design.md](aws-cost-design.md) | 0.6 | Approved（STEP 8-E） |
+| AWS | [environment-design.md](environment-design.md) | 0.7 | Approved（STEP 8-E） |
+| DB/API | [database-design.md](database-design.md) | 1.2 | Approved（STEP 8-E） |
 | DB/API | [inventory-design.md](inventory-design.md) | 1.0 | Approved（STEP 8-D） |
-| DB/API | [api-design.md](api-design.md) | 1.0 | Approved（STEP 8-D） |
-| DB/API | [openapi.yaml](openapi.yaml) | 1.0.0 | Approved（STEP 8-D） |
-| 認証 | [authentication-comparison.md](authentication-comparison.md) | 0.3 | Draft |
-| 認証 | [authentication-authorization-design.md](authentication-authorization-design.md) | 1.2-draft | Draft |
-| 認証 | [permission-matrix.md](permission-matrix.md) | 1.3-draft | Draft |
-| 認証 | [authentication-test-cases.md](authentication-test-cases.md) | 1.2-draft | Draft |
-| 画面 | [screen-design.md](screen-design.md) | 0.5 | Draft |
+| DB/API | [api-design.md](api-design.md) | 1.1 | Approved（STEP 8-E） |
+| DB/API | [openapi.yaml](openapi.yaml) | 1.1.0 | Approved（STEP 8-E） |
+| 認証 | [authentication-comparison.md](authentication-comparison.md) | 1.0 | Approved（STEP 8-E） |
+| 認証 | [authentication-authorization-design.md](authentication-authorization-design.md) | 1.2 | Approved（STEP 8-E） |
+| 認証 | [permission-matrix.md](permission-matrix.md) | 1.3 | Approved（STEP 8-E） |
+| 認証 | [authentication-test-cases.md](authentication-test-cases.md) | 1.2 | Approved（STEP 8-E） |
+| 画面 | [screen-design.md](screen-design.md) | 0.6 | Draft |
 | 画面 | [screen-list.md](screen-list.md) | 0.2 | Draft |
 | 画面 | [screen-transition.md](screen-transition.md) | 0.2 | Draft |
-| 運用 | [backup-recovery-design.md](backup-recovery-design.md) | 0.4 | Draft |
-| 運用 | [monitoring-logging-design.md](monitoring-logging-design.md) | 1.3-draft | Draft |
+| 運用 | [backup-recovery-design.md](backup-recovery-design.md) | 0.5 | Draft |
+| 運用 | [monitoring-logging-design.md](monitoring-logging-design.md) | 1.4-draft | Draft |
 | 運用 | [ci-cd-design.md](ci-cd-design.md) | 1.3-draft | Draft |
 | 運用 | [ci-cd-runbook.md](ci-cd-runbook.md) | 1.2-draft | Draft |
-| 品質 | [test-strategy.md](test-strategy.md) | 0.7 | Draft |
-| 品質 | [requirements-traceability-matrix.md](requirements-traceability-matrix.md) | 0.8 | Draft |
-| 品質 | [test-management-rules.md](test-management-rules.md) | 0.5 | Draft |
+| 品質 | [test-strategy.md](test-strategy.md) | 0.8 | Draft |
+| 品質 | [requirements-traceability-matrix.md](requirements-traceability-matrix.md) | 0.9 | Draft |
+| 品質 | [test-management-rules.md](test-management-rules.md) | 0.6 | Draft |
 | 承認済み維持 | [requirements-review.md](../01_requirements/requirements-review.md) | 0.4 | 承認済み |
 | 承認済み維持 | [purchase-order-boundary.md](purchase-order-boundary.md) | 1.0 | 承認済み |
 | 承認済み維持 | [delivery-receipt-design.md](delivery-receipt-design.md) | 1.0 | 承認済み |
@@ -1071,3 +1071,9 @@ ADR-001/002/003/004/006はProposed、005/007/008はAccepted。決定の採用と
 4文書の個別承認。認証・画面・運用・RTMは参照/差分のみ更新しDraftを維持。ADRは個別承認対象外。納品設計の既承認仕様を維持。残TBDは責任者が既存期限までに詳細化：文字比較と正規化、DB型/DDL/GRANT/Migration、キー期限削除・復元照合、認証競合詳細、メンテナンス切替、APIタイムアウト・過大offset、CI契約検査、実証試験。#39/#66/#71/#73/#80/#83をOpenのまま維持、既存期限変更なし。基本設計全体未承認、次はSTEP 8-E（認証関連4文書）。
 
 静的再検証：YAML重複キーなし、37操作・475内部参照・51 JSON Schemaメタスキーマ、311レスポンス（36件の401 challenge、認証系60件no-store）・すべてX-Request-ID、権限マトリクス、6操作キー必須、1/100/101明細と255/256文字・空白のSchema境界、84要件ID・Not Run73/N/A11、DB17表・承認版を確認。専用OpenAPI validator、Pydanticの実検証、DB実DDL/Migration・同時実行・負荷・復元・AWS・実アプリテストは未実施。BIGINT数値上限と1.0の拒否はサーバ実装試験条件として残す。
+
+## BD-022 STEP 8-E（2026-12-30）
+
+STEP 8-E 責任者A全16件：比較書1.0、認証設計1.2、権限マトリクス1.3、認証テスト1.2の4文書を個別承認。Pepperなし、失効7日、弱リスト、環境別Secrets Manager、鍵最大8h、匿名CSRF60/5分、InfraAdmin限定CLI、NFCログインIDと試行引継ぎ、再有効化状態維持、最後の有効Adminリセット409、ALB信頼IP、全92認証ケース必須を横断反映。BD-014-TBD-001〜006/008の設計決定は反映済み。出典/ライセンス、鍵切替手順、OS/DB強制権限、DDL/Migration、負荷・実環境試験は責任者が実装/構築/公開前に確認。#39/#66/#73/#75/#77/#80の既存状態・期限を維持。ADR-004 Proposed維持。31件中21件承認済み・10件Draft。基本設計全体未承認、mainマージ・Issue Close・AWS作成なし。
+
+静的再検証PASS：37操作・477内部参照・51 JSON Schemaメタスキーマ・312応答（401 challenge 36、認証no-store 61、全X-Request-ID）、必須冪等性6操作、17DBテーブル、84要件（73 Not Run/11 N/A）、認証92必須IDとRTM参照、CSRF429 Retry-After、reset409、4文書承認版。専用OpenAPI validator、Mermaid描画、実装・DB・ブラウザ・負荷・AWS・復元実試験は未実施。

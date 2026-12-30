@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-009
 - 文書名: 環境設計書
-- Version: 0.6
-- Status: Approved（2026-12-30、BD-022 STEP 8-C 個別承認。基本設計全体・構築承認とは別）
+- Version: 0.7
+- Status: Approved（2026-12-30、BD-022 STEP 8-E 責任者A・設計静的再検証。実装・実試験・全体承認は別）
 - タスクID: BD-009
 - 関連Issue: BD-009（[#26](https://github.com/YuyaK0409/Inventory-Management--System/issues/26)）
 - 根拠: [計画書](../00_project/project-plan.md) 1.2、[WBS](../00_project/wbs.md) 0.8、[リスク](../00_project/risk-register.md) 0.7、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[スコープ](../01_requirements/scope.md) 0.5（Approved）。関連設計の現行版は[基本設計レビュー記録](basic-design-review.md)の最新版一覧を正とする。
@@ -967,3 +967,7 @@ Route 53 の環境別ホスト名から各 ALB へ Alias レコードを設定�
 Organizations 全体で税込月額5,000円以内、通常計画4,500円、予備500円。BD-023 の最新再見積・承認前に構築しない。旧単価・旧試算は履歴。
 
 環境別 RDS 自動バックアップ7日・PITR と S3 論理バックアップ（NFR-TBD-015 決定済み）。稼働中20時間ごとの取得予定、停止前取得、独立監視1時間、RPO24時間を別判定。失敗時は5分間隔最大2回自動再試行、以降は運用者対応、成功まで計画停止しない。daily/ 通常7日、protected/ は通常 Lifecycle 対象外。最後の正常復元可能世代を次の成功まで保持し、手動スナップショット削除は7日経過・次正常世代・運用者承認、保護世代除外（BD-018/019）。
+
+## BD-022 STEP 8-E（2026-12-30）
+
+csrf_secretは環境別Secrets Manager、Local/CIは独立テスト鍵。通常切替は最大8hの旧鍵猶予、漏えいは即時失効・影響セッション失効。Next.jsへ渡さない。

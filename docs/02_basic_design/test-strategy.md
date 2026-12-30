@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-021
 - 文書名: テスト方針書
-- Version: 0.7
+- Version: 0.8
 - Status: Draft（BD-022 改訂差分の責任者承認待ち。旧版の承認履歴は維持する）
 - タスクID: BD-021 / WBS 2.21 / [Issue #38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)
 - 作成日: 2026-12-29
@@ -420,3 +420,7 @@ NFR-PER-001/BD-012-TV-014の正常動作の必須負荷試験で、予期しな�
 ## BD-022 STEP 8-C（0.7）
 
 AWS 7文書は個別Approved。構築前の権限・ネットワーク・費用確認と構築後の実検証を分ける。既存RTMのNFR-SEC-001/002/003/005・NFR-CICD-007・NFR-PER-001の条件にRoute 53/ACM、環境別到達制御、IMDS/Run As否定試験、同一Digestの実行時設定・認証保護を関連付ける。k6必須・Locust任意、HTTP 5xx 0件を維持。実行結果未実施。
+
+## BD-022 STEP 8-E（2026-12-30）
+
+認証92件すべて必須。実DB、単体・結合・Playwrightの適用対象をCIゲート、実ALB/HTTPS/SSMはStaging公開ゲート。模擬試験で実環境合格にしない。

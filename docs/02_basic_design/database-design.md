@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-010
 - 文書名: データベース基本設計書
-- Version: 1.1
-- Status: Approved（2026-12-30、BD-022 STEP 8-D 責任者A・設計静的再検証。実装・実試験・全体承認は別）
+- Version: 1.2
+- Status: Approved（2026-12-30、BD-022 STEP 8-E 責任者A・設計静的再検証。実装・実試験・全体承認は別）
 - タスクID: BD-010
 - 関連Issue: BD-010（[#27](https://github.com/YuyaK0409/Inventory-Management--System/issues/27)）
 - 根拠: [プロジェクト計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[To-Be](../01_requirements/to-be.md) 0.4 Draft、[システム構成設計書](system-architecture.md) 0.3 承認済み、[AWSサービス選定書](aws-service-selection.md) 0.3 承認済み、[コンピューティング・ストレージ設計書](compute-storage-design.md) 0.3 Draft、[環境設計書](environment-design.md) 0.1 Draft
@@ -976,14 +976,14 @@ Version 1.0 は、責任者承認により確定した。後続タスクの未�
 | 論理名 | 物理名 | 型 | NULL | 制約 |
 |---|---|---|---|---|
 | ID | `id` | BIGINT IDENTITY | 不可 | PK |
-| 単位 | `scope_type` | VARCHAR | 不可 | CHECK (`account`, `ip`) |
+| 単位 | `scope_type` | VARCHAR | 不可 | CHECK (`account`, `ip`, `csrf_ip`) |
 | 対象 | `scope_key` | VARCHAR | 不可 | `login_id` または IP |
 | 窓開始 | `window_started_at` | TIMESTAMPTZ | 不可 | なし |
 | 回数 | `attempt_count` | INTEGER | 不可 | `attempt_count >= 0` |
 | 制限解除 | `locked_until` | TIMESTAMPTZ | 可 | なし |
 | 更新日時 | `updated_at` | TIMESTAMPTZ | 不可 | なし |
 
-`UNIQUE (scope_type, scope_key)`。アカウント行の `attempt_count` は失敗回数、IP 行の `attempt_count` はログイン要求回数である。
+`UNIQUE (scope_type, scope_key)`。アカウント行の `attempt_count` は失敗回数、ip行はログイン要求回数、csrf_ip行は匿名CSRF発行要求回数である。
 
 ### login_csrf_tokens
 
@@ -1048,3 +1048,7 @@ UNIQUE(user_id, operation, idempotency_key)、expires_atのB-tree、PK/UNIQUEの
 
 ## BD-022 STEP 8-D 個別承認（2026-12-30）
 Version 1.1 Approved。17テーブル、数量・履歴CHECK、外部キー、排他、再取消、六操作の冪等性、専用伝票番号なし、仕入先同名許容、販売可能在庫のSQL算出を確定。ログインID変更時は旧/新のアカウント試行行→必要なAdmin共通advisory lock→関係users ID昇順→sessions→監査の順で原子的に更新する（認証設計のSTEP 8-D節参照）。ログイン後の再検証に login_id を含める。DDL、Migration、GRANT、実DB結合検証は未実施。正規化・型の詳細、期限削除ジョブ、復元後照合、PostgreSQL版は責任者が実装/構築前に確定。過去版の記録は歴史的参照。
+
+## BD-022 STEP 8-E（2026-12-30）
+
+17表を維持。認証設計1.2のNFC・大小文字区別・前後空白拒否・正規化後255文字のlogin_idを一意制約と試行キーに適用。旧新試行行の保守的合算・期限継承とロック順は同設計の通り。scope_type=csrf_ipを追加、独立60/5分。失効7日、CSRF期限後24h、試行窓/ロック終了後24h、監査90日。保守権限・行ロック再確認。最後の有効Adminリセットは共通advisory lockで409、再有効化は変更必須状態と期限を保持。鍵選択に既存csrf_token_hashを利用。DDL/GRANT/Migration・実DB検証は未実施。

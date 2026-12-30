@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-021-TM
 - 文書名: テスト管理ルール
-- Version: 0.5
+- Version: 0.6
 - Status: Draft（最終レビュー指摘を反映済み。Version 1.0 / Approved にはしない）
 - タスクID: BD-021 / [Issue #38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)
 - 作成日: 2026-12-29
@@ -362,3 +362,7 @@ NFR-PER-001（初回MVPリリース前・Staging）の既存BD-012-TV-014に、1
 ## BD-022 STEP 8-C（0.5）
 
 既存IDを維持。AWS構築前/構築後の設計確認・IAM否定試験（IMDSv2必須・必要主体のみ成功・不要主体拒否、Run As通常運用権限昇格拒否、環境別権限分離）と、外部公開前のDNS/HTTPS、同一Digest/内部経路認証の検証証跡を既存NFR-SEC-001/002/003/005・NFR-CICD-007の確認条件として関連付ける。テスト実装時に詳細化、実行結果は未計測。Flow Logs/Reachability Analyzerは任意・費用確認前利用なし。
+
+## BD-022 STEP 8-E（2026-12-30）
+
+認証92件はSTEP 8-Eで明示的に必須化（既存12候補を昇格）。既存ID・分母・証跡、Not Run維持。実環境ゲートを分離。

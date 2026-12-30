@@ -183,3 +183,7 @@ FastAPI + PostgreSQL セッション、Cognito/Redis初期不採用はNFR-TBD-01
 ## BD-022 STEP 8-D 整合更新（2026-12-30）
 
 Cookieセッションを維持し401独自Session challenge、ログインID変更時の全セッション失効・試行制限引継ぎ・監査を決定。認証文書の個別承認とADR Acceptedは別。
+
+## STEP 8-E（2026-12-30）
+
+比較書1.0・認証設計1.2・権限マトリクス1.3・認証テスト1.2を個別承認。Pepper不採用、鍵・保存・試行制限・CLI等の決定は認証設計参照。ADR自体のProposedは維持し、基本設計全体承認とは区別する。

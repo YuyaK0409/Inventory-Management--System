@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Inventory & Order Management API
-  version: 1.0.0
-  description: BD-012 / BD-022 STEP 8-D Approved（2026-12-30、責任者A・設計静的再検証）。MVP Release 0.1、/api/v1。FastAPI/PostgreSQL Cookieセッション、状態変更時Origin（欠落時のみReferer）とCSRF、認証/CSRF/仮パスワード応答no-store。全FastAPI応答X-Request-ID。x-rolesはBackend RBAC条件。実装・実試験は未実施。
+  version: 1.1.0
+  description: BD-012 / BD-022 STEP 8-E整合 Approved（2026-12-30、責任者A・設計静的再検証）。MVP Release 0.1、/api/v1。FastAPI/PostgreSQL Cookieセッション、状態変更時Origin（欠落時のみReferer）とCSRF、認証/CSRF/仮パスワード応答no-store。全FastAPI応答X-Request-ID。x-rolesはBackend RBAC条件。実装・実試験は未実施。
   x-document-status: Approved
 servers:
 - url: /api/v1
@@ -90,7 +90,7 @@ paths:
     get:
       operationId: getCsrf
       summary: CSRF Token取得
-      description: '未ログイン時はログイン前Token（10分）と専用Cookie発行。ログイン済みはセッションごとのHMAC Token。失効Cookieは401。失敗を含め Cache-Control: no-store。未ログイン時の再発行は既存Tokenを原子的に置換する。'
+      description: '未ログイン時はログイン前Token（10分）と専用Cookie発行。ログイン済みはセッションごとのHMAC Token。失効Cookieは401。失敗を含め Cache-Control: no-store。未ログイン時の再発行は既存Tokenを原子的に置換する。匿名IP別60回/5分固定窓、61回目は429 RATE_LIMITED、Retry-After必須。認証済み取得は非計数、旧鍵は最大8時間。'
       x-requirement-ids:
       - FR-018
       x-authentication-required: false
@@ -126,7 +126,7 @@ paths:
         '401':
           $ref: '#/components/responses/AuthError401'
         '429':
-          $ref: '#/components/responses/AuthError429'
+          $ref: '#/components/responses/CsrfError429'
         '503':
           $ref: '#/components/responses/AuthError503'
         '500':
@@ -166,6 +166,7 @@ paths:
                   writeOnly: true
                   minLength: 15
                   maxLength: 128
+                  description: NFC正規化後15〜128文字。弱い値はサーバがローカルリスト等で拒否する。
       responses:
         '204':
           description: 変更成功
@@ -204,7 +205,7 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: Adminによる仮パスワード発行
-      description: '仮パスワードを一度だけ返す。24時間有効、初回変更必須、既存セッション失効。秘密をログに残さず Cache-Control: no-store。変更必須のAdminは利用不可。フィールド名は確定契約。'
+      description: '仮パスワードを一度だけ返す。24時間有効、初回変更必須、既存セッション失効。秘密をログに残さず Cache-Control: no-store。変更必須のAdminは利用不可。最後の有効Adminへの管理リセットは409 LAST_ADMIN_PROTECTED。'
       x-requirement-ids:
       - FR-019
       x-authentication-required: true
@@ -246,6 +247,8 @@ paths:
           $ref: '#/components/responses/AuthError403'
         '404':
           $ref: '#/components/responses/AuthError404'
+        '409':
+          $ref: '#/components/responses/AuthError409'
         '503':
           $ref: '#/components/responses/AuthError503'
         '400':
@@ -258,7 +261,7 @@ paths:
     post:
       operationId: login
       summary: ログイン
-      description: 'BD-014 のセッション認証。ログイン前CookieとCSRFヘッダーの両方、Origin（欠落時のみReferer）を検証しTokenを一度だけ消費。成功時に新セッションCookie発行・ログイン前Cookie削除、失敗後はCSRF再取得。変更必須でもセッション発行。Cache-Control: no-store。JSONにSession IDは含めない。'
+      description: 'BD-014 のセッション認証。ログイン前CookieとCSRFヘッダーの両方、Origin（欠落時のみReferer）を検証しTokenを一度だけ消費。成功時に新セッションCookie発行・ログイン前Cookie削除、失敗後はCSRF再取得。変更必須でもセッション発行。Cache-Control: no-store。JSONにSession IDは含めない。login_idはNFC・大小文字区別・前後空白拒否、正規化後255文字。ALB信頼経路の右端IPを使用。'
       x-requirement-ids:
       - FR-018
       x-authentication-required: false
@@ -528,7 +531,7 @@ paths:
       - cookieAuth: []
         csrfToken: []
       summary: ユーザー変更
-      description: 'version必須。BD-014 のユーザー行ロック・最後の有効Admin保護・無効化/権限変更時セッション失効を適用。変更必須のAdminは利用不可。Cache-Control: no-store。。Adminのlogin_id変更時はversion/UNIQUE照合、全session失効、旧新試行制限引継ぎ、監査を同一トランザクションで確定。'
+      description: 'version必須。BD-014 のユーザー行ロック・最後の有効Admin保護・無効化/権限変更時セッション失効を適用。変更必須のAdminは利用不可。Cache-Control: no-store。。Adminのlogin_id変更時はversion/UNIQUE照合、全session失効、旧新試行制限引継ぎ、監査を同一トランザクションで確定。再有効化は変更必須状態と仮パスワード期限を保持。'
       x-requirement-ids:
       - FR-019
       - FR-020
@@ -2134,8 +2137,8 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
-          pattern: \S
+          description: NFC正規化後1〜255文字、大小文字区別、前後Unicode空白不可。クライアントは送信前にNFC、サーバは正規化後に検証する。
+          pattern: "^\\S(?:[\\s\\S]*\\S)?$"
         password:
           type: string
           minLength: 1
@@ -2161,8 +2164,8 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
-          pattern: \S
+          description: NFC正規化後1〜255文字、大小文字区別、前後Unicode空白不可。クライアントは送信前にNFC、サーバは正規化後に検証する。
+          pattern: "^\\S(?:[\\s\\S]*\\S)?$"
         display_name:
           type: string
           minLength: 1
@@ -2201,8 +2204,8 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
-          pattern: \S
+          description: NFC正規化後1〜255文字、大小文字区別、前後Unicode空白不可。クライアントは送信前にNFC、サーバは正規化後に検証する。
+          pattern: "^\\S(?:[\\s\\S]*\\S)?$"
         display_name:
           type: string
           minLength: 1
@@ -2226,8 +2229,8 @@ components:
           type: string
           minLength: 1
           maxLength: 255
-          description: 一般入力文字列最大255文字、空白のみ不可。文字比較・正規化はDB/APIで統一し実装前確定。
-          pattern: \S
+          description: NFC正規化後1〜255文字、大小文字区別、前後Unicode空白不可。クライアントは送信前にNFC、サーバは正規化後に検証する。
+          pattern: "^\\S(?:[\\s\\S]*\\S)?$"
         display_name:
           type: string
           minLength: 1
@@ -3436,6 +3439,28 @@ components:
             $ref: '#/components/schemas/Problem'
     LoginError429:
       description: ログイン試行制限。Retry-After と no-store が必須。
+      headers:
+        X-Request-ID:
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: FastAPIが要求ごとに生成するRequest ID。ALB等が直接返す応答は契約外。
+        Retry-After:
+          required: true
+          schema:
+            type: string
+        Cache-Control:
+          required: true
+          schema:
+            type: string
+            const: no-store
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    CsrfError429:
+      description: 匿名CSRF発行制限（60回/5分）。Retry-After と no-store が必須。
       headers:
         X-Request-ID:
           required: true

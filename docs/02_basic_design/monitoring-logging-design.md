@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-019
 - 文書名: 監視・ログ基本設計書
-- Version: 1.3-draft
+- Version: 1.4-draft
 - Status: Draft（BD-022 改訂差分の文書単位レビュー待ち。旧版1.0の承認履歴は維持）
 - タスクID: BD-019 / WBS 2.19 / [Issue #36](https://github.com/YuyaK0409/Inventory-Management--System/issues/36)
 - 作成日: 2026-12-29
@@ -1749,3 +1749,7 @@ VPC Flow Logs と Reachability Analyzer は初期の障害調査・疎通検証�
 Session Manager 通常運用は Run As による限定 OS ユーザー（sudo・Docker ソケット・秘密参照・制御変更不可）。構築・緊急復旧時のみ InfraAdmin が管理者権限を使用し、対象・理由・証跡を記録。ユーザーが存在しない場合は拒否し、通常運用の ssm-user fallback は許容しない。Run As タグ/設定・権限昇格拒否・復旧経路を構築前に確認（BD-006-TBD-013、STEP 8-C A）。
 
 Session Managerログ保管先・KMSの詳細はBD-006-TBD-007として構築前に責任者が判断し、認証認可90日・アプリ14日・独立監視継続を維持する。
+
+## BD-022 STEP 8-E（2026-12-30）
+
+認証認可監査90日、アプリログ14日、30日は改善候補。CLI実行主体・理由・環境の監査、秘密非出力。日次削除の失敗監視、保存期間は認証設計1.2に合わせる。

@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-005
 - 文書名: ネットワーク設計書
-- Version: 0.6
-- Status: Approved（2026-12-30、BD-022 STEP 8-C 個別承認。基本設計全体・構築承認とは別）
+- Version: 0.7
+- Status: Approved（2026-12-30、BD-022 STEP 8-E 責任者A・設計静的再検証。実装・実試験・全体承認は別）
 - タスクID: BD-005
 - 関連Issue: BD-005（[#22](https://github.com/YuyaK0409/Inventory-Management--System/issues/22)）
 - 根拠: [計画書](../00_project/project-plan.md) 1.2、[WBS](../00_project/wbs.md) 0.8、[リスク](../00_project/risk-register.md) 0.7、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[スコープ](../01_requirements/scope.md) 0.5（Approved）。関連設計の現行版は[基本設計レビュー記録](basic-design-review.md)の最新版一覧を正とする。
@@ -528,3 +528,7 @@ Route 53 の環境別ホスト名から各 ALB へ Alias レコードを設定�
 SSM Agent は ssm と ssmmessages の HTTPS 443 を必須とし、東京の ec2messages は互換経路として必要時に確認（Agent 3.3.40.0 以降は ssmmessages 優先）。
 
 VPC Flow Logs と Reachability Analyzer は初期の障害調査・疎通検証に必要な場合のみ利用を検討し、常時利用はインフラ改善工程へ回す。使用前に BD-023 で追加費用を確認し責任者が承認。既存の必須監視・疎通確認は維持する（STEP 8-C A）。
+
+## BD-022 STEP 8-E（2026-12-30）
+
+AWSのログイン・匿名CSRF発行は信頼済みALB appendのX-Forwarded-For右端の検証済みIPのみ。直接公開禁止、欠落・不正・未信頼経路は安全側に拒否。

@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-021-RTM
 - 文書名: 基本要件トレーサビリティマトリクス
-- Version: 0.8
+- Version: 0.9
 - Status: Draft（BD-022 横断修正の反映。テスト未実施、正式承認前）
 - タスクID: BD-021 / [Issue #38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)
 - 作成日: 2026-12-29
@@ -189,3 +189,7 @@ AWS 7文書は個別Approved。NFR-SEC-001/002/003/005・NFR-CICD-007・NFR-CST-
 ## BD-022 STEP 8-D 整合更新（2026-12-30）
 
 4文書個別Approved（DB1.1/在庫1.0/API1.0/OpenAPI1.0.0）。検証条件は既存要件と既存テスト参照に追記、要件ID・適用区分・試験結果は変更しない。入力境界（1/100/101、255/256、空白、BIGINT最大超過、1.0）、六操作キー、履歴CHECK、メンテナンス503、改名と401/Request ID、表示名は各関連ケースの詳細化対象。RTM自体はDraft、Not Run/N/A維持。
+
+## BD-022 STEP 8-E（2026-12-30）
+
+認証既存92件をすべて必須対象に昇格。追加サブケースは同じIDの証跡に紐付ける。84要件と既存紐付け、73 Not Run/11 N/Aを維持。Local/CIと実ALB/HTTPS/SSM公開ゲートを区別し、全適用対象証跡が揃うまでPass不可。

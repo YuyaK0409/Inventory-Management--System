@@ -1,8 +1,8 @@
 # BD-014 権限マトリクス
 
 - 文書ID: BD-DOC-014-PM
-- Version: 1.3-draft
-- Status: Draft（OpenAPI 1.0.0 との整合反映、文書個別レビュー待ち。既決定RBACは維持）
+- Version: 1.3
+- Status: Approved（2026-12-30、BD-022 STEP 8-E 責任者A・設計静的再検証。実装・実試験・全体承認は別）
 - 作成日: 2026-12-26
 - 親文書: [認証・認可基本設計書](authentication-authorization-design.md)
 - 対象 Issue: [BD-014 #31](https://github.com/YuyaK0409/Inventory-Management--System/issues/31)
@@ -90,7 +90,7 @@ Admin と Staff は、Must の業務操作を同じ権限で実行できる。�
 
 | operationId | メソッド・パス | 未ログイン | Staff | Admin | 無効ユーザー | パスワード変更必須 | 要件 |
 |---|---|---|---|---|---|---|---|
-| `getHealth` | GET `/api/v1/health` | 認証不要 | 認証不要 | 認証不要 | 認証不要 | 認証不要 | NFR-AVL-001、NFR-OPS-006 |
+| `getHealth` | GET `/api/v1/health` | 認証不要 | 認証不要 | 認証不要 | 認証不要 | 認証不要 | NFR-AVL-001、NFR-OPS-006、NFR-SEC-004 |
 
 認証・RBACの対象外の読取専用運用確認。セッション、CSRF、Cookie、業務情報・更新を扱わない。保護APIの認可条件は変更しない。
 
@@ -117,4 +117,8 @@ Admin と Staff は、Must の業務操作を同じ権限で実行できる。�
 
 ## BD-022 STEP 8-D 整合更新（2026-12-30）
 
-37操作の権限と既決RBACを維持。updateUserはAdminのみ、ログインID変更時は全セッション失効・試行制限引継ぎ・監査。業務履歴の表示名は該当業務APIから取得しStaffへのユーザー管理API開放なし。401 challenge/no-store/X-Request-IDはAPI設計1.0に従う。文書Draft維持。
+37操作の権限と既決RBACを維持。updateUserはAdminのみ、ログインID変更時は全セッション失効・試行制限引継ぎ・監査。業務履歴の表示名は該当業務APIから取得しStaffへのユーザー管理API開放なし。401 challenge/no-store/X-Request-IDはAPI設計1.0に従う。当時のDraft記録。STEP 8-Eで正式承認。
+
+## BD-022 STEP 8-E（2026-12-30）
+
+37操作・Admin/Staffの許可範囲は不変。未認証getCsrfはIP別60回/5分、超過429 Retry-After。失効Cookieは401。resetUserPasswordは最後の有効Adminに対して409 LAST_ADMIN_PROTECTED、Staff403・未知対象404。再有効化は既存の変更必須状態・期限を保持。HTTP権限と対象環境InfraAdmin専用CLIを分離する。API1.1/OpenAPI1.1.0を参照。
