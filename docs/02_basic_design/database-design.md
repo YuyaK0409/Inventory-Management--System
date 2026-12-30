@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-010
 - 文書名: データベース基本設計書
-- Version: 1.0
-- Status: 承認済み（2026-12-23）。最終レビューで基本設計として合格と判定され、残存指摘と未決の分類を反映した
+- Version: 1.1-draft
+- Status: Draft（#66・#83 の統合変更。DB 1.0 の承認履歴は維持、差分レビュー待ち）
 - タスクID: BD-010
 - 関連Issue: BD-010（[#27](https://github.com/YuyaK0409/Inventory-Management--System/issues/27)）
 - 根拠: [プロジェクト計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[To-Be](../01_requirements/to-be.md) 0.4 Draft、[システム構成設計書](system-architecture.md) 0.3 承認済み、[AWSサービス選定書](aws-service-selection.md) 0.3 承認済み、[コンピューティング・ストレージ設計書](compute-storage-design.md) 0.3 Draft、[環境設計書](environment-design.md) 0.1 Draft
@@ -217,7 +217,14 @@ CHECK で表せる範囲は、単一行の数量と状態に限る。テーブ�
 | `purchase_order_items` | 発注明細 | FR-004、FR-005 |
 | `receipts` | 発注明細単位の入庫実績 | FR-005 |
 
-認証方式に依存するセッション等は、BD-013 以降で検討する。
+| `idempotency_keys` | 冪等性結果の保存 | NFR-REL-003 |
+| `sessions` | サーバー側セッション | FR-018 |
+| `login_attempts` | 試行制限 | FR-018 |
+| `login_csrf_tokens` | ログイン前 CSRF | FR-018 |
+| `audit_logs` | 認証・認可監査 | NFR-SEC-010 |
+| `auth_bootstrap` | 初期 Admin 初期化状態 | FR-019 |
+
+BD-010 基本11テーブルと後続6テーブルを合わせた17テーブル構成とする。Cognito・Redisは採用しない。
 
 決定済みの関係:
 
@@ -232,7 +239,7 @@ CHECK で表せる範囲は、単一行の数量と状態に限る。テーブ�
 
 ## 9. Mermaidによる全体ER図
 
-次図は、第8節と第10節のテーブル定義に合わせる。識別関係は実線、非識別関係は破線で描く。`inventory_movements` から受注・発注への外部キーは検討中のため、関係線では描かない。
+次図は、第8節と第10節のテーブル定義に合わせる。識別関係は実線、非識別関係は破線で描く。履歴は受注または入庫と任意の外部キーで関連する。認証・冪等性の関係も含めた全体図である。
 
 ```mermaid
 erDiagram
@@ -241,6 +248,20 @@ erDiagram
   users ||..o{ inventory_movements : changes
   users ||..o{ shipments : ships
   users ||..o{ receipts : receives
+  users ||..o{ sessions : owns
+  users ||..o{ idempotency_keys : owns
+  users |o..o{ audit_logs : acts
+  orders |o..o{ inventory_movements : relates
+  receipts |o..o{ inventory_movements : relates
+  login_attempts {
+    bigint id PK
+  }
+  login_csrf_tokens {
+    bigint id PK
+  }
+  auth_bootstrap {
+    int id PK
+  }
 
   products ||--|| inventories : shared_pk
   products ||..o{ inventory_movements : recorded
@@ -329,28 +350,31 @@ erDiagram
 
 ### 10.5 inventory_movements
 
-記録単位は SCOPE-TBD-008 / BD-011 で決める。次は、追跡に必要な項目である。1業務処理を1レコードにするか、数量区分ごとに複数レコードにするかは確定しない。採用カラムと検討中カラムを分ける。
+変更された数量区分ごとに1レコード（BD-011、SCOPE-TBD-008）。発注IDは receipt 経由で参照し、保存しない。
 
-採用するカラム:
+| 論理名 | 物理名 | データ型 | PK/FK | NULL | UNIQUE | CHECK | 役割 |
+|---|---|---|---|---|---|---|---|
+| 履歴ID | `id` | BIGINT IDENTITY | PK | 不可 | PK | なし | 内部識別子 |
+| 操作ID | `operation_id` | UUID | なし | 不可 | `(operation_id, product_id, quantity_type)` | なし | 1業務操作のグループ |
+| 商品ID | `product_id` | BIGINT | FK | 不可 | 同上 | なし | 対象 SKU |
+| 受注ID | `order_id` | BIGINT | FK | 可 | なし | 理由により制御 | 受注系 |
+| 入庫ID | `receipt_id` | BIGINT | FK | 可 | なし | 理由により制御 | 入庫 |
+| 数量区分 | `quantity_type` | VARCHAR | なし | 不可 | 同上 | `on_hand` / `allocated` / `available` | 変わった数量 |
+| 変更理由 | `reason` | VARCHAR | なし | 不可 | なし | `receipt` / `allocation` / `shipment` / `cancellation` | FR-010 |
+| 変更前数量 | `before_qty` | INTEGER | なし | 不可 | なし | `>= 0` | 変更前 |
+| 変更数量 | `change_qty` | INTEGER | なし | 不可 | なし | `<> 0` | 増減 |
+| 変更後数量 | `after_qty` | INTEGER | なし | 不可 | なし | `>= 0` | 変更後 |
+| 変更者 | `changed_by` | BIGINT | FK | 不可 | なし | なし | `users.id` |
+| 変更日時 | `changed_at` | TIMESTAMPTZ | なし | 不可 | なし | なし | UTC |
 
-| 論理名 | 物理名 | データ型 | PK/FK | NULL | UNIQUE | CHECK | デフォルト | 役割 |
-|---|---|---|---|---|---|---|---|---|
-| 履歴ID | `id` | BIGINT IDENTITY | PK | 不可 | PK | なし | IDENTITY | 内部識別子 |
-| 商品ID | `product_id` | BIGINT | FK（採用） | 不可 | なし | なし | なし | 対象 SKU |
-| 変更日時 | `changed_at` | TIMESTAMPTZ | なし | 不可 | なし | なし | なし | UTC |
-| 変更者 | `changed_by` | BIGINT | FK（採用） | 不可 | なし | なし | なし | `users.id` |
-| 変更理由 | `reason` | VARCHAR | なし | 不可 | なし | 入庫、引当、出庫、未出庫取消の案 | なし | FR-010。物理値は BD-011 |
-| 数量区分 | `quantity_type` | VARCHAR | なし | 記録単位による | なし | 実在庫 / 引当 / 販売可能の案 | なし | BD-011 |
-| 変更数量 | `change_qty` | INTEGER | なし | 不可 | なし | 0 以外の案 | なし | 増減 |
-| 変更前数量 | `before_qty` | INTEGER | なし | 不可 | なし | `>= 0` の案 | なし | 変更前 |
-| 変更後数量 | `after_qty` | INTEGER | なし | 不可 | なし | `>= 0` の案 | なし | 変更後 |
+追加の CHECK:
 
-検討中のカラム。採否は BD-011:
+- `after_qty = before_qty + change_qty`
+- `receipt` では `receipt_id` 必須、`order_id` は NULL
+- `allocation` / `shipment` / `cancellation` では `order_id` 必須、`receipt_id` は NULL
+- `order_id` と `receipt_id` の両方 NULL、または両方設定は禁止
 
-| 論理名 | 物理名 | データ型 | PK/FK | NULL | UNIQUE | CHECK | デフォルト | 役割 |
-|---|---|---|---|---|---|---|---|---|
-| 受注ID | `order_id` | BIGINT | FK（検討中） | 可 | なし | なし | なし | 採用可否は BD-010-TBD-010。BD-011 で決める |
-| 発注ID | `purchase_order_id` | BIGINT | FK（検討中） | 可 | なし | なし | なし | 採用可否は BD-010-TBD-010。BD-011 で決める |
+VARCHAR 長は BD-010-TBD-001 とする。
 
 引当前の取消は数量が変わらないため、FR-010 の増減理由にしない。EX-01。販売可能在庫は保存しないが、履歴上の前後値としては追跡対象に含める。確定済みの履歴行は、後から商品情報を変えても書き換えない。
 
@@ -482,10 +506,13 @@ erDiagram
 - `inventory_movements.product_id` → `products.id`
 - `inventory_movements.changed_by` → `users.id`
 
-検討中の外部キー。採否は BD-011:
+追加採用外部キー（BD-011/012/014）:
 
-- `inventory_movements.order_id` → `orders.id`
-- `inventory_movements.purchase_order_id` → `purchase_orders.id`
+- `inventory_movements.order_id` → `orders.id`（NULL可）
+- `inventory_movements.receipt_id` → `receipts.id`（NULL可）
+- `sessions.user_id` → `users.id`
+- `idempotency_keys.user_id` → `users.id`
+- `audit_logs.actor_user_id` → `users.id`（NULL可）
 
 削除時の動作は、取引と履歴を残すため RESTRICT とする。利用者の無効化は、物理削除ではなく `is_active` で扱う。商品の無効化カラムは MVP では置かない。
 
@@ -644,7 +671,7 @@ stateDiagram-v2
 受注系の処理順序:
 
 1. トランザクション開始
-2. 対象の受注レコードをロック
+2. users の認証・認可をロック下で再確認し、冪等性キーを確保後、対象の受注レコードをロック
 3. 最新の受注状態を確認
 4. 対象在庫を商品 ID の昇順でロック
 5. 最新の在庫数量と業務上の制約を確認
@@ -657,7 +684,7 @@ stateDiagram-v2
 入庫の処理順序:
 
 1. トランザクション開始
-2. 対象の発注レコードをロック
+2. users の認証・認可をロック下で再確認し、冪等性キーを確保後、対象の発注レコードをロック
 3. 最新の発注状態を確認
 4. 対象明細の `receipts` を集計し、最新の入庫済み数量を確認する。未入庫は 0 とする
 5. 対象在庫を商品 ID の昇順でロック
@@ -675,7 +702,7 @@ stateDiagram-v2
 - デッドロック: 受注または発注を先にロックし、在庫は `product_id` 昇順にする。発生可能性を下げる方針であり、完全防止は実装前に保証しない
 - 失敗時: トランザクション全体を取り消す
 
-キャンセル済み受注への再キャンセルは、状態確認の結果、在庫を更新しない。EX-01。
+キャンセル済み受注への再キャンセルはHTTP 200、業務データ・在庫・履歴は更新しない。新規の有効な冪等性キーは成功結果のみCOMMIT。同一キーの再送と異内容は既存冪等性規則に従う。EX-01、BD-022-D03。
 
 READ COMMITTED では、ロックしていない行の再読込で値が変わり得る。在庫更新は、ロックした最新値に対して行う。
 
@@ -840,7 +867,7 @@ NFR-PER-002 の 10,000 SKU と NFR-PER-003 の 100,000 件は改善目標であ�
 | SCOPE-TBD-002 | 仕入先の変更・無効化 | プロジェクト責任者 | MVP 要件が無い | `suppliers` | 必要になった時点 |
 | SCOPE-TBD-006 | 初期管理者の作成方法 | プロジェクト責任者 | 基本設計の後続 | `users` | BD-014 |
 | SCOPE-TBD-007 | 発注数を超える入庫 | プロジェクト責任者 | 超過分を在庫へ足すか未決 | 入庫、発注状態 | BD-017 |
-| SCOPE-TBD-008 | 履歴を1件にまとめるか、数量ごとに分けるか | プロジェクト責任者 | 記録単位が未決 | `inventory_movements` | BD-011 |
+| SCOPE-TBD-008 | 変更数量区分ごとに1レコード | プロジェクト責任者 | 決定済み | `inventory_movements` | BD-011 |
 | NFR-TBD-010 | 認証方式 | プロジェクト責任者 | 方式比較前 | セッション、無効ユーザー | BD-013 |
 | NFR-TBD-009 | 監査ログの範囲と保存期間 | プロジェクト責任者 | 在庫履歴以外が未決 | 運用、保存 | BD-019 |
 | NFR-TBD-016 | 同一入出庫の条件と方式 | プロジェクト責任者 | 試験条件が未決 | 入庫、出庫 | BD-021 |
@@ -910,3 +937,109 @@ Version 1.0 は、責任者承認により確定した。後続タスクの未�
 - 構成設計 0.3 の「販売可能在庫を更新」は、数量の変化として読む。保存カラムの追加根拠にはしない
 - 構成設計 0.3 の「履歴を1回だけ登録する」は、履歴一式の重複防止として読む。BD-004 本文は更新しない
 - BD-007 0.3 の暗号化キー提案を決定済みへ進める場合は、BD-007 の承認と、必要なら変更管理で扱う。本書では BD-007 を更新しない
+
+## BD-022 統合追加定義（#66・#83）
+
+次の定義は承認済み方針の参照元 BD-014 第14節と BD-012 第7.2節を統合したもの。具体的 VARCHAR 長、マイグレーション・権限・テストは詳細設計で検証する。
+
+### users への追加候補
+
+既存列は維持する。`login_id` の長さは BD-010-TBD-001 のまま未決。
+
+| 論理名 | 物理名 | 型 | NULL | 制約 | 役割 |
+|---|---|---|---|---|---|
+| パスワードハッシュ | `password_hash` | VARCHAR | 不可 | なし | Argon2id の PHC 文字列 |
+| パスワード変更必須 | `must_change_password` | BOOLEAN | 不可 | なし | 画面登録時 TRUE。CLI の本パスワードでは FALSE |
+| 仮パスワード期限 | `temporary_password_expires_at` | TIMESTAMPTZ | 可 | なし | 発行 + 24 時間 |
+| パスワード更新日時 | `password_changed_at` | TIMESTAMPTZ | 可 | なし | 再検証用 |
+
+### sessions
+
+| 論理名 | 物理名 | 型 | NULL | 制約 |
+|---|---|---|---|---|
+| セッションID | `id` | BIGINT IDENTITY | 不可 | PK |
+| 利用者 | `user_id` | BIGINT | 不可 | FK `users.id` |
+| Session ハッシュ | `session_token_hash` | CHAR(64) | 不可 | UNIQUE |
+| CSRF ハッシュ | `csrf_token_hash` | CHAR(64) | 不可 | なし |
+| 作成日時 | `created_at` | TIMESTAMPTZ | 不可 | なし |
+| 最終操作 | `last_seen_at` | TIMESTAMPTZ | 不可 | なし |
+| 絶対期限 | `absolute_expires_at` | TIMESTAMPTZ | 不可 | `absolute_expires_at > created_at` |
+| 失効日時 | `revoked_at` | TIMESTAMPTZ | 可 | なし |
+| 失効理由 | `revoke_reason` | VARCHAR | 可 | なし |
+
+索引:
+
+- `UNIQUE (session_token_hash)`
+- `UNIQUE (user_id) WHERE revoked_at IS NULL`
+- `(user_id, revoked_at)`
+- 述語に `now()` や `last_seen_at` との比較は使わない
+
+### login_attempts
+
+| 論理名 | 物理名 | 型 | NULL | 制約 |
+|---|---|---|---|---|
+| ID | `id` | BIGINT IDENTITY | 不可 | PK |
+| 単位 | `scope_type` | VARCHAR | 不可 | CHECK (`account`, `ip`) |
+| 対象 | `scope_key` | VARCHAR | 不可 | `login_id` または IP |
+| 窓開始 | `window_started_at` | TIMESTAMPTZ | 不可 | なし |
+| 回数 | `attempt_count` | INTEGER | 不可 | `attempt_count >= 0` |
+| 制限解除 | `locked_until` | TIMESTAMPTZ | 可 | なし |
+| 更新日時 | `updated_at` | TIMESTAMPTZ | 不可 | なし |
+
+`UNIQUE (scope_type, scope_key)`。アカウント行の `attempt_count` は失敗回数、IP 行の `attempt_count` はログイン要求回数である。
+
+### login_csrf_tokens
+
+| 物理名 | 型 | 制約 |
+|---|---|---|
+| `id` | BIGINT IDENTITY | PK |
+| `browser_id_hash` | CHAR(64) | UNIQUE。同一ブラウザは 1 行 |
+| `token_hash` | CHAR(64) | UNIQUE。再発行時に置き換える |
+| `expires_at` | TIMESTAMPTZ | NOT NULL。再発行時に更新する |
+| `consumed_at` | TIMESTAMPTZ | NULL 可。再発行時は NULL に戻す |
+
+### audit_logs
+
+| 物理名 | 型 | NULL | 制約 |
+|---|---|---|---|
+| `id` | BIGINT IDENTITY | 不可 | PK |
+| `occurred_at` | TIMESTAMPTZ | 不可 | なし |
+| `actor_user_id` | BIGINT | 可 | FK `users.id` |
+| `actor_login_id` | VARCHAR | 可 | 失敗ログイン用 |
+| `action` | VARCHAR | 不可 | なし |
+| `target_type` | VARCHAR | 可 | なし |
+| `target_id` | VARCHAR | 可 | なし |
+| `result` | VARCHAR | 不可 | CHECK (`success`, `failure`, `denied`) |
+| `request_id` | UUID | 不可 | なし |
+| `client_ip` | VARCHAR | 可 | なし |
+| `detail` | JSONB | 可 | 秘密を入れない |
+
+索引: `(occurred_at)`、`(actor_user_id, occurred_at)`、`(request_id)`。
+
+### auth_bootstrap
+
+| 物理名 | 型 | 制約 |
+|---|---|---|
+| `id` | INTEGER | PK。値は 1 のみ |
+| `initialized_at` | TIMESTAMPTZ | NULL 可 |
+| `updated_at` | TIMESTAMPTZ | NOT NULL |
+
+
+### idempotency_keys
+
+| カラム | 型（案） | 制約・意味 |
+|---|---|---|
+| id | BIGINT IDENTITY | PK |
+| user_id | BIGINT | NOT NULL FK users.id / RESTRICT |
+| operation | VARCHAR | NOT NULL、固定operationId |
+| idempotency_key | UUID | NOT NULL |
+| request_hash | CHAR(64) | NOT NULL、SHA-256小文字hex |
+| response_status | SMALLINT | 処理中NULL、確定時200/201 |
+| response_body | JSONB | 処理中NULL、確定時許可済みJSON。機密情報禁止 |
+| response_location | VARCHAR | nullable、201の取得URI |
+| created_at | TIMESTAMPTZ | NOT NULL |
+| expires_at | TIMESTAMPTZ | NOT NULL、成功時から24h（処理中は暫定値を設定） |
+
+UNIQUE(user_id, operation, idempotency_key)、expires_atのB-tree、PK/UNIQUEの重複索引は不要。CHECK response_status IS NULLとresponse_body IS NULLの一致、成功ステータスの許可値、expires_at > created_at（DB同一時点精度を確認）。確保中行は未COMMITで外部に見せない。COMMIT前に成功応答を必ず設定することはサービス規約と結合テストで保証し、途中状態の行をCOMMITしない。期限削除は履歴のappend-only制約とは別のメンテナンス権限。通常業務ロールは履歴をDELETEできない。
+
+監査ログは通常アプリ Role の UPDATE/DELETE を禁止し、90日保持。期限削除は分離された保守権限。履歴の Append-only と冪等性の期限削除を分離する。認証、冪等性、業務更新の一貫したロック順序と結合テストを #66/#83 で検証する。17テーブルの実DDL・Migration・実PostgreSQL検証は未実施。
