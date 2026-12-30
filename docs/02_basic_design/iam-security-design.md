@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-006
 - 文書名: IAM・Security Group設計書
-- Version: 0.10
-- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別）
+- Version: 0.11
+- Status: Approved（個別既承認維持、2026-12-30 STEP 10：TBD状態・期限の整合のみ。実試験・全体承認は別）
 - タスクID: BD-006
 - 関連Issue: BD-006（[#23](https://github.com/YuyaK0409/Inventory-Management--System/issues/23)）
 - 根拠: [計画書](../00_project/project-plan.md) 1.2、[WBS](../00_project/wbs.md) 0.8、[リスク](../00_project/risk-register.md) 0.7、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[スコープ](../01_requirements/scope.md) 0.5（Approved）。関連設計の現行版は[基本設計レビュー記録](basic-design-review.md)の最新版一覧を正とする。
@@ -872,7 +872,7 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | BD-003-TBD-018 | VPC Endpoint を NAT Gateway の補完として使うか | プロジェクト責任者 | 決定済み BD-007：S3 Gateway Endpoint、カスタムポリシー。Interfaceは初期不採用 |
 | BD-004-TBD-002 | ALB のパス変換有無とルール | プロジェクト責任者 | 決定済み STEP 8-C A：ALB /api/* 振分・パス変換なし |
 | BD-004-TBD-003 | Next.js のサーバー側から FastAPI を呼ぶ経路 | プロジェクト責任者 | 決定済み STEP 8-C A：ブラウザ相対パス・Next.jsサーバーはDocker内部。詳細は実装前 |
-| BD-004-TBD-004 | 認証方式、トークン管理、詳細な認可。NFR-TBD-010 | プロジェクト責任者 | 決定済み BD-013/014：PostgreSQLセッション、固定RBAC。契約レビューは後続 |
+| BD-004-TBD-004 | 認証方式、トークン管理、詳細な認可。NFR-TBD-010 | プロジェクト責任者 | 決定済み BD-013/014：PostgreSQLセッション、固定RBAC。契約レビュー済み STEP 8-D/E・ADR-004 Accepted。実装・実試験は後続 |
 | BD-004-TBD-009 | Staging と Production のアカウント分離 | プロジェクト責任者 | 決定済み BD-009：4アカウント・別VPC |
 | BD-005-TBD-001 | AZ-A / AZ-B の正式名 | プロジェクト責任者 | 構築前 |
 | BD-005-TBD-002 | VPC Flow Logs と Reachability Analyzer の採否 | プロジェクト責任者 | 決定済み STEP 8-C A：必要時検討・BD-023費用確認、常時利用はインフラ改善 |
@@ -885,13 +885,13 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | BD-006-TBD-003 | Permission Set のセッション時間 | プロジェクト責任者 | 構築前 |
 | BD-006-TBD-004 | MFA の方式詳細。NFR-SEC-006 | プロジェクト責任者 | 構築前 |
 | BD-006-TBD-005 | 一時認証情報の有効期限 | プロジェクト責任者 | 構築前 |
-| BD-006-TBD-006 | 秘密情報のローテーション | プロジェクト責任者 | BD-007、運用設計 |
-| BD-006-TBD-007 | Session Manager のログ保存と KMS | プロジェクト責任者 | BD-019 または構築前 |
+| BD-006-TBD-006 | 秘密情報のローテーション | プロジェクト責任者 | 既決暗号化方針維持。具体ローテーション値・手順は構築前 |
+| BD-006-TBD-007 | Session Manager のログ保存と KMS | プロジェクト責任者 | BD-019方針を参照し、ログ保存先・KMS具体設定は構築前 |
 | BD-006-TBD-008 | 決定済み BD-019 D11：初期はイベント履歴、追加証跡は後続検討 | プロジェクト責任者 | 実設定確認は構築前 |
 | BD-006-TBD-009 | BD-020 A4/STEP 7-B決定済み：Production手動承認、Environment利用不可時は保留 | プロジェクト責任者 | Phase 3/5で利用可否・実設定・否定試験 |
 | BD-006-TBD-010 | S3 バックアップに必要な権限 | プロジェクト責任者 | 決定済み方針 BD-018：取得・保護・削除・復元権限分離。ARN・否定試験は構築前 |
 | BD-006-TBD-011 | Local 環境の秘密情報管理 | プロジェクト責任者 | Phase 3 |
-| BD-006-TBD-012 | ECR リポジトリ名、シークレット名、ロググループ名 | プロジェクト責任者 | 構築前、BD-009 |
+| BD-006-TBD-012 | ECR リポジトリ名、シークレット名、ロググループ名 | プロジェクト責任者 | BD-009方針決定済み、具体名称は構築前 |
 | BD-006-TBD-013 | Session Manager の Run As と `ssm-user` の sudo | プロジェクト責任者 | 決定済み STEP 8-C A：Run As限定OSユーザー。具体設定と否定試験は構築前 |
 | BD-006-TBD-014 | IMDSv2 の hop limit を 1 にするか 2 にするか。現行提案は 2 | プロジェクト責任者 | 決定済み STEP 8-C A：IMDSv2必須、hop limit 2、不要主体遮断。構築前確認 |
 
@@ -983,3 +983,7 @@ VPC Flow Logs と Reachability Analyzer は初期の障害調査・疎通検証�
 ## BD-022 STEP 9（2026-12-30）
 
 既承認仕様の本文・要件ID・API契約・テスト実行状態は維持。ADR-001〜008は個別Accepted。過去のDraft/Proposedの記載、当初の版や起票前の記録は当時の履歴。現行参照は[基本設計レビュー記録](basic-design-review.md)、未決と実設定・実試験の区分は[設計指摘登録簿](design-issue-register.md)を正とする。
+
+### STEP 10 関連改訂（0.11、2026-12-30）
+
+既承認方針・仕様は変更せず、終了済み基本設計工程を指すTBDの状態・具体値の期限を訂正。個別管理と残条件は[設計指摘登録簿 STEP 10](design-issue-register.md)を参照。

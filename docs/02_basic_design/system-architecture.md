@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-004
 - 文書名: システム構成設計書
-- Version: 0.6
-- Status: Approved（2026-12-30、BD-022 STEP 8-C 個別承認。基本設計全体・構築承認とは別）
+- Version: 0.7
+- Status: Approved（個別既承認維持、2026-12-30 STEP 10：TBD状態・期限の整合のみ。実試験・全体承認は別）
 - タスクID: BD-004
 - 関連Issue: BD-004（[#21](https://github.com/YuyaK0409/Inventory-Management--System/issues/21)）
 - 根拠: [計画書](../00_project/project-plan.md) 1.2、[WBS](../00_project/wbs.md) 0.8、[リスク](../00_project/risk-register.md) 0.7、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[スコープ](../01_requirements/scope.md) 0.5（Approved）。関連設計の現行版は[基本設計レビュー記録](basic-design-review.md)の最新版一覧を正とする。
@@ -624,13 +624,13 @@ BD-003 の承認済み選定と、承認済みの CI/CD 方針に合わせる。
 | BD-004-TBD-001 | ポート 3000、8000、5432 を正式値にするか | プロジェクト責任者 | 決定済み BD-005/006：3000、8000、5432。実設定は構築前 |
 | BD-004-TBD-002 | ALB のパス変換有無とルール | プロジェクト責任者 | 決定済み STEP 8-C A：ALB /api/* 振分・パス変換なし |
 | BD-004-TBD-003 | Next.js のサーバー側から FastAPI を呼ぶとき、ALB を再経由するか | プロジェクト責任者 | 決定済み STEP 8-C A：ブラウザ相対パス・Next.jsサーバーはDocker内部。詳細は実装前 |
-| BD-004-TBD-004 | 認証方式、トークン管理、詳細な認可。NFR-TBD-010、OPEN-17 | プロジェクト責任者 | 決定済み BD-013/014：PostgreSQLセッション、固定RBAC。契約レビューは後続 |
+| BD-004-TBD-004 | 認証方式、トークン管理、詳細な認可。NFR-TBD-010、OPEN-17 | プロジェクト責任者 | 決定済み BD-013/014：PostgreSQLセッション、固定RBAC。契約レビュー済み STEP 8-D/E・ADR-004 Accepted。実装・実試験は後続 |
 | BD-004-TBD-005 | モジュール境界の最終採用 | プロジェクト責任者 | 解消。2026-12-19 に第10節を承認 |
-| BD-004-TBD-006 | トランザクション制御、ロック、リトライの方式 | プロジェクト責任者 | 決定済み方針 BD-010/011/012/021、DB/API正本の個別承認・SQL実装は後続 |
+| BD-004-TBD-006 | トランザクション制御、ロック、リトライの方式 | プロジェクト責任者 | 決定済み方針 BD-010/011/012/021、DB/API正本はSTEP 8-D/E個別承認済み。SQL詳細は実装前 |
 | BD-004-TBD-007 | 履歴は変更数量区分ごとに1レコード（SCOPE-TBD-008） | プロジェクト責任者 | 決定済み BD-011 |
 | BD-004-TBD-008 | 発注残数を超える入庫は要求全体を拒否（SCOPE-TBD-007） | プロジェクト責任者 | 決定済み BD-017 |
 | BD-004-TBD-009 | Staging と Production は別 AWS アカウント・VPC | プロジェクト責任者 | 決定済み BD-009：4アカウント・別VPC |
-| BD-004-TBD-010 | コンテナの起動・停止手順 | プロジェクト責任者 | BD-009、運用設計 |
+| BD-004-TBD-010 | コンテナの起動・停止手順 | プロジェクト責任者 | 方針決定済み BD-009/020・Runbook。具体手順はBD-023で確認、BD-024構築前 |
 | BD-004-TBD-011 | BD-004 承認前に、AWSサービス選定書を責任者が確定し Status を更新する | プロジェクト責任者 | 解消。選定書 0.3 を承認済みとして参照 |
 | BD-003-TBD-005 | CIDR、AZ、Security Group の正式値 | プロジェクト責任者 | CIDR・SG・ポート決定済み BD-005/006/009。実AZ名・設定・検証は構築前 |
 | NFR-TBD-017 | 保留した CD を起動のたびに再承認するか | プロジェクト責任者 | 決定済み BD-020：Staging再検証後再開、Production改めて手動判断 |
@@ -708,3 +708,7 @@ S3経路を本文・構成図・通信表で統一。具体ARN、実環境到達
 Route 53 の環境別ホスト名から各 ALB へ Alias レコードを設定し、ACM の DNS 検証を採用する。ALB 再作成時に対象環境の Alias を更新し、証明書・ターゲット・HTTPS 疎通を確認する。ドメイン名・登録先・費用・ホストゾーンの具体値は外部公開前、料金は BD-023、責任者が決定する。未検証では外部業務公開しない（STEP 8-C A）。
 
 監視は環境別のVPC外Lambda・Scheduler・SNS・Parameter Store・S3取得記録と実状態突合（BD-019）。Shared ServicesはECR、リリース証跡S3を管理し、候補・Staging検証・Production実行の記録Roleを分離する。
+
+### STEP 10 関連改訂（0.7、2026-12-30）
+
+既承認方針・仕様は変更せず、終了済み基本設計工程を指すTBDの状態・具体値の期限を訂正。個別管理と残条件は[設計指摘登録簿 STEP 10](design-issue-register.md)を参照。

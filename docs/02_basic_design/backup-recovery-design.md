@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-018
 - 文書名: バックアップ・復旧基本設計書
-- Version: 1.1
-- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別）
+- Version: 1.2
+- Status: Approved（個別既承認維持、2026-12-30 STEP 10：TBD状態・期限の整合のみ。実試験・全体承認は別）
 - タスクID: BD-018 / WBS 2.18 / [Issue #35](https://github.com/YuyaK0409/Inventory-Management--System/issues/35)
 - 作成日: 2026-12-29
 - 基準: [計画書](../00_project/project-plan.md) 1.3、[WBS](../00_project/wbs.md) 0.9、[リスク登録簿](../00_project/risk-register.md) 0.7、[スコープ](../01_requirements/scope.md) 0.5、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[AWSサービス選定](aws-service-selection.md) 0.6、[システム構成](system-architecture.md) 0.6、[DB設計](database-design.md) 1.2、[認証・認可](authentication-authorization-design.md) 1.4、[納品完了・超過入庫](delivery-receipt-design.md) 1.1（以上、承認済みまたは Approved）
@@ -767,7 +767,7 @@ BD-019 D2/D3/D12 により、環境別 SNS Topic から開発者へ通知し、5
 | API 変更管理 | メンテナンス状態での Backend 更新拒否。HTTP 契約 | プロジェクト責任者 | BD-022 まで |
 | #54 | カスタム Gateway Endpoint Policy と経路の本文反映 | プロジェクト責任者 | 構築開始前 |
 | BD-009-TBD-013 | マイグレーション失敗時復旧の詳細（方針はBD-020 1.4） | プロジェクト責任者 | 詳細設計 |
-| BD-014-TBD-002 | 失効セッションの保持日数 | プロジェクト責任者 | BD-018 / BD-019 |
+| BD-014-TBD-002 | 実効失効後7日（STEP 8-E決定済み）。復元後全失効 | プロジェクト責任者 | 実装前詳細・Phase 5実試験 |
 | BD-012-TBD-006 | 復元時の冪等性の残詳細 | プロジェクト責任者 | 詳細設計前 |
 
 ## 21. 未決事項・完了条件
@@ -786,7 +786,7 @@ BD-019 D2/D3/D12 により、環境別 SNS Topic から開発者へ通知し、5
 | BD-006-TBD-010 | S3 バックアップ用権限 | 第10節の分離、IAM設計反映済み | 具体Policyは構築前 |
 | BD-007-TBD-004 | PostgreSQL の版 | クライアント互換の前提 | 未決。構築前 |
 | BD-007-TBD-003 | RDS 暗号化キー | `aws/rds` | 設計方針決定済み。実設定は後続 |
-| BD-007-TBD-008 | Gateway Endpoint Policy | カスタムポリシー。Full Access は初期構成にしない | 意思決定済み。反映は #54 |
+| BD-007-TBD-008 | Gateway Endpoint Policy | カスタムポリシー。Full Access は初期構成にしない | 設計反映済み #54。具体Policy・実設定は構築前 |
 | BD-003-TBD-017 | 予備費の採否 | 500円、通常計画 4,500円 | コスト設計反映済み、費用試算はBD-023 |
 | BD-009-TBD-013 | マイグレーション失敗時復旧 | BD-020 1.4と本書に従う | 方針決定済み、具体手順は責任者/実装前 |
 | BD-014-TBD-002 | 失効セッションの保持日数 | 復元後は全失効 | STEP 8-E決定：実効失効後7日 |
@@ -841,3 +841,7 @@ G-01〜05、D01/D05/D07/D08 A反映。20時間取得予定・停止前取得・�
 ## BD-022 STEP 9（2026-12-30）
 
 既承認仕様の本文・要件ID・API契約・テスト実行状態は維持。ADR-001〜008は個別Accepted。過去のDraft/Proposedの記載、当初の版や起票前の記録は当時の履歴。現行参照は[基本設計レビュー記録](basic-design-review.md)、未決と実設定・実試験の区分は[設計指摘登録簿](design-issue-register.md)を正とする。
+
+### STEP 10 関連改訂（1.2、2026-12-30）
+
+既承認方針・仕様は変更せず、終了済み基本設計工程を指すTBDの状態・具体値の期限を訂正。個別管理と残条件は[設計指摘登録簿 STEP 10](design-issue-register.md)を参照。

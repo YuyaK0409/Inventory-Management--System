@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-022
 - 文書名: 基本設計レビュー記録
-- Version: 0.17
+- Version: 0.18
 - Status: Draft（承認済み意思決定の横断反映・レビュー待ち。基本設計全体の正式承認は未実施）
 - タスクID: BD-022 / WBS 2.22 / [Issue #39](https://github.com/YuyaK0409/Inventory-Management--System/issues/39)
 - 作成日: 2026-12-30
@@ -29,6 +29,7 @@
 
 | Version | 日付 | 変更内容 |
 |---|---|---|
+| 0.18 | 2026-12-30 | STEP 10の6決定・専用検証・指摘5件・残条件と工程移行を記録。全体正式承認は未実施 |
 | 0.1 | 2026-12-30 | BD-022 の初版 Draft。レビュー対象 SHA、成果物一覧、指摘、TBD・ADR・リスクの整理、判定案、承認記録欄を記載した。基本設計全体の正式承認は未実施 |
 | 0.2 | 2026-12-30 | 責任者の最終意思決定と二次レビュー RV-001〜RV-008 を反映した。再キャンセル、予算、アカウント構成は決定済み・文書反映待ちとした。RTM の網羅性を4指標に分けた。工程別品質ゲート、WBS 再見積案、BD-CHANGE-011（#83）と BD-CHANGE-012（#84）を記載した。基本設計全体の正式承認は未実施 |
 | 0.3 | 2026-12-30 | 再レビュー指摘 1〜7 を反映した。Identity Center 内蔵ディレクトリと SCOPE-TBD-008 を意思決定済み・文書反映待ちとした。Orphan Design の用語をやめ、API 契約の欠落と設計間の不整合として書いた。設計漏れがないとは断定しない。基本設計の正式承認、BD-023、BD-024 以降の開始条件を分けた。計上漏れの工数と管理先を追加した。基本設計全体の正式承認は未実施 |
@@ -956,12 +957,12 @@ STEP 7-CではDraft31件が個別承認対象だった。STEP 8-Aで管理3件�
 | 要件 | [non-functional-requirements.md](../01_requirements/non-functional-requirements.md) | 1.0 | Approved（STEP 8-B） |
 | 要件 | [scope.md](../01_requirements/scope.md) | 0.5 | Approved（STEP 8-B） |
 | AWS | [aws-service-selection.md](aws-service-selection.md) | 0.6 | Approved（STEP 8-C） |
-| AWS | [system-architecture.md](system-architecture.md) | 0.6 | Approved（STEP 8-C） |
+| AWS | [system-architecture.md](system-architecture.md) | 0.7 | Approved（STEP 10関連改訂・既承認維持） |
 | AWS | [network-design.md](network-design.md) | 0.7 | Approved（STEP 8-E） |
-| AWS | [iam-security-design.md](iam-security-design.md) | 0.10 | Approved（STEP 9 関連改訂・既承認維持） |
-| AWS | [compute-storage-design.md](compute-storage-design.md) | 0.7 | Approved（STEP 8-C） |
+| AWS | [iam-security-design.md](iam-security-design.md) | 0.11 | Approved（STEP 10関連改訂・既承認維持） |
+| AWS | [compute-storage-design.md](compute-storage-design.md) | 0.8 | Approved（STEP 10関連改訂・既承認維持） |
 | AWS | [aws-cost-design.md](aws-cost-design.md) | 0.6 | Approved（STEP 8-E） |
-| AWS | [environment-design.md](environment-design.md) | 0.7 | Approved（STEP 8-E） |
+| AWS | [environment-design.md](environment-design.md) | 0.8 | Approved（STEP 10関連改訂・既承認維持） |
 | DB/API | [database-design.md](database-design.md) | 1.2 | Approved（STEP 8-E） |
 | DB/API | [inventory-design.md](inventory-design.md) | 1.0 | Approved（STEP 8-D） |
 | DB/API | [api-design.md](api-design.md) | 1.3 | Approved（STEP 9 関連改訂・既承認維持） |
@@ -973,7 +974,7 @@ STEP 7-CではDraft31件が個別承認対象だった。STEP 8-Aで管理3件�
 | 画面 | [screen-design.md](screen-design.md) | 1.1 | Approved（STEP 9 関連改訂・既承認維持） |
 | 画面 | [screen-list.md](screen-list.md) | 1.0 | Approved（STEP 8-F） |
 | 画面 | [screen-transition.md](screen-transition.md) | 1.0 | Approved（STEP 8-F） |
-| 運用 | [backup-recovery-design.md](backup-recovery-design.md) | 1.1 | Approved（STEP 9 関連改訂・既承認維持） |
+| 運用 | [backup-recovery-design.md](backup-recovery-design.md) | 1.2 | Approved（STEP 10関連改訂・既承認維持） |
 | 運用 | [monitoring-logging-design.md](monitoring-logging-design.md) | 1.6 | Approved（STEP 9 関連改訂・既承認維持） |
 | 運用 | [ci-cd-design.md](ci-cd-design.md) | 1.6 | Approved（STEP 9 関連改訂・既承認維持） |
 | 運用 | [ci-cd-runbook.md](ci-cd-runbook.md) | 1.5 | Approved（STEP 9 関連改訂・既承認維持） |
@@ -983,8 +984,8 @@ STEP 7-CではDraft31件が個別承認対象だった。STEP 8-Aで管理3件�
 | 承認済み維持 | [requirements-review.md](../01_requirements/requirements-review.md) | 0.4 | 承認済み |
 | 承認済み維持 | [purchase-order-boundary.md](purchase-order-boundary.md) | 1.1 | Approved（STEP 9 関連改訂・既承認維持） |
 | 承認済み維持 | [delivery-receipt-design.md](delivery-receipt-design.md) | 1.1 | Approved（STEP 9 関連改訂・既承認維持） |
-| レビュー記録 | [basic-design-review.md](basic-design-review.md) | 0.17 | Draft |
-| レビュー記録 | [design-issue-register.md](design-issue-register.md) | 0.17 | Draft |
+| レビュー記録 | [basic-design-review.md](basic-design-review.md) | 0.18 | Draft |
+| レビュー記録 | [design-issue-register.md](design-issue-register.md) | 0.18 | Draft |
 
 ADR-001〜008は個別Accepted（STEP 9、005/007/008の従前承認維持）。決定の採用とADR文書の承認は分ける。既存Issueの状態・期限は維持し、mainマージ、Issue Close、AWSリソース作成は行わない。
 
@@ -1282,3 +1283,31 @@ WBS0.9：当初257.9h、Phase2 46.6h＋予備9.3h、Phase2B 6.2h。STEP7-C/8-A�
 ### 静的再検証結果
 
 31文書の現行版/Approved、ADR8件Acceptedと意思決定日、10決定・6指摘・9変更管理行、RTM84要件（73 Not Run/11 N/A）・214観点ID/必須区分・結果不変、OpenAPI YAML重複キーなし・37操作/51スキーマ（JSON Schemaメタスキーマ）/312応答/478内部参照、関連Markdownの表列・コードフェンス、変更前後のMermaidブロック本文不変を静的検証した。実装・実環境・専用Mermaid parser/描画は未検証。
+
+
+## BD-022 STEP 10 最終承認判定（2026-12-30）
+
+対象：PR #82、修正前HEAD `1ccd5178445161bd83a63c3787b5434d5f690f4b`。責任者6件A。**基本設計全体の正式承認・承認者/承認日記入は未実施。**
+
+| 決定 | 選択 | 反映・確認結果 |
+|---|---|---|
+| S10-D01 正式承認方式 | A | 再検証後、責任者が別途正式承認する。文書個別承認・PRマージと区別 |
+| S10-D02 専用検証 | A | Mermaid 13.0.0 parser 86/86・Chromium SVG生成86/86、openapi-spec-validator 0.9.0合格。実装・実画面・実API試験ではない |
+| S10-D03 残存TBD | A | 個別IDの状態・担当・期限・正本を下記に明記、旧工程ラベル訂正。具体値は新規決定しない |
+| S10-D04 変更管理 | A | 9件の設計根拠・残条件を保持、確認済み設計項目のみチェック、PR概要を最新化。Issue期限・状態維持 |
+| S10-D05 WBS・実績 | A | WBS0.9維持。257.9h当初基準・37.2h旧残計画、Actual未確認、現在残工数/消化率未算出。Phase 2B移行前または2027-01-13の早い方で確認 |
+| S10-D06 工程移行 | A | 全体承認後にBD-023の計画・費用確認。BD-024/025は構築前ゲートと別途実行承認が必要 |
+
+| 指摘 | 判定・残条件 |
+|---|---|
+| J-01 | 専用構文/仕様検証および全図SVG生成合格。図の視覚的品質を全図目視確認したわけではない |
+| J-02 | 既決方針と実設定・試験の期限を区分、個別引継ぎ管理。残存具体値・実試験はゲート前 |
+| J-03 | 9 Issueの本文チェック・根拠同期対象。実設定、未確認費用などは未完了。GitHub更新結果はPR概要とIssue本文で確認 |
+| J-04 | Actual未確認を明示。実績取得、残工数再算定は移行前の責任者確認事項 |
+| J-05 | PR概要を0.18・現行31個別承認/ADR8 Acceptedと未検証範囲へ更新対象。GitHub更新結果はPR概要で確認 |
+
+### 工程移行・承認判定
+
+設計文書の個別承認31件、別枠既承認3件、ADR8 Acceptedを維持する。最終承認判定は設計段階の合格候補（Conditional Go）。PR・Issue同期を含む再検証後の結果と残条件を責任者が確認し、別途承認するまで正式承認は未実施。承認後のBD-023は計画のみ。最新価格、税込5,000円（通常4,500円＋予備500円）、停止残存費・並行復元費、最小構成、実績工数、権限・手順を確認し、BD-024/025前に別途実行承認を得る。Phase 3/5の各必須開始条件・リリース品質ゲートは未合格のまま。RTMの84要件（73 Not Run、11 N/A）・214観点ID・結果を変更しない。GitHub Actions、実装、実API/DB、実機、負荷、AWS、バックアップ/復元、最新価格・Actualは未検証。mainへのマージ、Issue Close、AWSリソース作成は禁止。
+
+個別残存TBD、正本、担当・工程は[設計指摘登録簿 STEP 10](design-issue-register.md)を参照。
