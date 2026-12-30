@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-007
 - 文書名: コンピューティング・ストレージ設計書
-- Version: 0.4
-- Status: Draft（BD-022 横断変更レビュー待ち。承認済み意思決定は維持、本文差分の正式承認は未実施）
+- Version: 0.5
+- Status: Draft（BD-022 改訂差分の責任者承認待ち。旧版の承認履歴は維持する）
 - タスクID: BD-007
 - 関連Issue: BD-007（[#24](https://github.com/YuyaK0409/Inventory-Management--System/issues/24)）
 - 根拠: [プロジェクト計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.3、[AWSサービス選定書](aws-service-selection.md) 0.3 承認済み、[システム構成設計書](system-architecture.md) 0.3 承認済み、[ネットワーク設計書](network-design.md) 0.2 Draft、[IAM・Security Group設計書](iam-security-design.md) 0.3 Draft
@@ -162,10 +162,10 @@ Standard でクレジット不足が続く場合は、先に原因を見る。CP
 
 提案:
 
-- ホスト全体のメモリとディスクを CloudWatch Agent で見る。
+- CloudWatch Agent は初期のOSログ収集に利用し、メモリとディスク監視は後半に段階導入する。
 - Next.js と FastAPI に、コンテナ単位のメモリ上限と CPU 上限を置く。
 - 上限の具体値は、測定前の仮値とし、負荷試験後に見直す。BD-007-TBD-002
-- Docker のログは、サイズと世代数でローテーションする。肥大化でルートボリュームを使い切らないようにする。
+- アプリコンテナは awslogs で CloudWatch Logs に出力し、14日保持。ローカルに残るOS・Docker関連ログだけをサイズと世代で適切にローテーションする。
 - コンテナの再起動だけで業務データを失わない。永続データは RDS に置く。
 
 同一 EC2 上の制約は、BD-004 と BD-006 のままである。Next.js と FastAPI は、同じ Security Group と IAM Role を共有する。コンテナ単位の完全な分離はできない。コンテナを分けても、EC2 障害時は両方止まる。
@@ -383,7 +383,7 @@ Gateway Endpoint は、同じリージョンの S3 にだけ使える。作成�
 
 決定済みの選定: CloudWatch を使う。
 
-提案: メモリとディスクのために CloudWatch Agent を入れる。Agent の権限は BD-006 の更新事項とする。Agent の HTTPS 送信は、S3 Gateway Endpoint を使っても NAT Gateway 経由である。Session Manager も NAT Gateway が必要である。
+決定済み: CloudWatch Agent はOSログ収集に利用し、メモリ・ディスクの監視は段階導入する。Agent の権限はBD-019および更新した IAM 設計を参照する。Agent の HTTPS 送信は、S3 Gateway Endpoint を使っても NAT Gateway 経由である。Session Manager も NAT Gateway が必要である。
 
 監視対象:
 
@@ -462,7 +462,7 @@ MVP 必須は、10人で操作できること（NFR-PER-001）である。画面
 
 方針:
 
-- 稼働中は 24時間以内に取得し、学習停止の前にも取得する。NFR-REC-003
+- 稼働中は20時間ごとに取得予定とし、学習停止前にも取得する。独立監視1時間、RPO上限24時間は別判定（BD-019 D2、NFR-REC-003）。
 - バックアップ取得前に、アプリケーションからの書き込みを停止する。具体手段は BD-018 で書く。
 - 取得に失敗したら再実行する。5分間隔で最大2回自動再試行し、その後は運用者が成功まで対応する（BD-019）。
 - 取得成功を確認してから RDS を停止する。EC2 の停止も同じ確認の後にする。NFR-REC-005
@@ -711,3 +711,8 @@ WBS の完了条件は、BD-003 の選定案を参照していることである
 暗号化キー aws/rds、CPU Standard、RDS自動拡張上限30 GiB、S3 Gateway Endpoint カスタムポリシーは確定済み。CloudWatch Agent はOSログ収集を基本とし、メモリ/ディスク監視は段階導入。バックアップ保存・停止前保護は BD-018、監視間隔は BD-019 を参照。
 
 関連Issue: #54、#73、#75。実環境・実装・正式承認は未実施。
+
+
+## BD-022 再レビューによる整合補足（2026-12-30）
+
+S3 の daily/ の Current/Noncurrent の通常保持は7日、protected/ は通常 Lifecycle から除外。手動スナップショットは7日経過・次正常世代・運用者承認を満たして削除し、保護世代は除外（BD-018 A1/A3）。ECR の稼働中・ロールバック・有効な保留候補は3世代方針より優先し、Preview で検証するまで自動削除しない（BD-020 A6）。
