@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-020
 - 文書名: CI/CD基本設計書
-- Version: 1.0
-- Status: Approved（2026-12-29。最終レビューの完了を受け、プロジェクト責任者が承認した）
+- Version: 1.1-draft
+- Status: Draft（BD-022 改訂差分の文書単位レビュー待ち。旧版1.0の承認履歴は維持）
 - タスクID: BD-020 / WBS 2.20 / [Issue #37](https://github.com/YuyaK0409/Inventory-Management--System/issues/37)
 - Pull Request: [#76](https://github.com/YuyaK0409/Inventory-Management--System/pull/76)
 - 作成日: 2026-12-29
@@ -685,7 +685,7 @@ flowchart TB
 - `sub` は immutable 形式の接頭辞と Environment で制限する。
 - 2026-12-29 に GitHub API で確認した接頭辞は `repo:YuyaK0409@172795355/Inventory-Management--System@1493544680` であり、`use_immutable_subject` は true である。
 - 完全な `sub` は、構築時に実際の Workflow でトークンの内容を確認してから Trust Policy に設定する。
-- 2026-12-29 時点でリポジトリは Public であり、Environment を利用できる。IAM 設計 0.3 の Private という記載との差は変更管理とする。
+- 2026-12-29 時点でリポジトリは Public で Environment を利用できる。Environment 利用不可時は影響するデプロイを保留し、代替方式を設計・使用しない（BD-022 STEP 7-B A）。利用可能に戻った後、環境・Role・main・検証済み Digest を再確認し、Staging は再検証後に再開、Production は改めて手動判断し A4 の6条件を維持する。
 - Shared Services の Role を Staging と Production の Environment から引き受ける場合の `sub` は、構築時に確認する。
 
 ### 15.4 手動実行と承認
@@ -954,8 +954,8 @@ Recreate では切り替え時に短い停止が発生する。メンテナン�
 | Smoke Test | ログイン、主要画面、主要 API の読み取り |
 | 実行時期 | Staging と Production のデプロイ後、ロールバック後 |
 
-- ヘルスチェックのパスと成功条件は BD-005-TBD-003 のまま未決である。
-- API 設計 0.1 と OpenAPI にヘルスチェック用エンドポイントは無い。追加は変更管理とする。
+- Next.js GET /health（3000）、FastAPI GET /api/v1/health（8000）、HTTP 200 のみ成功、間隔60秒、タイムアウト5秒、3回連続失敗で異常、異常から2回連続成功で正常復帰（BD-005-TBD-003 / BD-022 STEP 7-B A）。
+- FastAPI の GET /api/v1/health は OpenAPI 0.2.2 に反映。Next.js の /health は画面側。両ターゲットの正常を確認し、FastAPI はDB接続確認込み。Health Check は Smoke Test の代替ではない。
 - Smoke Test では業務データを変更しない。
 - 旧アプリの障害復旧では、旧アプリの Health Check 成功を前提にしない。
 
@@ -1174,6 +1174,8 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 | CD-T37 | 手動 Build による品質ゲート回避 | 拒否される | Phase 3 | NFR-CICD-006 |
 | CD-T38 | 検証済み手動 Build の Staging 引き継ぎ | Digest と成果物の照合後に Staging へ進める | Phase 5 | NFR-CICD-002 |
 | CD-T39 | Production 再開で再検証前または判断前の配布 | 配布されない | Phase 5 | NFR-CICD-002、003 |
+| CD-T40 | Environment 利用不可のデプロイ | 保留。mainのみのsub、他Role・長期キーで迂回せず、成功扱いしない。利用再開後は再検証、Productionは再判断 | Phase 3、Phase 5 | NFR-SEC-005、NFR-CICD-003 |
+| CD-T41 | ヘルスチェック失敗時のデプロイ | Next.js /health と FastAPI /api/v1/health が200かつターゲット正常でなければ配布成功扱いしない。DB障害も検出しSmoke Testを別途実施 | Phase 5 | NFR-CICD-002、NFR-AVL-001 |
 
 ## 30. リスク・未決事項・変更管理
 
@@ -1197,7 +1199,7 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 | NFR-TBD-008 | カバレッジ 80% の分母 | 未決 | BD-021 |
 | NFR-TBD-013 | 脆弱性検査の合格基準 | 解消可能。A5 で決定。本文反映は未実施 | BD-022 まで |
 | NFR-TBD-017 | 保留した CD の再承認 | 解消可能。A1 で決定。本文反映は未実施 | BD-022 まで |
-| BD-005-TBD-003 | ヘルスチェックのパスと成功条件 | 未決 | 構築前 |
+| BD-005-TBD-003 | ヘルスチェック設定 | 決定済み BD-022 STEP 7-B A | Phase 5 実設定・試験 |
 | BD-006-TBD-009 | GitHub 契約プランと Production の承認方式 | 解消可能。D9 と A4 で決定 | BD-022 まで |
 | BD-009-TBD-004 | ACM の証明書検証方法 | 未決 | BD-020 では扱わない |
 | BD-009-TBD-007 | GitHub 契約プランと承認機能 | 部分解消。Public で Environment と Required reviewers を利用可能 | BD-022 まで |
@@ -1239,7 +1241,7 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 | ブランチ命名規則の正式値 | Phase 3 | Phase 3 の CI 実装 | なし |
 | Timeout と Retry の正式値 | Phase 3 | Phase 3 の CI 実装 | なし |
 | カバレッジの計測対象 | BD-021 | #38 | なし |
-| ヘルスチェックのパスと成功条件 | 構築前 | BD-005-TBD-003 | Smoke 手順の確認 |
+| ヘルスチェックの実設定・疎通 | Phase 5 | BD-005-TBD-003 決定済み | Smoke 手順の確認 |
 
 ### 30.4 既存設計との差分
 
@@ -1250,7 +1252,7 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 | IAM 0.3 | Production Role の有効化条件 |
 | 環境 0.1 | Environment が使えない場合の代替記載 |
 | 環境 0.1 | NFR-TBD-017、BD-009-TBD-007、009 |
-| API 0.1、OpenAPI | ヘルスチェック用エンドポイントが無い |
+| API 0.1、旧OpenAPI | ヘルスチェック用エンドポイントが無かった（BD-022で0.2.2へ反映） |
 | 監視 1.0 | 監視テストの実施頻度 |
 | バックアップ 0.2 | マイグレーション前のバックアップ確認 |
 | DB 1.0 | マイグレーションの実行タイミングと専用 Role |
@@ -1346,3 +1348,7 @@ WBS 0.5 の目的と完了条件は変えない。
 | ECR tag immutability | https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-tag-mutability.html |
 
 確認日は 2026-12-29 である。構築前に再確認する。
+
+## BD-022 STEP 7-B（1.1-draft）
+
+責任者決定Aを反映。1.0の承認履歴、A4の6条件・既存のテスト観点を保持する。Workflow実装、AWSの設定やデプロイは未実施。

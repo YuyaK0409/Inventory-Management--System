@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-009
 - 文書名: 環境設計書
-- Version: 0.4
+- Version: 0.5
 - Status: Draft（BD-022 改訂差分の責任者承認待ち。旧版の承認履歴は維持する）
 - タスクID: BD-009
 - 関連Issue: BD-009（[#26](https://github.com/YuyaK0409/Inventory-Management--System/issues/26)）
@@ -454,7 +454,7 @@ Repository Policy の案:
 - Audience は `sts.amazonaws.com` とする。
 - `sub` は、BD-006 で確認した immutable 接頭辞 `repo:YuyaK0409@172795355/Inventory-Management--System@1493544680` を使う。完全な値は構築時に再確認する。
 - Environment が使える場合は、`environment:staging` と `environment:production` を分ける。
-- Environment が使えない場合は該当デプロイを保留する。アカウント、Role、`sub`、Digest の分離を証明できる代替方式の承認を要する。
+- Environment 利用不可時は影響するデプロイを保留し、代替方式を設計・使用しない（BD-022 STEP 7-B A）。利用可能に戻った後、環境・Role・main・検証済み Digest を再確認し、Staging は再検証後に再開、Production は改めて手動判断し A4 の6条件を維持する。
 - 実際のアカウント ID は Trust Policy の ARN に入るが、本書には書かない。
 
 Production Role を Staging 用 Workflow から取得できないようにする制御案:
@@ -466,7 +466,7 @@ Production Role を Staging 用 Workflow から取得できないようにする
 5. Production へ配る Digest は、Staging で検証済みの記録と照合する。Role を取得できても、未検証 Digest は配れないようにする。
 6. `workflow_dispatch` であることだけを、Production Role 取得の根拠にしない。
 
-Environment が使えない場合でも 1 から 5 の条件は緩和しない。ブランチ制限だけでは環境分離を証明できないため代替方式は未決。BD-020 A4 の6条件を確認するまで Production Deploy Role は通常運用で有効化しない。
+Environment が使えない場合でも 1 から 5 の条件は緩和しない。ブランチ制限だけでは環境分離を証明できないため代替方式は不採用（BD-022 STEP 7-B A）。BD-020 A4 の6条件を確認するまで Production Deploy Role は通常運用で有効化しない。
 
 ## 16. Staging・Productionのデプロイ権限分離
 
@@ -734,7 +734,7 @@ flowchart TB
 
 - 一括請求を使い、全体予算は Management で税込 5,000円として管理する。
 - Cost Explorer で、Management、Shared Services、Staging、Production の費用を分けて見る。
-- 全体予算に加えアカウント別補助予算を設ける。金額は最新構成の再見積もりで決定する。BD-009-TBD-011 は方針決定済み、金額のみ未決。
+- 全体予算に加えアカウント別補助予算を設ける。BD-022 STEP 7-B A により BD-023 の最新構成再見積もり後に金額・超過時の見直し案を責任者が判断する。BD-009-TBD-011 は方針決定済み、金額のみ未決。
 - Budgets の設定通貨、税の含め方、通知先は実環境構築時に確認する。
 - 学習終了時の確認に加え、翌日以降に Cost Explorer で実績を再確認する。
 - Organizations、一括請求、Identity Center の追加料金は見込まない。
@@ -861,7 +861,7 @@ BD-008 0.1 の 1環境参考値を使う試算。正式判定ではない。ECR 
 | BD-009-TBD-004 | ACM の証明書検証方法 | プロジェクト責任者 | BD-009、BD-020 | 実装時の検討事項 |
 | BD-009-TBD-005 | Identity Center 内蔵ディレクトリ。BD-006-TBD-002 | プロジェクト責任者 | 決定済み BD-009 | 本文反映済み |
 | BD-009-TBD-006 | SCP の具体条文 | プロジェクト責任者 | Staging 検証前 | 実装時の検討事項 |
-| BD-009-TBD-007 | GitHub 契約プランと、使える承認機能 | プロジェクト責任者 | BD-020 | 実装時の検討事項 |
+| BD-009-TBD-007 | GitHub 契約プランと、使える承認機能 | プロジェクト責任者 | Phase 3/5 で実設定確認 | Environment 利用不可時は保留・代替不採用と決定済み |
 | BD-009-TBD-009 | Staging 再検証後再開、Production 再判断。NFR-TBD-017 | プロジェクト責任者 | 決定済み BD-020 | 本文反映済み |
 | BD-009-TBD-010 | 必要時のみ事前費用確認・承認後に同時稼働 | プロジェクト責任者 | 決定済み BD-009 | 本文反映済み |
 | BD-009-TBD-011 | 全体予算＋アカウント別補助予算 | プロジェクト責任者 | 補助予算額は再見積もり時 | 方針決定済み、金額未決 |

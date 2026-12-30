@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-019
 - 文書名: 監視・ログ基本設計書
-- Version: 1.0
-- Status: Approved（2026-12-29。最終レビューの完了を受け、プロジェクト責任者が承認した）
+- Version: 1.1-draft
+- Status: Draft（BD-022 改訂差分の文書単位レビュー待ち。旧版1.0の承認履歴は維持）
 - タスクID: BD-019 / WBS 2.19 / [Issue #36](https://github.com/YuyaK0409/Inventory-Management--System/issues/36)
 - 作成日: 2026-12-29
 - 基準: [計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.4、[スコープ](../01_requirements/scope.md) 0.4、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[要件レビュー](../01_requirements/requirements-review.md) 0.4、[AWSサービス選定](aws-service-selection.md) 0.3、[システム構成](system-architecture.md) 0.3、[DB設計](database-design.md) 1.0、[認証・認可](authentication-authorization-design.md) 1.0、[納品完了・超過入庫](delivery-receipt-design.md) 1.0（以上、承認済みまたは Approved）
@@ -92,7 +92,7 @@
 | D3 | 初回失敗後に 5分間隔で最大 2回自動再試行し、合計 3回。その後は運用者が対応。試行ごとに通知し、成功まで計画停止へ進まない | 第12.2節 | 保護更新の再試行方法 |
 | D4 | 計画停止情報は SSM Parameter Store、稼働履歴は S3。記録と実リソース状態を突合する | 第13節 | 履歴の保存先と保存期間 |
 | D5 | EC2 CPU は Basic Monitoring の 5分平均を近似値とする | 第10.3節 | NFR-OPS-003 との差は BD-CHANGE-008 |
-| D6 | ALB ヘルスチェックは 1分間隔、3回連続失敗を基本とする。ALB の判定と Alarm の評価を区別する | 第10.6節 | パス、成功条件、正常復帰条件は構築前 |
+| D6 | ALB ヘルスチェックは 1分間隔、3回連続失敗を基本とする。ALB の判定と Alarm の評価を区別する | 第10.6節 | BD-022 STEP 7-B A で決定済み。実設定・試験は構築後 |
 | D7 | API 応答時間とディスク監視は 5分集計を基本とする | 第10.4節、第10.7節 | 低サンプル時の評価は後半の導入前 |
 | D8 | 2種類の 5xx を個別に取得し、合計件数で判定する。Metric Math の欠損処理は検証対象 | 第10.5節 | 欠損処理の検証 |
 | D9 | 初期 SLO は ALB ターゲットヘルスによる近似評価。欠損は正常扱いしない。将来は外形監視 | 第14節 | 外形監視の方式 |
@@ -609,8 +609,9 @@ ALB のターゲット判定と CloudWatch Alarm の評価は別である。
 |---|---|---|---|
 | ALB | `HealthCheckIntervalSeconds` 60 | 約 1分ごとに確認する | D6 で承認 |
 | ALB | `UnhealthyThresholdCount` 3 | 3回連続失敗で異常と判定する | D6 で承認 |
-| ALB | パス、成功条件 | 正常とみなす応答 | 構築前に確定 |
-| ALB | `HealthyThresholdCount` | 正常復帰に必要な連続成功回数 | 構築前に確定 |
+| ALB | Next.js /health、FastAPI /api/v1/health、Matcher 200 | FastAPI は DB 接続確認を含む | BD-022 STEP 7-B A |
+| ALB | `HealthCheckTimeoutSeconds` 5 | 無応答を失敗とする | BD-022 STEP 7-B A |
+| ALB | `HealthyThresholdCount` 2 | 異常から2回連続成功で復帰 | BD-022 STEP 7-B A |
 | Alarm | `HealthyHostCount` < 1 を 1回 | ALB が異常と判定した時点で通知する | 提案 |
 
 ALB のヘルスチェックは MVP から SLO の測定に使う。MON-108 の Alarm は一次開発後半である。Alarm 側でも 3回連続にすると、検知がさらに遅れる。そのため Alarm は 1回で判定する案とする。
@@ -618,8 +619,8 @@ ALB のヘルスチェックは MVP から SLO の測定に使う。MON-108 の 
 - Next.js と FastAPI のターゲットグループごとに Alarm を置く案とする。
 - ターゲットがすべて異常な場合、ALB は fail open となり通信を流し続ける。
 - ターゲットの登録が外れると `HealthyHostCount` は減るが、`UnHealthyHostCount` は増えない。このため `HealthyHostCount` を使う。
-- ヘルスチェックのパスと成功条件は BD-005-TBD-003 の残りとして未決である。API 設計 0.1 と OpenAPI にヘルスチェック用エンドポイントは無い。
-- NFR-TBD-006 の間隔は D6 で決定済みであり、要件本文への反映は未完了である。
+- ヘルスチェック設定は BD-005-TBD-003 / BD-022 STEP 7-B A で決定済み。FastAPI の OpenAPI 0.2.2 と API 設計を参照する。FastAPI は実際の PostgreSQL 接続を短い読取専用クエリ（例 SELECT 1）で確認し、接続不能・タイムアウト時は503を返す。DBアクセスは5秒未満に収まるよう制限し、具体的な接続・クエリの予算配分は詳細設計で確認する。Next.js は自プロセスの応答可否を判定する。認証不要の読み取り専用運用エンドポイントで、Cookie・CSRF・セッション・業務データの参照・更新を行わず、秘密情報・障害原因詳細を応答しない。
+- NFR-TBD-006 は D6 と BD-022 STEP 7-B A で決定、要件本文へ反映済み。
 
 ### 10.7 API 応答時間
 
@@ -1104,14 +1105,14 @@ D9 により、初期の SLO は ALB ターゲットヘルスによる近似評�
 |---|---|---|
 | 測定位置 | ALB の `HealthyHostCount` | D9 で承認 |
 | 測定間隔 | 1分 | D6 に合わせる |
-| 成功条件 | Next.js と FastAPI の両ターゲットが正常 | 提案。ヘルスチェックの成功条件は構築前 |
+| 成功条件 | Next.js と FastAPI の両ターゲットが正常 | D9 の近似評価。個別ターゲット設定は BD-022 STEP 7-B A で確定 |
 | 予定稼働時間の記録先 | SSM Parameter Store と S3 の稼働履歴 | D4 で承認 |
 | 欠損 | 未観測時間として別に記録し、正常時間に含めない | D9 で承認 |
 
 ALB ターゲットヘルスはシステム可用性の近似指標であり、利用者視点の可用性を完全には保証しない。
 
 - DNS の障害や、利用者から ALB までの到達不能は測れない。
-- DB の状態を含むかは、ヘルスチェックの成功条件次第である。
+- FastAPI の DB 接続確認を含むが、業務データの整合性や全クエリの成功を保証しない。
 - ヘルスチェックが成功していても、個別の業務 API が失敗している場合がある。
 - 将来は外形監視へ拡張する。方式と費用は導入時に判断する。
 
@@ -1309,7 +1310,7 @@ Blameless Postmortem を基本とする。記録項目案は、概要、影響�
 | ML-T09 | 予定バックアップ未実施通知 | CI と Staging | 取得予定と猶予時間を過ぎると、24時間を待たずに MON-002 が出る | NFR-OPS-011 | MVP |
 | ML-T10 | 計画停止時の通知抑制 | CI と Staging | 実停止時だけ MON-002、004 が抑制され、Budgets、CloudTrail、独立監視は維持される | NFR-OPS-010 | MVP |
 | ML-T11 | 起動後の監視再開 | Staging | ログとメトリクスが再開し、通知が有効になる | NFR-OPS-001、002、010 | MVP |
-| ML-T12 | コンテナ停止等の障害シナリオ | ローカル・Staging | 異常を検知し、Runbook で復旧できる | NFR-AVL-005、NFR-OPS-006 | MVP は手順確認、後半は通知確認 |
+| ML-T12 | コンテナ停止等の障害シナリオ | ローカル・Staging | コンテナ停止、DB接続失敗、5秒無応答・非200で異常を検知し、3回連続失敗/2回連続成功の復帰を検証。Runbookで復旧できる | NFR-AVL-005、NFR-OPS-006 | MVP は手順確認、後半は通知確認 |
 | ML-T13 | ログ保存期間と分離 | Staging | ロググループごとの保持期間と環境分離が設定どおり | NFR-OPS-002、NFR-CICD-007 | MVP |
 | ML-T14 | SLO 集計 | CI | 計画停止の除外、予定外停止の算入、0時間、4区分の集計が正しい。未観測時間は正常に含まれない | NFR-AVL-001、002 | MVP |
 | ML-T15 | RPO 超過 | CI | 取得データ時点から 24時間超で MON-004。終了時刻や保存確認時刻では判定しない | NFR-REC-001、003 | MVP |
@@ -1498,7 +1499,7 @@ MVP必須のログ保存とバックアップ通知は削らない。
 | NFR-SEC-010、スコープ | 在庫履歴以外の監査は後半。D10 で認証・認可監査ログを MVP に含める | BD-CHANGE-008 |
 | BD-003 0.3 | SNS、EventBridge Scheduler、Parameter Store が採用一覧に無い。Lambda は将来候補 | BD-CHANGE-008 |
 | BD-005、BD-008 | ALB は学習終了時に削除される | 起動時に Alarm の Dimension を更新 |
-| BD-012 | ヘルスチェック用エンドポイントが無い | 構築前に確定し BD-CHANGE-008 で整合 |
+| BD-012（旧版） | ヘルスチェック用エンドポイントが無かった | BD-022 STEP 7-BでOpenAPI 0.2.2へ反映、実試験は後続 |
 | BD-007 | Docker ログのローテーション前提 | `awslogs` のキャッシュ設定で対応する案 |
 | BD-007 | Agent によるメモリ・ディスク監視を初期から想定 | 段階導入に合わせる |
 | BD-006 | ログ権限が `CreateLogStream` と `PutLogEvents` のみ | 第19節の追加権限を変更管理 |
@@ -1583,7 +1584,7 @@ D14 により、BD-CHANGE-008 を [#75](https://github.com/YuyaK0409/Inventory-M
 | NFR-TBD-018 | API 応答時間の監視間隔 | 解消可能 | D7 で 5分集計 | BD-022 まで |
 | BD-003-TBD-001 | 短時間稼働時の取得と検証 | 未決 | BD-018 の解消候補のまま | 運用設計 |
 | BD-005-TBD-002 | VPC Flow Logs と Reachability Analyzer | 未決 | 今回の決定に含まれない | 構築前 |
-| BD-005-TBD-003 | ALB ヘルスチェックのパス、間隔、成功条件 | 部分解消 | 間隔は決定。パスと成功条件は未決 | 構築前 |
+| BD-005-TBD-003 | ALB ヘルスチェック設定 | 意思決定済み | BD-022 STEP 7-B A | Phase 5 実設定・試験 |
 | BD-006-TBD-007 | Session Manager のログ保存と KMS | 未決 | 今回の決定に含まれない | 構築前 |
 | BD-006-TBD-008 | CloudTrail 証跡の保存先 | 解消可能 | D11 で初期はイベント履歴 | BD-022 まで |
 | BD-006-TBD-012 | ロググループ名 | 未決 | 名称案のみ | 構築前 |
@@ -1609,7 +1610,7 @@ D14 により、BD-CHANGE-008 を [#75](https://github.com/YuyaK0409/Inventory-M
 | BD-019-TBD-007 | Scheduler と Lambda の再試行設定、DLQ の採否 | 次の定時実行と重ならない上限 | 構築前 |
 | BD-019-TBD-008 | Heartbeat の出力方法と自己監視 Alarm の構成 | D13 の 3項目を基本とする | 導入前の費用評価 |
 | BD-019-TBD-009 | S3 稼働履歴の保存先と保存期間 | バックアップと分けた保存先 | 構築前 |
-| BD-019-TBD-010 | ヘルスチェックのパス、成功条件、正常復帰条件 | API 契約と合わせる | 構築前 |
+| BD-019-TBD-010 | ヘルスチェック設定 | BD-022 STEP 7-B A 決定済み、API契約と整合 | Phase 5 試験 |
 | BD-019-TBD-011 | 低サンプル時の応答時間評価 | 第10.7節の候補 | 後半の導入前 |
 | BD-019-TBD-012 | 監視 Lambda によるハッシュ再計算の要否 | 取得記録の確認結果を使う | 構築前 |
 | BD-019-TBD-013 | CloudTrail の長期保存用証跡の採否 | 必要性と費用を評価する | 必要時 |
@@ -1728,3 +1729,7 @@ SNS Topic 自体の障害では通知が届かない。学習開始時の確認�
 | SQS 料金 | https://aws.amazon.com/sqs/pricing/ |
 
 確認日は 2026-12-29 である。構築前に再確認する。
+
+## BD-022 STEP 7-B（1.1-draft）
+
+旧版1.0の監視方針は承認済み。本差分は責任者決定の反映。MVPのALBヘルス測定と後半のMON-108通知の区別を維持し、実試験は未実施。

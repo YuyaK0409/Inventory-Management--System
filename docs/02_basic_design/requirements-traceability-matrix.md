@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-021-RTM
 - 文書名: 基本要件トレーサビリティマトリクス
-- Version: 0.3
+- Version: 0.4
 - Status: Draft（BD-022 横断修正の反映。テスト未実施、正式承認前）
 - タスクID: BD-021 / [Issue #38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)
 - 作成日: 2026-12-29
@@ -95,7 +95,7 @@ A3 により、テスト実行結果、改善目標の達成状況、リリー�
 | NFR-PER-003 | 100,000件 | 改善目標 | 0.1 | N/A | SCR-ORD-001 | listOrders | 性能 | 未達だけでは不合格にしない。達成状況とリリース影響を分けて記録する | BD-012-TV-014 | Staging | 観点あり・未実装 | Not Run | なし |
 | NFR-PER-004 | 画面 p95 2秒 | 改善目標 | 0.1 | N/A | 主要画面 | N/A | 性能 | 未達だけでは不合格にしない。達成状況とリリース影響を分けて記録する | BD-012-TV-014 | Staging | 観点あり・未実装 | Not Run | なし |
 | NFR-PER-005 | API p95 500ms | 改善目標 | 0.1 | N/A | N/A | 主要 API | 性能 | 未達だけでは不合格にしない。例: 実測 700ms なら改善目標は未達、リリース影響は Non-Block | BD-012-TV-014、ML-T04 | Staging | 観点あり・未実装 | Not Run | なし |
-| NFR-AVL-001 | SLO 99.5% | 改善目標 | 0.1 | 監視 1.0 | N/A。画面要件ではない | N/A | 運用 | SLA ではない。未達だけでは不合格にしない | ML-T14 | Staging、Production | 観点あり・未実装 | Not Run | なし |
+| NFR-AVL-001 | SLO 99.5% | 改善目標 | 0.1 | 監視 1.1-draft、API 0.5 | N/A。画面要件ではない | getHealth（運用） | 運用 | SLA ではない。未達だけでは不合格にしない | ML-T14、BD-012-TV-017、CD-T41 | Staging、Production | 観点あり・未実装 | Not Run | なし |
 | NFR-AVL-002 | 予定稼働時間を母数にする | 改善目標 | 0.1 | 監視 1.0 | N/A | N/A | 運用 | 計画停止と予定外停止を区別して記録 | ML-T14 | Staging、Production | 観点あり・未実装 | Not Run | NFR-TBD-001、002 |
 | NFR-AVL-003 | 単一サーバー | MVP必須 | 0.1 | 構成 0.3 | N/A | N/A | レビュー | 初期構成が単一である | BD-021-TV-001 | AWS | 観点あり・未実装 | Not Run | NFR-TBD-004 |
 | NFR-AVL-004 | 24時間対応は保証しない | MVP必須 | 0.1 | NFR 0.5 | N/A | N/A | レビュー | 対応時間帯が文書化されている | BD-021-TV-002 | 運用 | 観点あり・未実装 | Not Run | NFR-TBD-005 |
@@ -115,7 +115,7 @@ A3 により、テスト実行結果、改善目標の達成状況、リリー�
 | NFR-SEC-002 | 保存データとバックアップの暗号化 | MVP必須 | 0.1 | IAM 0.3 | N/A | N/A | 設定確認 | 暗号化設定を確認する。方式の詳細は未決 | BD-021-TV-003 | Staging、Production | 観点あり・未実装 | Not Run | 方式は基本設計 |
 | NFR-SEC-003 | DB を直接公開しない | MVP必須 | 0.1 | ネットワーク 0.2 | N/A | N/A | 到達確認 | 直接の到達経路が無い | BD-021-TV-010 | Staging、Production | 観点あり・未実装 | Not Run | なし |
 | NFR-SEC-004 | 認証と認可 | MVP必須 | 0.1 | BD-014 1.0 | SCR-AUTH-001 | 保護 API | 結合、E2E | 未認証は拒否。Admin と Staff の差を確認 | BD-014-TV-008、BD-014-TV-011、BD-012-TV-012、BD-017 観点 15、18、BR-T09、BR-T12 | Local、CI、Staging | 観点あり・未実装 | Not Run | なし |
-| NFR-SEC-005 | IAM 最小権限 | MVP必須 | 0.1 | IAM 0.3、CI/CD 1.0 | N/A | N/A | 設定確認 | 権限一覧を確認する | CD-T07、CD-T20、CD-T22、CD-T33、CD-T34、BR-T08 | AWS | 観点あり・未実装 | Not Run | なし |
+| NFR-SEC-005 | IAM 最小権限 | MVP必須 | 0.1 | IAM 0.3、CI/CD 1.0 | N/A | N/A | 設定確認 | 権限一覧を確認する | CD-T07、CD-T20、CD-T22、CD-T33、CD-T34、CD-T40、BR-T08 | AWS | 観点あり・未実装 | Not Run | なし |
 | NFR-SEC-006 | 管理者 MFA | AWS利用開始前の必須 | 0.1 | IAM 0.3 | N/A | N/A | 設定確認 | MFA が有効である。方式の詳細は未決 | BD-021-TV-004 | AWS | 観点あり・未実装 | Not Run | BD-006-TBD-004 |
 | NFR-SEC-007 | 秘密情報を Git に置かない | MVP必須 | 0.1 | CI/CD 1.0 | N/A | N/A | CI | 検査の実行だけでは合格にしない。Git、ログ、Artifacts に秘密情報が含まれていないことを確認する。検出時は遮断し、BD-020 の無効化と再発行を適用する | CD-T11、ML-T02、BD-012-TV-012 | CI | 観点あり・未実装 | Not Run | なし |
 | NFR-SEC-008 | 長期 AWS キーを使わない | MVP必須 | 0.1 | CI/CD 1.0 | N/A | N/A | CI | Workflow に長期キーが無い | BD-021-TV-005 | CI | 観点あり・未実装 | Not Run | なし |
@@ -126,7 +126,7 @@ A3 により、テスト実行結果、改善目標の達成状況、リリー�
 | NFR-OPS-003 | CPU・メモリ通知 | 一次開発後半 | 後半 | 監視 1.0 | N/A | N/A | 監視 | MVP の合格条件にしない | ML-T07 | Staging | 観点あり・未実装 | Not Run | なし |
 | NFR-OPS-004 | ディスク通知 | 一次開発後半 | 後半 | 監視 1.0 | N/A | N/A | 監視 | MVP の合格条件にしない | ML-T07 | Staging | 観点あり・未実装 | Not Run | なし |
 | NFR-OPS-005 | 5xx 通知 | 一次開発後半 | 後半 | 監視 1.0 | N/A | N/A | 監視 | MVP の合格条件にしない | ML-T07 | Staging | 観点あり・未実装 | Not Run | なし |
-| NFR-OPS-006 | ヘルスチェック連続失敗通知 | 一次開発後半 | 後半 | 監視 1.0 | N/A | N/A | 監視 | MVP の合格条件にしない | ML-T12 | Staging | 観点あり・未実装 | Not Run | なし |
+| NFR-OPS-006 | ヘルスチェック連続失敗通知 | 一次開発後半 | 後半 | 監視 1.1-draft | N/A | getHealth（運用） | 監視 | 通知は MVP の合格条件にしない（ALB測定はMVP） | ML-T12、BD-012-TV-017 | Staging | 観点あり・未実装 | Not Run | なし |
 | NFR-OPS-007 | バックアップ失敗通知 | MVP必須 | 0.1 | 監視 1.0 | N/A | N/A | 監視 | 失敗を通知し、成功まで停止しない | ML-T08、ML-T22、BR-T05 | CI、Staging | 観点あり・未実装 | Not Run | なし |
 | NFR-OPS-008 | 残存料金確認 | MVP必須 | 0.1 | コスト 0.1 | N/A | N/A | 運用 | 停止後の請求内訳を確認する | BR-T15 | AWS | 観点あり・未実装 | Not Run | なし |
 | NFR-OPS-009 | Production は疑似本番 | MVP必須 | 0.1 | 環境 0.1 | N/A | N/A | レビュー | 環境の名称と用途が区別されている | BD-021-TV-006 | Production | 観点あり・未実装 | Not Run | なし |
@@ -135,7 +135,7 @@ A3 により、テスト実行結果、改善目標の達成状況、リリー�
 | NFR-OPS-012 | API 応答時間の常時監視 | 一次開発後半 | 後半 | 監視 1.0 | N/A | N/A | 監視 | MVP の合格条件にしない | ML-T04 | Staging | 観点あり・未実装 | Not Run | なし |
 | NFR-CICD-001 | AWS 停止中も CI | MVP必須 | 0.1 | CI/CD 1.0 | N/A | N/A | CI | AWS 停止中に CI が成功する | CD-T02 | CI | 観点あり・未実装 | Not Run | なし |
 | NFR-CICD-002 | Staging 自動、Production 手動 | MVP必須 | 0.1 | CI/CD 1.0 | N/A | N/A | デプロイ | Staging 検証後に手動判断する | CD-T05、CD-T06、CD-T08、CD-T19、CD-T21、CD-T28、CD-T29、CD-T38、CD-T39 | CI、Staging、Production | 観点あり・未実装 | Not Run | なし |
-| NFR-CICD-003 | 停止中の CD 保留 | MVP必須 | 0.1 | CI/CD 1.0 | N/A | N/A | デプロイ | 停止中は保留。再開時は再検証 | CD-T03、CD-T04、CD-T15、CD-T23、CD-T25、CD-T39 | CI、AWS | 観点あり・未実装 | Not Run | NFR-TBD-017、#77 |
+| NFR-CICD-003 | 停止中の CD 保留 | MVP必須 | 0.1 | CI/CD 1.0 | N/A | N/A | デプロイ | 停止中は保留。再開時は再検証 | CD-T03、CD-T04、CD-T15、CD-T23、CD-T25、CD-T39、CD-T40 | CI、AWS | 観点あり・未実装 | Not Run | NFR-TBD-017、#77 |
 | NFR-CICD-004 | 無断で課金資源を起動しない | MVP必須 | 0.1 | CI/CD 1.0 | N/A | N/A | デプロイ | 起動操作を行わない | CD-T03 | CI、AWS | 観点あり・未実装 | Not Run | なし |
 | NFR-CICD-005 | カバレッジ 80% | 改善目標 | 0.1 | CI/CD 1.0 | N/A | N/A | CI | 分母は BD-021-D02。未達だけでは不合格にしない。達成状況とリリース影響を分けて記録する | BD-021-TV-012 | CI | 観点あり・未実装 | Not Run | NFR-TBD-008。本文反映は BD-CHANGE-010（#80） |
 | NFR-CICD-006 | PR の必須確認 | MVP必須 | 0.1 | CI/CD 1.0 | N/A | N/A | CI | 失敗時はマージしない | CD-T01、CD-T12、CD-T16、CD-T17、CD-T18、CD-T36、CD-T37 | CI | 観点あり・未実装 | Not Run | なし |
@@ -172,3 +172,4 @@ A3 により、テスト実行結果、改善目標の達成状況、リリー�
 ## BD-022 契約・要件差分（2026-12-30）
 
 認証API getMe/getCsrf/changeOwnPassword/resetUserPassword を OpenAPI 0.2.0 に追加した（契約レビュー候補）。認証・認可監査MVP、同時10人の初回リリース前検証、同一キー再送条件、カバレッジ分母、予算を NFR 0.6 に反映した。旧版参照は当時の記録であり、新しい差分の全面再照合と証跡は未実施。Not Run を維持する。ヘルスチェック API はパス・成功条件の確定待ち。
+

@@ -131,3 +131,13 @@ GitHub Flow は個人学習の短い作業単位に合う。OIDC は長期キー
 | 2026-12-29 | 初版。Status は Proposed。関連設計書は BD-020 の ci-cd-design.md 0.1 Draft |
 | 2026-12-29 | 追加意思決定 A1〜A9 と PR #76 を反映した。Status は Proposed のまま。関連設計書は ci-cd-design.md 0.2 Draft |
 | 2026-12-29 | 責任者承認により Accepted に更新。関連設計書は ci-cd-design.md 1.0 Approved。BD-CHANGE-009（#77）へのリンクを追加 |
+
+## 19. BD-022 STEP 7-B 追加決定（2026-12-30）
+
+責任者承認: A/A/A。既存 Accepted 方針は維持。関連CI/CD設計の1.1-draft差分は文書レビュー待ち。
+
+- GitHub Environment が利用不可なら該当デプロイを保留。main の同一subや長期キーによる代替は不採用（環境分離の安全性を優先）。利用回復後に再検証、Production は再判断し A4 の6条件を維持。利用不能中は配布できないというトレードオフを受容する。
+- Health Check: Next.js GET /health、FastAPI GET /api/v1/health（短い読取専用DB接続確認）。成功200のみ、60秒間隔、タイムアウト5秒、3回失敗/2回復帰。プロセスのみのFastAPIチェックはDB障害を見逃すため不採用。DB障害でunhealthyとなり、ALBのfail-openがあり得るため業務側保護を維持。OpenAPIのGET /health と監視・ネットワーク設計を参照。
+- BD-023 の最新料金再計算後に組織全体予算とアカウント別補助予算を判断。旧試算の採用や先行計算は行わない。税込5,000円、通常4,500円、予備500円は維持。
+
+関連 #39/#75/#77、BD-023。設定・実装・実環境試験は未実施。

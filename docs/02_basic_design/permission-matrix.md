@@ -1,8 +1,8 @@
 # BD-014 権限マトリクス
 
 - 文書ID: BD-DOC-014-PM
-- Version: 1.1-draft
-- Status: Draft（OpenAPI 0.2.0 の追加契約との整合レビュー待ち。既決定RBACは維持）
+- Version: 1.2-draft
+- Status: Draft（OpenAPI 0.2.2 の追加契約との整合レビュー待ち。既決定RBACは維持）
 - 作成日: 2026-12-26
 - 親文書: [認証・認可基本設計書](authentication-authorization-design.md)
 - 対象 Issue: [BD-014 #31](https://github.com/YuyaK0409/Inventory-Management--System/issues/31)
@@ -86,6 +86,14 @@ Admin と Staff は、Must の業務操作を同じ権限で実行できる。�
 
 状態変更の業務 API は、権限に加えて CSRF Token と Origin を検証する。Admin であっても、在庫不足、状態不正、履歴保護は迂回できない。
 
+## 3.1 運用ヘルスチェック（非業務）
+
+| operationId | メソッド・パス | 未ログイン | Staff | Admin | 無効ユーザー | パスワード変更必須 | 要件 |
+|---|---|---|---|---|---|---|---|
+| `getHealth` | GET `/api/v1/health` | 認証不要 | 認証不要 | 認証不要 | 認証不要 | 認証不要 | NFR-AVL-001、NFR-OPS-006 |
+
+認証・RBACの対象外の読取専用運用確認。セッション、CSRF、Cookie、業務情報・更新を扱わない。保護APIの認可条件は変更しない。
+
 ## 4. 対象外
 
 次は初期契約に含めない。
@@ -106,3 +114,4 @@ Admin と Staff は、Must の業務操作を同じ権限で実行できる。�
 | 2026-12-26 | 0.2 Draft | 保護 API の 401 / 403 の読み方を追記した。operation の権限自体は変えていない |
 | 2026-12-26 | 0.3 Draft | 業務更新時のロック後再確認と、CLI が HTTP 権限表の対象外であることを追記した。operation の権限自体は変えていない |
 | 2026-12-26 | 1.0 Approved | CLI 実行権限と SSM 接続権限を区別した。operation の権限自体は変えていない |
+

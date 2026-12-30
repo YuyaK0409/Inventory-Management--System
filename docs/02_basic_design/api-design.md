@@ -1,7 +1,7 @@
 # API基本設計書
 
 - 文書ID: BD-DOC-012
-- Version: 0.4
+- Version: 0.5
 - Status: Draft（BD-022 改訂差分の責任者承認待ち。旧版の承認履歴は維持する）
 - タスクID: BD-012 / WBS 2.12 / [Issue #29](https://github.com/YuyaK0409/Inventory-Management--System/issues/29)
 - 作成日: 2026-12-25
@@ -67,10 +67,11 @@ flowchart LR
 
 ## 4. エンドポイント一覧
 
-全URIに /api/v1 が付く。権限は FR-018〜020 とスコープの既存区分に基づく候補。Admin専用ユーザー管理以外の Must は両者。認証方式は BD-014 の PostgreSQL セッション、RBAC は権限マトリクスに従う。起動中の認証済み業務操作以外を外部に公開しない。
+全URIに /api/v1 が付く。権限は FR-018〜020 とスコープの既存区分に基づく候補。Admin専用ユーザー管理以外の Must は両者。認証方式は BD-014 の PostgreSQL セッション、RBAC は権限マトリクスに従う。業務操作の認証・認可は維持する。ALB用の読み取り専用ヘルスチェックのみ非業務の認証不要例外（BD-022 STEP 7-B）。
 
 | operationId | メソッド・パス | 機能 | 権限 | 成功 | 冪等性キー | 要件ID |
 |---|---|---|---|---|---|---|
+| `getHealth` | GET `/health` | 運用readiness（DB接続確認） | 認証不要 | 200 | — | NFR-AVL-001、NFR-OPS-006 |
 | `login` | POST `/auth/login` | ログイン | 未認証 | 200 | — | FR-018 |
 | `logout` | POST `/auth/logout` | ログアウト | Admin / Staff | 204 | — | FR-018 |
 | `getMe` | GET `/auth/me` | 自分の情報 | Admin / Staff | 200 | — | FR-018 |
@@ -360,6 +361,7 @@ Development/StagingのSwagger UIと仕様URLは検証用途。外部Stagingは�
 | BD-012-TV-014 | ページ順安定、フィルタ一致、上限100、10人負荷、N+1測定 | 結合・性能 | FR-016,NFR-PER-001〜005 |
 | BD-012-TV-015 | 生成OpenAPIと契約比較、必須追加等の互換性検知、型定義差分 | CI | BD-012-D12〜14 |
 | BD-012-TV-016 | リトライ上限、同キー再送、Retry-After、409業務エラー非再試行、504後照合 | 単体・結合 | NFR-REL-003 |
+| BD-012-TV-017 | GET /api/v1/health：DB正常200、接続不能・遅延503、認証不要、Cookie発行・業務更新・秘密出力なし、キャッシュなし | 契約・API結合 | NFR-AVL-001、NFR-OPS-006、NFR-SEC-004 |
 
 ## 14. 変更管理・未決事項
 
@@ -396,7 +398,7 @@ Issue #29 / WBSはMust操作一覧を作り、入庫 / 引当 / 出庫 / 未出�
 
 ## BD-022 関連変更の記録（2026-12-30）
 
-認証契約4件・Cookie/CSRF・DB冪等性テーブルを反映済み、ヘルスチェック契約は BD-005-TBD-003 のパスと成功条件の決定後に追加する。#66/#75/#77 で検証する。現時点では未実装・未承認の契約。
+認証契約4件・Cookie/CSRF・DB冪等性テーブルを反映済み。ヘルスチェック契約は BD-005-TBD-003 / BD-022 STEP 7-B により OpenAPI 0.2.2 に追加した。#66/#75/#77 で検証する。現時点では未実装・未承認の契約。
 
 関連 Issue: #83、#71、#66。この変更は既決定事項の本文反映であり、新しい業務要件の承認、実装・実環境の検証、Issue の完了を意味しない。以前の版の履歴・参考試算は当時の記録として維持する。
 
@@ -411,3 +413,9 @@ Issue #29 / WBSはMust操作一覧を作り、入庫 / 引当 / 出庫 / 未出�
 - BD-014-P18 に基づく認証系ロック先行を本文と図に反映。認証・認可の再確認は既存成功キーの再送でも必須。
 - OpenAPI 0.2.1 は既決定のログイン前Cookie + CSRF、セッションCookie、初回変更必須状態、仮パスワード一度限りの返却、no-store を契約候補に反映。JSONの具体的形状（UserCreateResponse の user / temporary_password、User の must_change_password）は責任者の契約レビュー候補であり新規の業務決定ではない。
 - 認証・CSRF・仮パスワードの全応答で Cache-Control: no-store、状態変更では Origin または Referer を検証。ログイン制限時 Retry-After。実装・契約の正式承認・結合テストは未実施。
+
+## BD-022 STEP 7-B ヘルスチェック契約（0.5）
+
+FastAPI は実際の PostgreSQL 接続を短い読取専用クエリ（例 SELECT 1）で確認し、接続不能・タイムアウト時は503を返す。DBアクセスは5秒未満に収まるよう制限し、具体的な接続・クエリの予算配分は詳細設計で確認する。Next.js は自プロセスの応答可否を判定する。認証不要の読み取り専用運用エンドポイントで、Cookie・CSRF・セッション・業務データの参照・更新を行わず、秘密情報・障害原因詳細を応答しない。
+
+GET /api/v1/health の200/503応答は本文なし、Cache-Control: no-store とする最小契約案（通常業務JSON/Problem形式とは別）。Next.js GET /health は OpenAPI の /api/v1 配下の対象外。認証不要はこの運用専用GETだけに追加し、業務APIの認可・CSRF・メンテナンス時更新拒否は維持する。実装詳細と結合試験は後続。

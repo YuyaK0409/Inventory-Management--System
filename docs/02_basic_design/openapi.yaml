@@ -1,11 +1,37 @@
 openapi: 3.1.0
 info:
   title: Inventory & Order Management API
-  version: 0.2.1
+  version: 0.2.2
   description: "BD-012 Draft。MVP Release 0.1の設計契約案。認証はFastAPIとPostgreSQLセッション（BD-014）。認証方式は決定済み。追加APIと変更レスポンスの JSON フィールド名は契約レビュー候補。認証・CSRF・仮パスワード応答（成功・失敗）は Cache-Control: no-store を必須とする。状態変更時は Origin（欠落時のみ Referer）を検証する。x-roles はBackendのRBAC検証条件。未承認のまま公開・実装しない。"
 servers:
 - url: /api/v1
 paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: 運用ヘルスチェック（readiness）
+      description: "BD-022 STEP 7-B A。PostgreSQLへの短い読取専用接続確認が成功した場合のみ200。接続不能・クエリ失敗・タイムアウトは503。5秒未満で処理を完了できる設計とし、認証・Cookie・CSRF不要、業務データの参照・更新や秘密情報の応答なし。本文なし。"
+      security: []
+      x-authentication-required: false
+      x-roles: []
+      x-requirement-ids: [NFR-AVL-001, NFR-OPS-006]
+      responses:
+        '200':
+          description: 正常（DB接続確認成功）
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
+        '503':
+          description: 異常（DB接続確認失敗）
+          headers:
+            Cache-Control:
+              required: true
+              schema:
+                type: string
+                const: no-store
   /auth/me:
     get:
       operationId: getMe

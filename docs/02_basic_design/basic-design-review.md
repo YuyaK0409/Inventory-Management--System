@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-022
 - 文書名: 基本設計レビュー記録
-- Version: 0.6
+- Version: 0.7
 - Status: Draft（承認済み意思決定の横断反映・レビュー待ち。基本設計全体の正式承認は未実施）
 - タスクID: BD-022 / WBS 2.22 / [Issue #39](https://github.com/YuyaK0409/Inventory-Management--System/issues/39)
 - 作成日: 2026-12-30
@@ -906,3 +906,17 @@ OpenAPI 0.2.1 の具体的JSON形状・ヘッダー契約は Draft（変更候�
 参照: [AWS IAM OIDC条件キー](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_iam-condition-keys.html)、[GitHub OIDC](https://docs.github.com/en/actions/concepts/security/openid-connect)、[ALBターゲットヘルスチェック](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html)。
 
 静的再検証: 2 VPC・12サブネットの包含/非重複、S3経路とNATの分離（構成図テキスト）、IAM OIDC例のJSON構文・環境/main条件、ヘルスチェック・RDS・費用の決定値、要件IDとRTMの維持を確認。Mermaid描画、実OIDC/ALB/RDS/AWS試験、最新単価再計算は未実施。正式承認・Issue Close・mainマージ・AWSリソース作成は行わない。
+
+## BD-022 STEP 7-B 意思決定結果（2026-12-30）
+
+責任者は3件すべてAを承認。対象 PR #82 HEAD `5536f19d099139b48d38bcafdc14594f1f1943b1`。上の意思決定候補は当時の履歴。
+
+| ID | 決定・対応 | 残作業 |
+|---|---|---|
+| AWS-RV-02 | Environment 利用不可時はデプロイ保留、代替方式不採用。A4・再開条件を維持 | #77、責任者、Phase 3/5 実claim・否定テスト |
+| AWS-RV-03 | Next.js GET /health、FastAPI GET /api/v1/health（DB接続確認）、HTTP 200のみ成功、60秒間隔・5秒timeout・失敗3回/復帰2回。BD-005-TBD-003、BD-019-TBD-010、NFR-TBD-006 の設定値は決定済み | #75/#77、責任者、詳細設計でDB接続・クエリのtimeout配分、Phase 5実設定・異常復帰検証 |
+| AWS-RV-05/07 | BD-023で最新料金を再見積もり、その後に補助予算・縮小案を判断。通常4,500円、税込上限5,000円・予備500円維持 | 責任者、BD-023、構築前。最新試算・金額未決 |
+
+API契約0.2.2はFastAPIの認証不要・読み取り専用ヘルスチェックを追加（200/503本文なし、no-storeは具体契約案）。既存36操作・認可を変更しない。Next.js側はAPI契約の対象外。ALBのfail-openによりアプリ側保護を維持する。ADR-008に決定追記。テスト観点 BD-012-TV-017、CD-T40/41、ML-T12 と RTMを整合。変更差分の文書単位の正式承認、実装・実環境試験は未実施。
+
+静的再検証: OpenAPI YAML重複キーなし、37操作（既存36操作とcomponentsの内容は変更なし）、465内部参照、51 JSON Schemaメタスキーマ、権限マトリクス一致、84要件ID/RTM一致、17テーブル一覧、認証契約の回帰静的確認。新規healthの認証不要・200/503・本文なし・no-storeとALB設定、OIDC保留条件を照合した。専用OpenAPIバリデータ未導入、AWS実環境や実装テストは未実施。

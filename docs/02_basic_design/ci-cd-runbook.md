@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-020-RB
 - 文書名: CI/CD Runbook
-- Version: 1.0
-- Status: Approved（2026-12-29。最終レビューの完了を受け、プロジェクト責任者が承認した）
+- Version: 1.1-draft
+- Status: Draft（BD-022 改訂差分の文書単位レビュー待ち。旧版1.0の承認履歴は維持）
 - タスクID: BD-020 / [Issue #37](https://github.com/YuyaK0409/Inventory-Management--System/issues/37)
 - 作成日: 2026-12-29
 - 関連設計: [CI/CD基本設計書](ci-cd-design.md) 1.0、[バックアップ・復旧](backup-recovery-design.md) 0.2、[監視・ログ](monitoring-logging-design.md) 1.0
@@ -69,7 +69,7 @@
 | 発生条件 | Workflow が AWS Role を引き受けられない |
 | 影響範囲 | ビルドまたはデプロイが止まる |
 | 確認項目 | `aud`、`sub`、Environment、ブランチ、Role の Trust Policy、Token 権限 `id-token: write` |
-| 対応手順 | 1. 失敗した Job の実行条件を確認する。2. 実際のトークンの `sub` を確認する。3. Trust Policy との差を直す。4. 再実行する |
+| 対応手順 | 1. 失敗したJobの実行条件とEnvironment利用可否を確認する。2. 利用不可なら該当デプロイを保留し代替Role・長期キーを使わない。3. 利用可能時のみ実claimと承認済みTrust Policyを照合する。4. 再検証後に再開。Productionは再判断・A4を維持する |
 | 再試行可否 | 設定修正後に再実行する |
 | 成功条件 | Role を引き受けられる |
 | 中止条件 | 想定外の実行元から引き受けようとしている |
@@ -157,7 +157,7 @@
 | 確認項目 | コンテナの状態、ヘルスエンドポイント、ALB のターゲット状態、DB 接続 |
 | 対応手順 | 1. コンテナログを確認する。2. 設定と秘密情報の参照を確認する。3. 復旧できなければロールバックを判断する |
 | 再試行可否 | 一時的な起動待ちは待てる。繰り返し失敗したら再試行しない |
-| 成功条件 | ターゲットが正常になる |
+| 成功条件 | Next.js GET /health と FastAPI GET /api/v1/health（DB接続確認込み）がHTTP 200、両ターゲットが正常。異常から2回連続成功で復帰し、Smoke Testは別途成功する |
 | 中止条件 | 原因が特定できない |
 | 関連ログ | CloudWatch Logs、ALB のメトリクス |
 | 障害記録方法 | Issue に記録する |
@@ -244,3 +244,4 @@ Alembic downgrade は無条件に実行しない。
 | 承認日 | 2026-12-29 |
 
 本書は Approved である。Workflow の実装、AWS 構築、検証は未実施である。
+

@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-014
 - 文書名: 認証・認可基本設計書
-- Version: 1.0
-- Status: Approved（2026-12-26。責任者の最終修正指示に基づき確定。要件定義書本文の TBD 解消と ADR-004 の Accepted は別作業）
+- Version: 1.1-draft
+- Status: Draft（BD-022 改訂差分の文書単位レビュー待ち。旧版1.0の承認履歴は維持）
 - 作成日: 2026-12-26
 - 対象: [BD-014 / Issue #31](https://github.com/YuyaK0409/Inventory-Management--System/issues/31) / WBS 2.14
 - 依存: BD-013。比較書は 0.3 Draft、ADR-004 は Proposed
@@ -561,7 +561,7 @@ OpenAPI の securitySchemes 案:
 
 - `cookieAuth`: apiKey、in: cookie、name: `__Host-session`
 - 状態変更は加えて `X-CSRF-Token` ヘッダー
-- `login` と未ログインの `GET /auth/csrf` はセッション不要。ログインはログイン CSRF が必要
+- `login` と未ログインの `GET /auth/csrf` はセッション不要。ログインはログイン CSRF が必要。非業務の `GET /api/v1/health` はBD-022 STEP 7-B Aにより別の認証不要運用確認。セッション・Cookie・CSRF・業務データ更新なし。保護APIの認可は緩和しない。
 
 | Status | 使う場面 | code 案 |
 |---|---|---|
@@ -814,3 +814,4 @@ BD-014-TBD-007 は、CLI パスワードを本パスワードとする決定に�
 | 2026-12-26 | 0.2 Draft | 初回レビューの M-01〜M-06 と Minor を反映した。同時実行、CSRF、試行制限、仮パスワード、初期 Admin、監査の多重度、P01〜P14 の一覧を更新した。正式承認は未実施 |
 | 2026-12-26 | 0.3 Draft | 最終レビューの M-01〜M-04 と Minor、追加意思決定 5 項目を反映した。業務更新の行ロック、CSRF 消費の独立 COMMIT、試行回数の保持、CLI の非表示入力、P13 廃止、17 テーブル候補を書いた。正式承認は未実施 |
 | 2026-12-26 | 1.0 Approved | 0.3 最終レビューの残指摘を反映した。アカウント試行制限のロック保持、IP 要求回数の独立加算、CLI 本パスワードと復旧後状態、CSRF 再発行、BD-CHANGE-004 の統合案を確定した。テストは未実施。要件定義書と ADR-004 の状態は更新していない |
+

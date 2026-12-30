@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-006
 - 文書名: IAM・Security Group設計書
-- Version: 0.6
+- Version: 0.7
 - Status: Draft（BD-022 改訂差分の責任者承認待ち。旧版の承認履歴は維持する）
 - タスクID: BD-006
 - 関連Issue: BD-006（[#23](https://github.com/YuyaK0409/Inventory-Management--System/issues/23)）
@@ -255,7 +255,7 @@ Trust Policy は、Role を誰が引き受けられるかを決める。Permissi
 - `token.actions.githubusercontent.com:sub` は、確認済みの immutable 接頭辞と実行条件に限定する
 - 補助条件として `repository_id`、`repository_owner_id`、`ref`、`environment`、`workflow` を使える
 - ジョブが Environment を参照する場合、GitHub の `sub` は Environment 形式になる
-- Environment が利用できない場合は代替方式を未決として扱い、影響するデプロイを保留する（第11節、BD-020 A4）
+- Environment が利用できない場合は代替方式を採用せず、影響するデプロイを保留する（第11節、BD-022 STEP 7-B A）
 - `event_name` は AWS の GitHub 条件キー一覧に見当たらないため、Trust Policy だけで `workflow_dispatch` を強制できるとは書かない
 
 2026-12-19 時点の確認結果:
@@ -293,7 +293,7 @@ Environment を使える場合の Staging の例。次は設計案であり、�
 
 Production は `environment:production` に置き換える。Production 用 Role は、BD-020 A4 の6条件を確認するまで通常運用で有効化しない。
 
-Environment を利用しない旧案では Staging と Production の `sub` が同一の main ブランチ形式となり、Trust Policy で環境間を分離できないため採用しない。workflow_dispatch は承認ゲートではなく、これのみで Production の引き受けを制限しない。Environment が利用できない場合は代替の設計・否定テスト・責任者承認まで該当デプロイを保留する。
+Environment を利用しない旧案では Staging と Production の `sub` が同一の main ブランチ形式となり、Trust Policy で環境間を分離できないため採用しない。workflow_dispatch は承認ゲートではなく、これのみで Production の引き受けを制限しない。Environment 利用不可時は影響するデプロイを保留し、代替方式を設計・使用しない（BD-022 STEP 7-B A）。利用可能に戻った後、環境・Role・main・検証済み Digest を再確認し、Staging は再検証後に再開、Production は改めて手動判断し A4 の6条件を維持する。
 
 ## 8. Permissions Policy設計
 
@@ -470,7 +470,7 @@ Systems Manager について、AWS 管理ポリシー `AmazonSSMManagedInstanceC
 
 ### 11.3 Environment・承認機能が利用できない場合
 
-BD-020 第15節を正本とする。Environment が利用可能で Required reviewers のみ利用不可の場合、A1/D9 の個人学習における手動判断と実行記録を維持する（別人による承認ゲートではない）。Production Deploy Role は A4 の6条件を確認するまで通常運用で有効化しない。Environment 自体が利用できない場合、同じ main ブランチの sub を共有する旧代替案は不採用とし、環境間の権限分離を証明できる代替方式の決定まで該当デプロイを保留する。
+BD-020 第15節を正本とする。Environment が利用可能で Required reviewers のみ利用不可の場合、A1/D9 の個人学習における手動判断と実行記録を維持する（別人による承認ゲートではない）。Production Deploy Role は A4 の6条件を確認するまで通常運用で有効化しない。Environment 利用不可時は影響するデプロイを保留し、代替方式を設計・使用しない（BD-022 STEP 7-B A）。利用可能に戻った後、環境・Role・main・検証済み Digest を再確認し、Staging は再検証後に再開、Production は改めて手動判断し A4 の6条件を維持する。
 
 ## 12. OIDC認証シーケンス図
 
@@ -591,7 +591,7 @@ VPC のネットワーク分割と、IAM の権限管理は役割が違う。サ
 | Outbound | TCP 3000 | app-sg | 画面とヘルスチェック |
 | Outbound | TCP 8000 | app-sg | `/api/*` とヘルスチェック |
 
-ALB の Security Group は、リスナーとヘルスチェックのポートについて、両方向の通信を許可する必要がある。アウトバウンドは 3000 と 8000 の送信だけにする。ヘルスチェックは1分間隔・3回連続失敗で確定、パス・成功条件・タイムアウト・正常復帰条件は BD-005-TBD-003 の残存未決。
+ALB の Security Group は、リスナーとヘルスチェックのポートについて、両方向の通信を許可する必要がある。アウトバウンドは 3000 と 8000 の送信だけにする。ヘルスチェックは BD-005/BD-022 の確定値（Next.js GET /health（3000）、FastAPI GET /api/v1/health（8000）、HTTP 200 のみ成功、間隔60秒、タイムアウト5秒、3回連続失敗で異常、異常から2回連続成功で正常復帰）。
 
 ### 15.2 EC2（app-sg）
 
@@ -760,7 +760,7 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | ログ参照 | Operator と ReadOnly はログを参照できる。ReadOnly は起動・停止ができない |
 | ReadOnly | 起動・停止・Session Manager が拒否される |
 | Operator | IAM 変更と NAT Gateway 削除が拒否される |
-| OIDC | 対象外リポジトリからの引き受けが失敗する。対象外 Environment、main 以外、CI/PR/Staging から Production Role への引き受けが失敗する。Environment が使えない場合の代替は未決。実際の immutable `sub` は実環境で確認する |
+| OIDC | 対象外リポジトリからの引き受けが失敗する。対象外 Environment、main 以外、CI/PR/Staging から Production Role への引き受けが失敗する。Environment が使えない場合はデプロイを保留し、代替Role・長期アクセスキーを使わない。実際の immutable `sub` は実環境で確認する |
 | 長期キー | GitHub Secrets に AWS アクセスキーが無い |
 | CI | AWS 停止中も CI が実行できる |
 | CD 保留 | AWS 停止中は CD が実行されない |
@@ -815,7 +815,7 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | R-011 | 単一サーバーの障害 | 同一 EC2 上のコンテナは Role も SG も共有する |
 | R-012 | データ消失 | 秘密情報とバックアップの権限は、方式確定後に最小化する |
 | 学習時間 | 週 5時間未満 | カスタム NACL、Fargate は初期の必須にしない。マルチアカウントは BD-009 により一次から採用する |
-| GitHub プラン | Private の承認機能が使えないことがある | Environment 利用不可時はデプロイを保留し、代替方式は別途承認まで未決とする |
+| GitHub プラン | Private の承認機能が使えないことがある | Environment 利用不可時はデプロイ保留。代替は採用しない（決定済み） |
 | Identity Center | Permission Set には組織インスタンスが必要 | 構築前に確認する |
 | 間接権限 | アプリ侵害や sudo により、Role の権限を使われ得る | 残存リスクとして許容し、構築前に IMDS、sudo、文書パラメータを検証する |
 | BD-005 | Issue と PR は完了しているが、設計書は Draft | 正式承認は別作業。承認後に参照版を揃える |
@@ -859,7 +859,7 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | BD-004-TBD-009 | Staging と Production のアカウント分離 | プロジェクト責任者 | 決定済み BD-009 |
 | BD-005-TBD-001 | AZ-A / AZ-B の正式名 | プロジェクト責任者 | 構築前 |
 | BD-005-TBD-002 | VPC Flow Logs と Reachability Analyzer の採否 | プロジェクト責任者 | BD-008、BD-019 |
-| BD-005-TBD-003 | ALB ヘルスチェックのパス、成功条件、タイムアウト、正常復帰条件（間隔60秒・3回連続失敗は決定済み） | プロジェクト責任者 | 構築前。Security Group は 3000 と 8000 への到達で足りる |
+| BD-005-TBD-003 | ALB ヘルスチェック設定 | プロジェクト責任者 | 決定済み BD-022。実設定・検証はPhase 5。SGポートは変更しない |
 | NFR-TBD-009 | 監査ログの範囲と保存期間 | プロジェクト責任者 | 基本設計の後続、BD-019 |
 | NFR-TBD-010 | アプリの認証方式 | プロジェクト責任者 | BD-013 |
 | NFR-TBD-017 | 保留した CD を起動のたびに再承認するか | プロジェクト責任者 | BD-020 |
