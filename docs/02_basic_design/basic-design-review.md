@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-022
 - 文書名: 基本設計レビュー記録
-- Version: 0.15
+- Version: 0.16
 - Status: Draft（承認済み意思決定の横断反映・レビュー待ち。基本設計全体の正式承認は未実施）
 - タスクID: BD-022 / WBS 2.22 / [Issue #39](https://github.com/YuyaK0409/Inventory-Management--System/issues/39)
 - 作成日: 2026-12-30
@@ -943,9 +943,9 @@ STEP 7-C時点の残作業案（STEP 8-Aで採用）は [WBS 0.8](../00_project/
 
 静的再検証：84要件ID維持、73件のテスト参照・Not Run、11件N/A、既存認証92件（適用対象必須80件、その他12件の区分維持）・関連テストID213件の参照、37 API操作・465内部参照、51スキーマのJSON Schema 2020-12メタスキーマ、権限マトリクス、17 DB表を照合。スコアとWBSの式を確認。専用OpenAPIバリデータ、Mermaid描画、実テスト・ブラウザ実機・AWS・復元・料金再計算は未実施。
 
-### 文書一覧（STEP 8-G 更新）
+### 文書一覧（STEP 8-H 更新）
 
-STEP 7-CではDraft31件が個別承認対象だった。STEP 8-Aで管理3件、STEP 8-Bで要件3件、STEP 8-CでAWS7文書を承認し、STEP 8-DでDB/API4文書を承認、STEP 8-Eで認証4文書を追加承認し、STEP 8-Fで画面3文書を追加承認し、STEP 8-Gで運用4文書を追加承認し、対象31件中28件承認済み・3件Draft。既承認の3件、レビュー記録2件は別枠。以下はSTEP 8-G後の状態。計画書1.2・WBS0.8・リスク0.7の参照はSTEP 8-A承認時点の記録であり、現行版の状態は本一覧を正とする。学習・分析・ヒアリング原本は第4節を参照し、要件の正本と混同しない。過去版の承認履歴は維持する。旧版の根拠を記した箇所は歴史的参照であり、この一覧が現行Statusの確認先となる。
+STEP 7-CではDraft31件が個別承認対象だった。STEP 8-Aで管理3件、STEP 8-Bで要件3件、STEP 8-CでAWS7文書を承認し、STEP 8-DでDB/API4文書を承認、STEP 8-Eで認証4文書を追加承認し、STEP 8-Fで画面3文書を追加承認し、STEP 8-Gで運用4文書を追加承認し、STEP 8-Hで品質3文書を追加承認し、対象31件中31件個別承認済み・0件Draft。既承認の3件、レビュー記録2件は別枠。以下はSTEP 8-H後の状態。計画書1.2・WBS0.8・リスク0.7の参照はSTEP 8-A承認時点の記録であり、現行版の状態は本一覧を正とする。学習・分析・ヒアリング原本は第4節を参照し、要件の正本と混同しない。過去版の承認履歴は維持する。旧版の根拠を記した箇所は歴史的参照であり、この一覧が現行Statusの確認先となる。
 
 | 区分 | 文書 | Version | Status |
 |---|---|---|---|
@@ -975,16 +975,16 @@ STEP 7-CではDraft31件が個別承認対象だった。STEP 8-Aで管理3件�
 | 画面 | [screen-transition.md](screen-transition.md) | 1.0 | Approved（STEP 8-F） |
 | 運用 | [backup-recovery-design.md](backup-recovery-design.md) | 1.0 | Approved（STEP 8-G） |
 | 運用 | [monitoring-logging-design.md](monitoring-logging-design.md) | 1.5 | Approved（STEP 8-G） |
-| 運用 | [ci-cd-design.md](ci-cd-design.md) | 1.4 | Approved（STEP 8-G） |
-| 運用 | [ci-cd-runbook.md](ci-cd-runbook.md) | 1.3 | Approved（STEP 8-G） |
-| 品質 | [test-strategy.md](test-strategy.md) | 0.10 | Draft |
-| 品質 | [requirements-traceability-matrix.md](requirements-traceability-matrix.md) | 0.11 | Draft |
-| 品質 | [test-management-rules.md](test-management-rules.md) | 0.8 | Draft |
+| 運用 | [ci-cd-design.md](ci-cd-design.md) | 1.5 | Approved（STEP 8-H関連改訂） |
+| 運用 | [ci-cd-runbook.md](ci-cd-runbook.md) | 1.4 | Approved（STEP 8-H関連改訂） |
+| 品質 | [test-strategy.md](test-strategy.md) | 1.0 | Approved（STEP 8-H） |
+| 品質 | [requirements-traceability-matrix.md](requirements-traceability-matrix.md) | 1.0 | Approved（STEP 8-H） |
+| 品質 | [test-management-rules.md](test-management-rules.md) | 1.0 | Approved（STEP 8-H） |
 | 承認済み維持 | [requirements-review.md](../01_requirements/requirements-review.md) | 0.4 | 承認済み |
 | 承認済み維持 | [purchase-order-boundary.md](purchase-order-boundary.md) | 1.0 | 承認済み |
 | 承認済み維持 | [delivery-receipt-design.md](delivery-receipt-design.md) | 1.0 | 承認済み |
-| レビュー記録 | [basic-design-review.md](basic-design-review.md) | 0.15 | Draft |
-| レビュー記録 | [design-issue-register.md](design-issue-register.md) | 0.15 | Draft |
+| レビュー記録 | [basic-design-review.md](basic-design-review.md) | 0.16 | Draft |
+| レビュー記録 | [design-issue-register.md](design-issue-register.md) | 0.16 | Draft |
 
 ADR-001/002/003/004/006はProposed、005/007/008はAccepted。決定の採用とADR文書の承認は分ける。既存Issueの状態・期限は維持し、mainマージ、Issue Close、AWSリソース作成は行わない。
 
@@ -1143,3 +1143,43 @@ STEP 8-E 責任者A全16件：比較書1.0、認証設計1.2、権限マトリ�
 | G-19 | Minor | 旧版と現行承認区別 | 設計反映済・実試験別 |
 
 静的再検証：運用4文書版/Status、意思決定14・指摘19、品質3文書Draft、RTM要件ID/結果/既存テストID、OpenAPI・DB・認証・画面の前版からの不変、既存制約を照合。実Workflow/アプリ/DB/負荷/AWS/復元試験・Mermaid描画は未実施。
+
+## BD-022 STEP 8-H（2026-12-30）
+
+責任者A全11件。品質3文書各1.0個別Approved。H-01〜17設計反映（Critical 0/Major 12/Minor 5）。31件中31件個別承認済み・0件Draft（既承認3・レビュー記録2は別枠）。CI/CD1.5・Runbook1.4は既承認の関連改訂。84要件、214既存観点ID（BD-017番号観点別）、73 Not Run/11 N/A維持、実試験なし。MVP範囲、改善目標、Issue状態/期限維持。#38 Closed/#39 Open確認、状態操作なし。ADR個別採否は別、基本設計全体未承認、最終横断レビュー待ち。mainマージ・Issue Close・AWS作成なし。
+
+| 決定ID | 責任者選択 | 反映内容 |
+|---|---|---|
+| S8H-D01 | A | テスト方針1.0個別承認 |
+| S8H-D02 | A | RTM1.0個別承認 |
+| S8H-D03 | A | テスト管理ルール1.0個別承認 |
+| S8H-D04 | A | 既存観点IDに詳細子ID追加、既存ID保持 |
+| S8H-D05 | A | 検証方針→詳細設計→必須実行→要件合格を分離 |
+| S8H-D06 | A | CI適用可能な認証/画面/実DB、Staging/E2E/負荷・実環境、Build両イメージ検査 |
+| S8H-D07 | A | 変更影響/候補一致に応じた再検証と証跡再利用 |
+| S8H-D08 | A | Artifact14日候補、必須合格根拠はShared S3に永続保存 |
+| S8H-D09 | A | Severityにかかわらず必須条件Block、期限付き脆弱性例外のみ既決維持 |
+| S8H-D10 | A | ケース/要件/候補ごと集計、再実行履歴保存、分母0未計測 |
+| S8H-D11 | A | Phase 2B先行検証と完成品受入・Phase 5判定を分離 |
+
+| 指摘ID | 重要度 | 設計反映内容 | 状態 |
+|---|---|---|---|
+| H-01 | Minor | 現行版参照 | 設計反映済・実試験別 |
+| H-02 | Major | CI適用可能認証・画面とStaging E2E | 設計反映済・実試験別 |
+| H-03 | Major | 両イメージ脆弱性検査 | 設計反映済・実試験別 |
+| H-04 | Major | Migration必須と後半失敗演習区別 | 設計反映済・実試験別 |
+| H-05 | Major | 影響範囲・再利用条件 | 設計反映済・実試験別 |
+| H-06 | Major | Phase 2Bと完成品検証分離 | 設計反映済・実試験別 |
+| H-07 | Minor | RTM旧版参照更新 | 設計反映済・実試験別 |
+| H-08 | Major | 詳細ケース・実施環境・必須条件 | 設計反映済・実試験別 |
+| H-09 | Major | 観点割当と詳細設計完了区別 | 設計反映済・実試験別 |
+| H-10 | Major | 必須/改善/後半の分母分離 | 設計反映済・実試験別 |
+| H-11 | Minor | 11件N/A対象明記 | 設計反映済・実試験別 |
+| H-12 | Major | 子ID採番 | 設計反映済・実試験別 |
+| H-13 | Major | Fail/Not Run/Blocked/N/Aと集計 | 設計反映済・実試験別 |
+| H-14 | Major | 永続証跡/期限切れ対策 | 設計反映済・実試験別 |
+| H-15 | Major | Severityと必須条件によるNo-Go | 設計反映済・実試験別 |
+| H-16 | Minor | 旧TBD・予算・ブラウザ整理 | 設計反映済・実試験別 |
+| H-17 | Minor | Issue #38実状態・承認履歴 | 設計反映済・実試験別 |
+
+静的再検証：品質3文書1.0、31件個別Approved、決定11件/指摘17件、84要件・既存214観点参照・実行結果不変、OpenAPI/DB/認証/画面契約不変、CI/CD関連差分を確認。実Workflow/アプリ/DB/負荷/AWS/復元試験・Mermaid描画は未実施。
