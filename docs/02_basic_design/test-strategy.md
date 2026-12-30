@@ -2,12 +2,12 @@
 
 - 文書ID: BD-DOC-021
 - 文書名: テスト方針書
-- Version: 0.5
+- Version: 0.6
 - Status: Draft（BD-022 改訂差分の責任者承認待ち。旧版の承認履歴は維持する）
 - タスクID: BD-021 / WBS 2.21 / [Issue #38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)
 - 作成日: 2026-12-29
 - 承認済み基準の履歴: 計画書1.1、WBS0.5、リスク0.4、スコープ0.4、機能0.5、非機能0.5、DB・認証・権限・認証テスト・監視・CI/CD各1.0。現行版の承認状態とは区別する。
-- 現行参照: [基本設計レビュー記録の最新版一覧](basic-design-review.md) を使用する。STEP 8-Aで計画書1.2、WBS0.8、リスク0.7は個別Approved。スコープ0.5-draft.3、機能0.6、非機能0.9、OpenAPI0.2.2、認証テスト1.1-draft、RTM0.5等の改訂はDraft。[発注境界](purchase-order-boundary.md)1.0、[納品完了・超過入庫](delivery-receipt-design.md)1.0、[要件レビュー](../01_requirements/requirements-review.md)0.4は承認済み。
+- 現行参照: [基本設計レビュー記録の最新版一覧](basic-design-review.md) を使用する。STEP 8-Aで計画書1.2、WBS0.8、リスク0.7は個別Approved。STEP 8-Bでスコープ0.5、機能0.7、非機能1.0は個別Approved。OpenAPI0.2.2、認証テスト1.1-draft、RTM0.6等の改訂はDraft。[発注境界](purchase-order-boundary.md)1.0、[納品完了・超過入庫](delivery-receipt-design.md)1.0、[要件レビュー](../01_requirements/requirements-review.md)0.4は承認済み。
 - 関連成果物: [基本RTM](requirements-traceability-matrix.md)、[テスト管理ルール](test-management-rules.md)
 - 変更管理: BD-022 にて本文を改訂。差分の正式承認・実行試験は未実施。既存の OPEN は [#54](https://github.com/YuyaK0409/Inventory-Management--System/issues/54)、[#66](https://github.com/YuyaK0409/Inventory-Management--System/issues/66)、[#71](https://github.com/YuyaK0409/Inventory-Management--System/issues/71)、[#73](https://github.com/YuyaK0409/Inventory-Management--System/issues/73)、[#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75)、[#77](https://github.com/YuyaK0409/Inventory-Management--System/issues/77)。BD-CHANGE-010 の正式参照は [#80](https://github.com/YuyaK0409/Inventory-Management--System/issues/80)。本文反映は BD-022。同名の [#81](https://github.com/YuyaK0409/Inventory-Management--System/issues/81) は確認時点で duplicate として Closed。本作業では Issue を変更していない
 
@@ -256,7 +256,7 @@ flowchart LR
 
 | 項目 | 実施環境 | 実施タイミング | 合格条件 | 証跡 | 区分 |
 |---|---|---|---|---|---|
-| k6 Smoke と Load | Staging 実環境 | MVP初回リリース前 | 10人同時、10分間、操作間隔 1〜3秒。必須業務操作が成立し、在庫数量と履歴が崩れない。NFR-PER-001 | k6 結果、数量・履歴の確認記録 | MVP必須 |
+| k6 Smoke と Load | Staging 実環境 | MVP初回リリース前 | 10人同時、10分間、操作間隔 1〜3秒。必須業務操作が成立し、在庫数量・履歴の不整合0件、正常負荷で予期しないHTTP 5xx 0件（STEP 8-B A）。NFR-PER-001 | k6結果、5xx件数・試験条件、数量・履歴の確認記録 | MVP必須 |
 | 画面・API 応答時間 | Staging | 詳細改善は段階的 | p95 2秒、500ms は改善目標。未達だけでは Go を止めない | 計測結果、原因、対応方針 | 改善目標 |
 | 保持件数 | Staging | 詳細改善は段階的 | 10,000 SKU、100,000件は改善目標 | 計測結果 | 改善目標 |
 | Stress、Spike、Soak | Staging | 段階導入 | 新しい必須条件にしない | 実施時の記録 | 段階導入 |
@@ -303,7 +303,7 @@ BD-021-D02 により、Line Coverage の分母は Backend の業務ロジック�
 
 ### 10.1 Production Go/No-Go チェックリスト
 
-スコープ 0.5-draft.3 第10.1節と CI/CD 1.1-draft を参照する。旧版の承認方針は維持する。BD-020 のデプロイ仕様は変えない。必須条件の未実施、不合格、証跡不足は Go としない。改善目標の未達だけでは No-Go としない。
+スコープ 0.5 第10.1節と CI/CD 1.1-draft を参照する。旧版の承認方針は維持する。BD-020 のデプロイ仕様は変えない。必須条件の未実施、不合格、証跡不足は Go としない。改善目標の未達だけでは No-Go としない。
 
 | 条件 | 初回リリース | 重要変更 | 通常リリース |
 |---|---|---|---|
@@ -353,7 +353,7 @@ flowchart TB
 | Integration | 実施 | 必須 | 重要テストを再実行 | 禁止 | PR、Staging デプロイ後 | 必須 |
 | Contract | 実施 | 必須 | N/A | N/A | PR、main | 必須 |
 | E2E | 任意 | 原則対象外 | 必須 | 破壊的操作は禁止 | Staging デプロイ後 | 必須 |
-| 性能 | N/A | N/A | Smoke と Load | 禁止 | NFR-PER-001 は初回リリース前。詳細改善は段階的 | 10人は必須。応答時間と保持件数は改善目標 |
+| 性能 | N/A | N/A | Smoke と Load | 禁止 | NFR-PER-001 は初回リリース前。詳細改善は段階的 | 10人の正常負荷で業務成立・不整合0・予期しない5xx 0件は必須。応答時間と保持件数は改善目標 |
 | セキュリティ検査 | 実施 | 必須 | DAST は段階導入 | 禁止 | PR、Staging | 検査実行は必須 |
 | 復旧 | 論理復元 | N/A | 定期訓練 | 訓練は承認後 | BD-018 の頻度 | 必須 |
 | 監視 | 判定ロジック | CI 分は毎回 | 実環境分 | 監視確認 | BD-020 A3 | MVP必須分 |
@@ -412,3 +412,7 @@ Chrome・Edge を初期の重点確認対象とし、PC・タブレットで主�
 ## BD-022 STEP 8-A 参照版更新（0.5）
 
 計画書1.2、WBS0.8、リスク登録簿0.7の個別承認に合わせて参照を更新した。本書は引き続きDraftであり、テスト方針・ゲート・実行結果の変更や承認を行わない。
+
+## BD-022 STEP 8-B 参照・品質判定（0.6）
+
+NFR-PER-001/BD-012-TV-014の正常動作の必須負荷試験で、予期しないHTTP 5xxが1件でもあればFailかつリリースBlock。意図的障害注入・異常系は別シナリオで期待結果を確認する。期待済み業務エラーは設計上の応答と照合し、正常ケースで必須業務の成立を確認する。テスト実施・証跡は未取得。本書はDraft、A2/A3・改善目標・ゲート分類の他の条件は維持。

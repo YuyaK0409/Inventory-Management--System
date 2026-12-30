@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-022
 - 文書名: 基本設計レビュー記録
-- Version: 0.9
+- Version: 0.10
 - Status: Draft（承認済み意思決定の横断反映・レビュー待ち。基本設計全体の正式承認は未実施）
 - タスクID: BD-022 / WBS 2.22 / [Issue #39](https://github.com/YuyaK0409/Inventory-Management--System/issues/39)
 - 作成日: 2026-12-30
@@ -34,6 +34,7 @@
 | 0.3 | 2026-12-30 | 再レビュー指摘 1〜7 を反映した。Identity Center 内蔵ディレクトリと SCOPE-TBD-008 を意思決定済み・文書反映待ちとした。Orphan Design の用語をやめ、API 契約の欠落と設計間の不整合として書いた。設計漏れがないとは断定しない。基本設計の正式承認、BD-023、BD-024 以降の開始条件を分けた。計上漏れの工数と管理先を追加した。基本設計全体の正式承認は未実施 |
 | 0.8 | 2026-12-30 | STEP 7-Cの指摘と責任者の4件のA決定を反映。正式承認は未実施 |
 | 0.9 | 2026-12-30 | STEP 8-Aの管理文書3件の個別承認を記録。基本設計全体の正式承認は未実施 |
+| 0.10 | 2026-12-30 | STEP 8-B要件3文書の個別承認およびNFR-TBD-007の決定を記録。全体承認は未実施 |
 
 ## 2. 目的・対象範囲・対象外
 
@@ -941,18 +942,18 @@ STEP 7-C時点の残作業案（STEP 8-Aで採用）は [WBS 0.8](../00_project/
 
 静的再検証：84要件ID維持、73件のテスト参照・Not Run、11件N/A、既存認証92件（適用対象必須80件、その他12件の区分維持）・関連テストID213件の参照、37 API操作・465内部参照、51スキーマのJSON Schema 2020-12メタスキーマ、権限マトリクス、17 DB表を照合。スコアとWBSの式を確認。専用OpenAPIバリデータ、Mermaid描画、実テスト・ブラウザ実機・AWS・復元・料金再計算は未実施。
 
-### 文書一覧（STEP 8-A 更新）
+### 文書一覧（STEP 8-B 更新）
 
-STEP 7-CではDraft31件が個別承認対象だった。STEP 8-Aで管理3件を承認したため、対象31件中3件承認済み・28件Draft。既承認の3件、レビュー記録2件は別枠。以下はSTEP 8-A後の状態。学習・分析・ヒアリング原本は第4節を参照し、要件の正本と混同しない。過去版の承認履歴は維持する。旧版の根拠を記した箇所は歴史的参照であり、この一覧が現行Statusの確認先となる。
+STEP 7-CではDraft31件が個別承認対象だった。STEP 8-Aで管理3件、STEP 8-Bで要件3件を承認し、対象31件中6件承認済み・25件Draft。既承認の3件、レビュー記録2件は別枠。以下はSTEP 8-B後の状態。計画書1.2・WBS0.8・リスク0.7の参照はSTEP 8-A承認時点の記録であり、現行版の状態は本一覧を正とする。学習・分析・ヒアリング原本は第4節を参照し、要件の正本と混同しない。過去版の承認履歴は維持する。旧版の根拠を記した箇所は歴史的参照であり、この一覧が現行Statusの確認先となる。
 
 | 区分 | 文書 | Version | Status |
 |---|---|---|---|
 | 管理 | [project-plan.md](../00_project/project-plan.md) | 1.2 | Approved（STEP 8-A） |
 | 管理 | [wbs.md](../00_project/wbs.md) | 0.8 | Approved（STEP 8-A） |
 | 管理 | [risk-register.md](../00_project/risk-register.md) | 0.7 | Approved（STEP 8-A） |
-| 要件 | [functional-requirements.md](../01_requirements/functional-requirements.md) | 0.6 | Draft |
-| 要件 | [non-functional-requirements.md](../01_requirements/non-functional-requirements.md) | 0.9 | Draft |
-| 要件 | [scope.md](../01_requirements/scope.md) | 0.5-draft.3 | Draft |
+| 要件 | [functional-requirements.md](../01_requirements/functional-requirements.md) | 0.7 | Approved（STEP 8-B） |
+| 要件 | [non-functional-requirements.md](../01_requirements/non-functional-requirements.md) | 1.0 | Approved（STEP 8-B） |
+| 要件 | [scope.md](../01_requirements/scope.md) | 0.5 | Approved（STEP 8-B） |
 | AWS | [aws-service-selection.md](aws-service-selection.md) | 0.5 | Draft |
 | AWS | [system-architecture.md](system-architecture.md) | 0.5 | Draft |
 | AWS | [network-design.md](network-design.md) | 0.5 | Draft |
@@ -961,8 +962,8 @@ STEP 7-CではDraft31件が個別承認対象だった。STEP 8-Aで管理3件�
 | AWS | [aws-cost-design.md](aws-cost-design.md) | 0.4 | Draft |
 | AWS | [environment-design.md](environment-design.md) | 0.5 | Draft |
 | DB/API | [database-design.md](database-design.md) | 1.1-draft.3 | Draft |
-| DB/API | [inventory-design.md](inventory-design.md) | 0.4 | Draft |
-| DB/API | [api-design.md](api-design.md) | 0.5 | Draft |
+| DB/API | [inventory-design.md](inventory-design.md) | 0.5 | Draft |
+| DB/API | [api-design.md](api-design.md) | 0.6 | Draft |
 | DB/API | [openapi.yaml](openapi.yaml) | 0.2.2 | Draft（契約候補） |
 | 認証 | [authentication-comparison.md](authentication-comparison.md) | 0.3 | Draft |
 | 認証 | [authentication-authorization-design.md](authentication-authorization-design.md) | 1.1-draft | Draft |
@@ -972,17 +973,17 @@ STEP 7-CではDraft31件が個別承認対象だった。STEP 8-Aで管理3件�
 | 画面 | [screen-list.md](screen-list.md) | 0.2 | Draft |
 | 画面 | [screen-transition.md](screen-transition.md) | 0.2 | Draft |
 | 運用 | [backup-recovery-design.md](backup-recovery-design.md) | 0.3 | Draft |
-| 運用 | [monitoring-logging-design.md](monitoring-logging-design.md) | 1.1-draft | Draft |
-| 運用 | [ci-cd-design.md](ci-cd-design.md) | 1.1-draft | Draft |
+| 運用 | [monitoring-logging-design.md](monitoring-logging-design.md) | 1.2-draft | Draft |
+| 運用 | [ci-cd-design.md](ci-cd-design.md) | 1.2-draft | Draft |
 | 運用 | [ci-cd-runbook.md](ci-cd-runbook.md) | 1.1-draft | Draft |
-| 品質 | [test-strategy.md](test-strategy.md) | 0.5 | Draft |
-| 品質 | [requirements-traceability-matrix.md](requirements-traceability-matrix.md) | 0.5 | Draft |
-| 品質 | [test-management-rules.md](test-management-rules.md) | 0.3 | Draft |
+| 品質 | [test-strategy.md](test-strategy.md) | 0.6 | Draft |
+| 品質 | [requirements-traceability-matrix.md](requirements-traceability-matrix.md) | 0.6 | Draft |
+| 品質 | [test-management-rules.md](test-management-rules.md) | 0.4 | Draft |
 | 承認済み維持 | [requirements-review.md](../01_requirements/requirements-review.md) | 0.4 | 承認済み |
 | 承認済み維持 | [purchase-order-boundary.md](purchase-order-boundary.md) | 1.0 | 承認済み |
 | 承認済み維持 | [delivery-receipt-design.md](delivery-receipt-design.md) | 1.0 | 承認済み |
-| レビュー記録 | [basic-design-review.md](basic-design-review.md) | 0.9 | Draft |
-| レビュー記録 | [design-issue-register.md](design-issue-register.md) | 0.9 | Draft |
+| レビュー記録 | [basic-design-review.md](basic-design-review.md) | 0.10 | Draft |
+| レビュー記録 | [design-issue-register.md](design-issue-register.md) | 0.10 | Draft |
 
 ADR-001/002/003/004/006はProposed、005/007/008はAccepted。決定の採用とADR文書の承認は分ける。既存Issueの状態・期限は維持し、mainマージ、Issue Close、AWSリソース作成は行わない。
 
@@ -997,3 +998,30 @@ ADR-001/002/003/004/006はProposed、005/007/008はAccepted。決定の採用と
 | S8A-03 | リスク登録簿 | 15件のスコア・優先度維持、高6/中9/低0。対策と定期確認2027-01-13・随時確認を整理 | 0.7 Approved |
 
 個別承認対象31件のうち3件完了、28件残。テスト方針0.5の参照版のみ整合し、Draftを維持した。STEP 7-C時点の37.2hは採用済み計画値であり、STEP 8-A実施後の最新残工数ではない。全体再基準化・実績工数の記録は最新Projects確認後、責任者判断とする。BD-023の期待3.0hは別の見積案として維持。既存Issue期限・状態は変更しない。未決事項、他文書・ADRの承認状態は維持する。基本設計全体の正式承認、実装試験、AWS操作、mainマージ、Issue Closeは未実施。次はSTEP 8-B（要件3文書）。
+
+## BD-022 STEP 8-B：要件文書の個別最終承認（2026-12-30）
+対象：PR #82 HEAD `33dd7d57189cceadd3f72f682ffd8cade363f2ab`。責任者は機能要件、非機能要件、スコープ、HTTP 5xx許容条件のすべてAを承認し、修正・再検証後に問題がなければ前三件を個別承認するよう指示。
+| 指摘 | 反映した内容 | 管理先 |
+|---|---|---|
+| S8B-01 | FR-004/005：明細別納品完了、超過全体拒否、納品済み新規入庫禁止・成功済み再送規則 | #71 |
+| S8B-02 | FR-010：変化した数量区分に1レコード、Operation ID関連付け | #83 |
+| S8B-03 | EX-01：再取消は業務・在庫・履歴不変 | #83 |
+| S8B-04 | EX-04：同一利用者・操作・キー再送の品質条件 | #80 |
+| S8B-05 | OPEN-17：認証・固定RBAC・CLIの既決事項と契約残条件 | #66 |
+| S8B-06 | NFR-PER-001：10人・10分・1〜3秒必須、正常負荷で不整合0、予期しないHTTP 5xx 0件 | #80 |
+| S8B-07 | 予定稼働時間の月次SLO・障害発生起算RTO | #73/#75 |
+| S8B-08 | 停止前成功、5分間隔最大2回再試行・以降運用者対応 | #73/#75 |
+| S8B-09 | 20時間取得予定・独立監視1時間・RPO24時間を分離 | #73/#75 |
+| S8B-10 | 認証・認可監査MVP、High/Critical原則ブロック、暗号化/MFA方式の残条件を分離 | #66/#75/#77 |
+| S8B-11 | Line Coverage 80%改善目標、Branch計測・分母決定済み | #80 |
+| S8B-12 | 監視・CD・通常4,500円/上限5,000円/予備500円の既決条件 | #73/#75/#77/#84 |
+| S8B-13 | スコープ：超過入庫の未決表記修正 | #71 |
+| S8B-14 | 入庫の実在庫・販売可能在庫履歴と操作ID | #83 |
+| S8B-15 | 認証・認可監査MVP・90日 | #75 |
+| S8B-16 | 脆弱性検査合格基準の本文反映 | #77 |
+| S8B-17 | 独立監視維持、停止中/Environment不可のCD保留・再開方針 | #75/#77 |
+| S8B-18 | 要件の合格は適用対象必須テスト全合格・証跡、改善目標と影響分離 | #80 |
+
+正式個別承認：機能要件0.7、非機能要件1.0、スコープ0.5。新規決定 NFR-TBD-007 A は正常動作の必須負荷試験で予期しないHTTP 5xx 0件、1件以上はFail/Block。意図的障害注入は別試験。5xx監視通知（後半、5件/5分）と混同しない。RTM0.6、API0.6、在庫0.5、監視1.2-draft、CI/CD1.2-draft、テスト方針0.6、テスト管理0.4は参照・判定の整合のみでDraft維持。
+
+検証：機能20・例外5・候補2＋非機能57=84要件ID一致・重複なし、Must18/Should6/未採用・未分類3を維持、Scopeの57 NFR ID一致、既存テストID213件参照、Not Run73/N/A11、37 API操作・465内部参照・51スキーマ・権限マトリクス・17DB表を静的確認。実装・性能試験・実環境・復元・専用OpenAPIバリデータは未実施。残TBD（予定稼働時間、ブラウザ詳細、他監査範囲、移行、冗長化、返品）は維持し責任者と期日を明記。関係IssueはOpenのまま、既存期限を変更しない。基本設計全体の正式承認は別。対象31件中6件承認済み、25件Draft。次はSTEP 8-C（AWS・インフラ7文書）。

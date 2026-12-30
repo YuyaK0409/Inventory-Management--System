@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-020
 - 文書名: CI/CD基本設計書
-- Version: 1.1-draft
+- Version: 1.2-draft
 - Status: Draft（BD-022 改訂差分の文書単位レビュー待ち。旧版1.0の承認履歴は維持）
 - タスクID: BD-020 / WBS 2.20 / [Issue #37](https://github.com/YuyaK0409/Inventory-Management--System/issues/37)
 - Pull Request: [#76](https://github.com/YuyaK0409/Inventory-Management--System/pull/76)
@@ -49,9 +49,9 @@
 |---|---|---|
 | NFR-CICD-001 | AWS 停止中も CI を実行できる | MVP必須 |
 | NFR-CICD-002 | Staging は自動、Production は手動承認 | MVP必須 |
-| NFR-CICD-003 | 停止中の CD は保留し、承認された起動の後に実行する | MVP必須。再承認の要否は NFR-TBD-017 |
+| NFR-CICD-003 | 停止中の CD は保留し、承認された起動の後に実行する | MVP必須。NFR-TBD-017は決定済み（Staging再検証後再開、Production改めて手動判断） |
 | NFR-CICD-004 | 承認なしに課金リソースを起動しない | MVP必須 |
-| NFR-CICD-005 | カバレッジ 80% | MVPでは改善目標。分母は NFR-TBD-008 |
+| NFR-CICD-005 | カバレッジ 80% | MVPではLine Coverage改善目標、Branchも計測。分母はNFR-TBD-008決定済み（Backend業務ロジック、生成コード・Migration・テスト除外） |
 | NFR-CICD-006 | Lint、型チェック、自動テストを PR の必須確認にする | MVP必須 |
 | NFR-CICD-007 | 環境の論理分離 | MVP必須 |
 | NFR-CICD-008 | 初回は手動構築、その後 IaC 化 | インフラ改善 |
@@ -531,7 +531,7 @@ D6 により、Backend 業務ロジックの Line Coverage 80% を改善目標�
 - Branch Coverage も計測する。
 - 80% 未達だけを理由にマージを止めない。
 - 計測結果は PR と `main` で記録する。
-- 計測対象の詳細は NFR-TBD-008 のまま未決であり、BD-021 で確定する。
+- 計測対象はNFR-TBD-008、BD-021-D02で決定済み。Backend業務ロジック、生成コード・Migration・テストコードを除外。計測設定の詳細はPhase 3。
 
 ## 13. Docker Build・ECR・Digest 管理
 
@@ -1014,7 +1014,7 @@ D14 と A5 により、基本的な検査を CI に組み込む。
 - 期限を過ぎた例外は無効とし、再びブロックする。
 - 検査自体の失敗や未実施は成功扱いにしない。
 - 漏えいした認証情報は例外承認の対象にせず、無効化と再発行で対応する。
-- 要件本文の NFR-TBD-013 への反映は変更管理とする。
+- 要件本文の NFR-TBD-013 へ反映・個別承認済み。実装・例外様式は#77/Phase 3で確認する。
 
 その他:
 
@@ -1196,9 +1196,9 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 
 | ID | 内容 | 判定 | 決定予定 |
 |---|---|---|---|
-| NFR-TBD-008 | カバレッジ 80% の分母 | 未決 | BD-021 |
-| NFR-TBD-013 | 脆弱性検査の合格基準 | 解消可能。A5 で決定。本文反映は未実施 | BD-022 まで |
-| NFR-TBD-017 | 保留した CD の再承認 | 解消可能。A1 で決定。本文反映は未実施 | BD-022 まで |
+| NFR-TBD-008 | カバレッジ 80% の分母 | 決定済みBD-021-D02、NFR1.0反映 | Phase 3実計測 |
+| NFR-TBD-013 | 脆弱性検査の合格基準 | A5で決定・NFR1.0反映済み | Phase 3実装・検証 |
+| NFR-TBD-017 | 保留した CD の再承認 | A1で決定・NFR1.0反映済み | Phase 3/5実装・検証 |
 | BD-005-TBD-003 | ヘルスチェック設定 | 決定済み BD-022 STEP 7-B A | Phase 5 実設定・試験 |
 | BD-006-TBD-009 | GitHub 契約プランと Production の承認方式 | 解消可能。D9 と A4 で決定 | BD-022 まで |
 | BD-009-TBD-004 | ACM の証明書検証方法 | 未決 | BD-020 では扱わない |
@@ -1352,3 +1352,9 @@ WBS 0.5 の目的と完了条件は変えない。
 ## BD-022 STEP 7-B（1.1-draft）
 
 責任者決定Aを反映。1.0の承認履歴、A4の6条件・既存のテスト観点を保持する。Workflow実装、AWSの設定やデプロイは未実施。
+
+## BD-022 STEP 8-B 要件照合（1.2-draft）
+
+非機能要件1.0・スコープ0.5の個別承認後のCI・CD・セキュリティ基準を参照。NFR-PER-001の初回MVP必須負荷試験の正常動作で予期しないHTTP 5xx 0件をテスト方針とRTMで判定する。改善目標と実行結果は区別。パイプライン・実行工程・環境の既決条件は変更しない。
+
+現行参照版は[基本設計レビュー記録の文書一覧](basic-design-review.md)を正とする。旧版の参照・承認履歴は当時の記録。本文の追加差分は個別承認待ち（Draft）。
