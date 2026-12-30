@@ -341,12 +341,12 @@ Systems Manager について、AWS 管理ポリシー `AmazonSSMManagedInstanceC
 
 ### 8.3 デプロイ Role の権限案
 
-決定済み: ECR への登録権限と EC2 へのデプロイ権限を必要最小限にする。IAM 変更やインフラの無断起動・停止・作成・削除を許可しない。
+決定済み: Build/ECR登録専用 Role（Shared Services）と環境別 Deploy Role を分離する。Deploy Role は登録権限を持たない。IAM 変更やインフラの無断起動・停止・作成・削除を許可しない。
 
 | 対象 | Staging Role | Production Role |
 |---|---|---|
-| ECR トークン取得 | 許可。Resource は `*` | 許可。Resource は `*` |
-| ECR 登録 | Staging 用リポジトリだけ。`InitiateLayerUpload`、`UploadLayerPart`、`CompleteLayerUpload`、`PutImage`、`BatchCheckLayerAvailability` | Production 用リポジトリだけ。同じ登録操作 |
+| ECR トークン取得 | 不要。取得は EC2 Role | 不要。取得は EC2 Role |
+| ECR 登録 | 禁止。Shared Services の Build Role のみ | 禁止。Shared Services の Build Role のみ |
 | ECR 取得 | 許可しない。取得は `inventory-staging-ec2-role` が行う | 許可しない。取得は `inventory-production-ec2-role` が行う |
 | SSM SendCommand | Staging の対象インスタンスと、許可した文書だけ。実行パラメータも文書側で固定する | Production の対象インスタンスと、許可した文書だけ。同じ |
 | SSM 文書の作成・変更 | 許可しない | 許可しない |
@@ -508,7 +508,7 @@ sequenceDiagram
   GHA->>STS: AssumeRoleWithWebIdentity
   STS->>STS: Trust Policy の aud と sub を検証
   STS-->>GHA: 一時認証情報
-  GHA->>ECR: 対象リポジトリへイメージを登録
+  GHA->>GHA: 検証済み Shared ECR Digest とリリース記録を確認
   GHA->>SSM: 対象インスタンスへ許可した文書だけを送る
   SSM->>EC2: デプロイ手順を実行
   EC2->>ECR: 対象リポジトリからイメージを取得
@@ -714,7 +714,7 @@ Publicly Accessible は無効にする。インターネットから RDS へ直�
 | IAM 変更 | 可 | 不可 | 不可 | 不可 | 不可 | 不可 | 不可 |
 | ログ参照 | 可 | 可 | 可 | 不可 | 不可 | 不可 | 不可 |
 | Session Manager | 可 | 可 | 不可 | 受信側 | 受信側 | 不可 | 不可 |
-| ECR への登録 | 構築時 | 不可 | 不可 | 不可 | 不可 | Staging のみ | Production のみ |
+| ECR への登録 | 構築時 | 不可 | 不可 | 不可 | 不可 | 不可 | 不可 |
 | ECR からの取得 | 可 | 不可 | 不可 | Staging のみ | Production のみ | 不可 | 不可 |
 | 秘密情報の値の取得 | 構築時に必要な場合だけ | 不可 | 不可 | Staging のみ | Production のみ | 不可 | 不可 |
 | ログ送信 | 不可 | 不可 | 不可 | Staging のみ | Production のみ | 不可 | 不可 |
@@ -732,7 +732,8 @@ Publicly Accessible は無効にする。インターネットから RDS へ直�
 | ALB | EC2 の FastAPI | 8000 | Public → Private App A | 許可。`/api/*` とヘルスチェック |
 | ALB | RDS | 5432 | 直接到達 | 拒否 |
 | EC2 | RDS | 5432 | Private App A → Private DB A | 許可 |
-| EC2 | AWS API 等 | 443 | NAT Gateway → IGW | 許可。Session Manager、ECR、S3、Secrets Manager、CloudWatch 等 |
+| EC2 | AWS API 等 | 443 | NAT Gateway → IGW | 許可。Session Manager、ECR API、Secrets Manager、CloudWatch 等 |
+| EC2 | S3・ECRレイヤー | 443 | S3 Gateway Endpoint | 許可範囲のみ |
 | 学習者 | EC2 | Session Manager | Systems Manager。EC2 からの 443 送信が前提 | 許可。SSH は使わない |
 | インターネット | EC2 | 任意 | 直接到達 | 拒否。パブリック IP なし、SG でも受けない |
 | インターネット | EC2 | 22 | 直接到達 | 拒否 |
@@ -740,7 +741,7 @@ Publicly Accessible は無効にする。インターネットから RDS へ直�
 | RDS | インターネット | 任意 | 新規の外向き | 原則拒否。Private DB に既定経路なし |
 | Private App B / Private DB B | 初期の業務通信 | なし | 初期は配置しない | 将来用 |
 
-ECR からイメージを取得するとき、レジストリ本体に加えて、レイヤー取得のための S3 への HTTPS が必要になることがある。初期構成では、これらも NAT Gateway 経由とする。IAM では、`GetDownloadUrlForLayer` が返す取得先への通信であり、EC2 Role へ広い S3 権限は付けない。
+ECR からイメージを取得するとき、レジストリ本体に加えて、レイヤー取得のための S3 への HTTPS が必要になることがある。S3上のレイヤーは Gateway Endpoint を経由する。IAM では、`GetDownloadUrlForLayer` が返す取得先への通信であり、EC2 Role へ広い S3 権限は付けない。
 
 ## 20. 検証方法・テスト項目
 
