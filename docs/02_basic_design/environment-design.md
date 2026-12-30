@@ -2,11 +2,11 @@
 
 - 文書ID: BD-DOC-009
 - 文書名: 環境設計書
-- Version: 0.5
-- Status: Draft（BD-022 改訂差分の責任者承認待ち。旧版の承認履歴は維持する）
+- Version: 0.6
+- Status: Approved（2026-12-30、BD-022 STEP 8-C 個別承認。基本設計全体・構築承認とは別）
 - タスクID: BD-009
 - 関連Issue: BD-009（[#26](https://github.com/YuyaK0409/Inventory-Management--System/issues/26)）
-- 根拠: [プロジェクト計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.3、[AWSサービス選定書](aws-service-selection.md) 0.3 承認済み、[システム構成設計書](system-architecture.md) 0.3 承認済み、[ネットワーク設計書](network-design.md) 0.2 Draft、[IAM・Security Group設計書](iam-security-design.md) 0.3 Draft、[コンピューティング・ストレージ設計書](compute-storage-design.md) 0.3 Draft、[AWSコスト設計書](aws-cost-design.md) 0.1 Draft
+- 根拠: [計画書](../00_project/project-plan.md) 1.2、[WBS](../00_project/wbs.md) 0.8、[リスク](../00_project/risk-register.md) 0.7、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[スコープ](../01_requirements/scope.md) 0.5（Approved）。関連設計の現行版は[基本設計レビュー記録](basic-design-review.md)の最新版一覧を正とする。
 - 作成日: 2026-12-20
 
 本書は BD-009 の環境設計案である。WBS の完了条件は、同時に常時起動しないことが書いてあることである。正式決定はプロジェクト責任者が行う。AWSリソースの作成、Terraform、アプリケーション、Docker、GitHub Actions の実装は対象外である。バックアップの詳細手順は BD-018、監視の詳細は BD-019、パイプラインの実装詳細は BD-020 で扱う。実際のアカウント ID、秘密情報、認証情報は記載しない。
@@ -99,7 +99,7 @@ WBS の完了条件に加え、次を読めるようにする。
 - Cost Explorer の当月データは約 24時間後に見え、少なくとも 24時間ごとに更新される。さらに遅れる場合がある。
 - 請求書は OU 構造を反映しない。費用の内訳は、アカウントとコスト配分タグで見る。
 
-### 3.3 既存文書との扱い
+### 3.3 既存文書との扱い（旧版作成時点の履歴。現行状態は最新版一覧）
 
 | 文書 | 現行の記述 | 本書での扱い |
 |---|---|---|
@@ -324,7 +324,9 @@ flowchart LR
 | ALB / NAT Gateway | 必要な期間だけ作成 | 必要な期間だけ作成 |
 | Secrets Manager | 環境専用 | 環境専用 |
 | S3 | バックアップ用と監査ログ用を環境専用 | 同じ |
-| CloudWatch Logs | 環境専用ロググループ。保存 14日 | 同じ |
+| CloudWatch Logs | 環境専用。アプリログ14日（30日改善目標）、認証認可監査90日 | 同じ |
+| 独立バックアップ監視 | Scheduler・VPC外Lambda・SNS・Parameter Store・S3取得記録 | 同じ。環境別に分離 |
+| Shared S3 | 候補・Staging検証のリリース証跡（Role分離） | Production実行の証跡（Role分離） |
 | ECR | Shared Services を参照 | 同じ |
 
 Management と Shared Services には、アプリ用の EC2 と RDS を置かない。
@@ -335,19 +337,26 @@ flowchart LR
   subgraph stgAcc["Staging Account"]
     stgApp["EC2 / ALB / RDS"]
     stgSec["Secrets / S3 / Logs"]
+    stgMon["Scheduler / Lambda / SNS / Parameter Store"]
   end
   subgraph prodAcc["Production Account"]
     prodApp["EC2 / ALB / RDS"]
     prodSec["Secrets / S3 / Logs"]
+    prodMon["Scheduler / Lambda / SNS / Parameter Store"]
   end
   subgraph sharedAcc["Shared Services Account"]
     ecr["共有 ECR"]
+    evidence["Shared S3 リリース証跡"]
   end
   local -.->|"同じソース。環境変数は別"| stgApp
   ecr -->|"検証用 Digest を取得"| stgApp
   ecr -->|"Staging で検証済みの Digest を取得"| prodApp
   stgApp --- stgSec
   prodApp --- prodSec
+  stgMon --- stgSec
+  prodMon --- prodSec
+  evidence -.->|検証・実行証跡の連携、業務データ分離| stgApp
+  evidence -.->|検証・実行証跡の連携、業務データ分離| prodApp
 ```
 
 Staging と Production の間に、業務通信の線は引かない。
@@ -361,13 +370,13 @@ Staging と Production の間に、業務通信の線は引かない。
 
 実装時の検討事項:
 
-- Staging の VPC CIDR は `10.10.0.0/16` とする。BD-005 の現行値を Staging に引き継ぐ案である。
+- Staging の VPC CIDR は `10.10.0.0/16`（決定済み BD-009）。
 - Production の VPC CIDR は `10.20.0.0/16` とする。将来 Peering する場合でも重ねない。
 - サブネットの切り方は、BD-005 の Public / Private App / Private DB を各 VPC で繰り返す。
 - 初期は VPC Peering を採用しない。
-- CIDR の正式値は BD-009-TBD-002 とする。
+- CIDRはBD-009-TBD-002決定済み。各サブネット具体値はBD-005。
 
-BD-005 本文は 1 VPC のままである。更新は変更管理の対象とする。
+BD-005は両VPCのCIDRと同じサブネット構造を反映済み。
 
 ## 12. AWSアカウント間の通信・アクセス制御
 
@@ -654,9 +663,9 @@ flowchart TB
 実装時の検討事項:
 
 - ビルド時設定は、環境に依存しない値だけにする。
-- API の向き先、環境名、公開してよい接続先は、実行時設定で渡す。
+- ブラウザのAPIは相対パス、サーバー側のAPI接続先は実行時設定。環境依存値をNEXT_PUBLIC_に焼き込まない。
 - 秘密情報はサーバー側の実行時だけ使い、`NEXT_PUBLIC_` に置かない。
-- 実行時設定の具体方式は BD-009-TBD-012 とする。
+- ブラウザは同一オリジンの相対パス `/api/v1/*`、ALB は `/api/*` を FastAPI に振り分け、パス変換しない。必要な Next.js サーバー側通信は Docker Compose 内部ネットワークのサービス名（例 `http://backend:8000/api/v1`）を実行時設定で利用し、ALB を再経由しない。Cookie・CSRF・Origin/Referer・認証認可・no-store・Request ID の既決条件を維持し、認証情報は必要なものだけ伝達、ログに出さず、利用者別応答を共有キャッシュしない。具体的な呼出箇所・転送ヘッダー・設定名は実装前に確定（STEP 8-C A）。
 
 ## 24. テストデータ管理
 
@@ -713,7 +722,7 @@ flowchart TB
 | VPC、必要な永続データ | 維持する |
 | ECR | Shared Services に残す。稼働中と復旧用を消さない |
 
-状態確認だけでは、RDS の自動再起動を防止できない。実際の停止・削除手順と自動化は、後続の運用設計で確定する。
+状態確認だけでは、RDS の自動再起動を防止できない。再起動検知後はALB・アプリを起動せず書込みを閉じたまま実状態とバックアップを確認し、不要なら安全に再停止（BD-018）。実操作手順は後続。
 
 データを含む削除は、復旧できるかを確認し、承認後に実施する。
 
@@ -858,21 +867,21 @@ BD-008 0.1 の 1環境参考値を使う試算。正式判定ではない。ECR 
 |---|---|---|---|---|
 | BD-009-TBD-002 | Staging 10.10.0.0/16、Production 10.20.0.0/16 | プロジェクト責任者 | 決定済み BD-009 | 本文反映済み |
 | BD-009-TBD-003 | 環境ごとのドメイン、ホストゾーン、証明書 | プロジェクト責任者 | 外部公開前 | 実装時の検討事項 |
-| BD-009-TBD-004 | ACM の証明書検証方法 | プロジェクト責任者 | BD-009、BD-020 | 実装時の検討事項 |
+| BD-009-TBD-004 | ACM の証明書検証方法 | プロジェクト責任者 | 決定済み STEP 8-C A：ACM DNS検証。具体設定は外部公開前 | 方針決定済み。実装・費用・実検証は後続 |
 | BD-009-TBD-005 | Identity Center 内蔵ディレクトリ。BD-006-TBD-002 | プロジェクト責任者 | 決定済み BD-009 | 本文反映済み |
 | BD-009-TBD-006 | SCP の具体条文 | プロジェクト責任者 | Staging 検証前 | 実装時の検討事項 |
 | BD-009-TBD-007 | GitHub 契約プランと、使える承認機能 | プロジェクト責任者 | Phase 3/5 で実設定確認 | Environment 利用不可時は保留・代替不採用と決定済み |
 | BD-009-TBD-009 | Staging 再検証後再開、Production 再判断。NFR-TBD-017 | プロジェクト責任者 | 決定済み BD-020 | 本文反映済み |
 | BD-009-TBD-010 | 必要時のみ事前費用確認・承認後に同時稼働 | プロジェクト責任者 | 決定済み BD-009 | 本文反映済み |
 | BD-009-TBD-011 | 全体予算＋アカウント別補助予算 | プロジェクト責任者 | 補助予算額は再見積もり時 | 方針決定済み、金額未決 |
-| BD-009-TBD-012 | Next.js の環境差を実行時設定で吸収する方式 | プロジェクト責任者 | BD-012、実装前 | 実装時の検討事項 |
+| BD-009-TBD-012 | Next.js の環境差を実行時設定で吸収する方式 | プロジェクト責任者 | 決定済み STEP 8-C A：同一Digest、ブラウザ相対パス、サーバー実行時設定。詳細は実装前 | 方針決定済み。実装・費用・実検証は後続 |
 | BD-009-TBD-013 | DB マイグレーションの実行タイミングと失敗時復旧 | プロジェクト責任者 | BD-018、詳細設計 | 実装時の検討事項 |
-| BD-003-TBD-013 | DNS 管理方法 | プロジェクト責任者 | 本書、BD-020 | 実装時の検討事項 |
+| BD-003-TBD-013 | DNS 管理方法 | プロジェクト責任者 | 決定済み STEP 8-C A：Route 53。具体値・疎通は外部公開前 | 方針決定済み。実装・費用・実検証は後続 |
 | BD-004-TBD-010 | コンテナの起動・停止手順 | プロジェクト責任者 | 運用設計 | 実装時の検討事項 |
 | BD-007-TBD-007 | S3 バケット名と、監査ログ用バージョニング | プロジェクト責任者 | 本書、BD-019 | 実装時の検討事項 |
-| NFR-TBD-005 | 開発者メール、5分間隔で最大2回再実行 | プロジェクト責任者 | BD-019 第11節/D3/D12 決定済み | 実装・検証は後続 |
-| NFR-TBD-009 | 監査ログの範囲と保存期間 | プロジェクト責任者 | BD-019 | 実装時の検討事項 |
-| BD-008 の再見積 | 2環境の正式な月額判定 | プロジェクト責任者 | BD-008 更新時 | 実装時の検討事項 |
+| NFR-TBD-005 | 開発者メール、5分間隔で最大2回再実行 | プロジェクト責任者 | 決定済み BD-019：環境別SNS、学習時間外有人保証なし、5分間隔最大2回自動再試行 | 方針決定済み。実装・費用・実検証は後続 |
+| NFR-TBD-009 | 監査ログの範囲と保存期間 | プロジェクト責任者 | 部分決定 BD-019：認証認可監査90日必須、その他範囲は責任者が運用設計で確定 | 方針決定済み。実装・費用・実検証は後続 |
+| BD-008 の再見積 | 2環境の正式な月額判定 | プロジェクト責任者 | BD-023 最新再見積・責任者承認前 | 実装時の検討事項 |
 | 正式なデプロイ承認機能 | Required reviewers 等 | プロジェクト責任者 | 契約プラン確認後 | 将来対応事項 |
 
 ## 32. 将来の拡張方針
@@ -930,7 +939,7 @@ BD-008 0.1 の 1環境参考値を使う試算。正式判定ではない。ECR 
 | Cost Explorer | https://docs.aws.amazon.com/cost-management/latest/userguide/ce-what-is.html |
 | RDS の停止 | https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_StopInstance.html |
 
-プロジェクトの数値と条件は、非機能要件 0.5、スコープ 0.4、計画書 1.1 を正とする。公式ページの一般説明で、未決の CIDR、ドメイン方針、SCP 条文を埋めない。
+プロジェクトの現行数値と条件は非機能要件1.0、スコープ0.5、計画書1.2を正とする。旧版参照・参考価格は当時の履歴であり、現行採否は本文および最新版一覧による。
 
 ## BD-022 関連変更の記録（2026-12-30）
 
@@ -946,3 +955,15 @@ Shared S3 のリリース記録は候補・Staging検証・Production実行を�
 ## BD-022 STEP 7-B 改訂（0.4）
 
 OIDCの環境分離の構築前ゲートと旧費用試算の判定を統一。金額の再見積もりはBD-023。
+
+## BD-022 STEP 8-C 個別承認（0.6、2026-12-30）
+
+責任者のA決定により 0.5 から 0.6 へ改訂し個別Approved。開始HEAD `ef7424bd10ed97d587bc9f6c688417fb239af714`。承認済みの方針と構築前の具体値・実検証を区別する。過去版の変更記録・参考値は履歴。基本設計全体の承認、AWS操作、実装試験、Issue Close、mainマージは未実施。
+
+ブラウザは同一オリジンの相対パス `/api/v1/*`、ALB は `/api/*` を FastAPI に振り分け、パス変換しない。必要な Next.js サーバー側通信は Docker Compose 内部ネットワークのサービス名（例 `http://backend:8000/api/v1`）を実行時設定で利用し、ALB を再経由しない。Cookie・CSRF・Origin/Referer・認証認可・no-store・Request ID の既決条件を維持し、認証情報は必要なものだけ伝達、ログに出さず、利用者別応答を共有キャッシュしない。具体的な呼出箇所・転送ヘッダー・設定名は実装前に確定（STEP 8-C A）。
+
+Route 53 の環境別ホスト名から各 ALB へ Alias レコードを設定し、ACM の DNS 検証を採用する。ALB 再作成時に対象環境の Alias を更新し、証明書・ターゲット・HTTPS 疎通を確認する。ドメイン名・登録先・費用・ホストゾーンの具体値は外部公開前、料金は BD-023、責任者が決定する。未検証では外部業務公開しない（STEP 8-C A）。
+
+Organizations 全体で税込月額5,000円以内、通常計画4,500円、予備500円。BD-023 の最新再見積・承認前に構築しない。旧単価・旧試算は履歴。
+
+環境別 RDS 自動バックアップ7日・PITR と S3 論理バックアップ（NFR-TBD-015 決定済み）。稼働中20時間ごとの取得予定、停止前取得、独立監視1時間、RPO24時間を別判定。失敗時は5分間隔最大2回自動再試行、以降は運用者対応、成功まで計画停止しない。daily/ 通常7日、protected/ は通常 Lifecycle 対象外。最後の正常復元可能世代を次の成功まで保持し、手動スナップショット削除は7日経過・次正常世代・運用者承認、保護世代除外（BD-018/019）。

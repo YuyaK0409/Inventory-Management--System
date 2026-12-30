@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-022
 - 文書名: 基本設計レビュー記録
-- Version: 0.10
+- Version: 0.11
 - Status: Draft（承認済み意思決定の横断反映・レビュー待ち。基本設計全体の正式承認は未実施）
 - タスクID: BD-022 / WBS 2.22 / [Issue #39](https://github.com/YuyaK0409/Inventory-Management--System/issues/39)
 - 作成日: 2026-12-30
@@ -942,9 +942,9 @@ STEP 7-C時点の残作業案（STEP 8-Aで採用）は [WBS 0.8](../00_project/
 
 静的再検証：84要件ID維持、73件のテスト参照・Not Run、11件N/A、既存認証92件（適用対象必須80件、その他12件の区分維持）・関連テストID213件の参照、37 API操作・465内部参照、51スキーマのJSON Schema 2020-12メタスキーマ、権限マトリクス、17 DB表を照合。スコアとWBSの式を確認。専用OpenAPIバリデータ、Mermaid描画、実テスト・ブラウザ実機・AWS・復元・料金再計算は未実施。
 
-### 文書一覧（STEP 8-B 更新）
+### 文書一覧（STEP 8-C 更新）
 
-STEP 7-CではDraft31件が個別承認対象だった。STEP 8-Aで管理3件、STEP 8-Bで要件3件を承認し、対象31件中6件承認済み・25件Draft。既承認の3件、レビュー記録2件は別枠。以下はSTEP 8-B後の状態。計画書1.2・WBS0.8・リスク0.7の参照はSTEP 8-A承認時点の記録であり、現行版の状態は本一覧を正とする。学習・分析・ヒアリング原本は第4節を参照し、要件の正本と混同しない。過去版の承認履歴は維持する。旧版の根拠を記した箇所は歴史的参照であり、この一覧が現行Statusの確認先となる。
+STEP 7-CではDraft31件が個別承認対象だった。STEP 8-Aで管理3件、STEP 8-Bで要件3件、STEP 8-CでAWS7文書を承認し、対象31件中13件承認済み・18件Draft。既承認の3件、レビュー記録2件は別枠。以下はSTEP 8-C後の状態。計画書1.2・WBS0.8・リスク0.7の参照はSTEP 8-A承認時点の記録であり、現行版の状態は本一覧を正とする。学習・分析・ヒアリング原本は第4節を参照し、要件の正本と混同しない。過去版の承認履歴は維持する。旧版の根拠を記した箇所は歴史的参照であり、この一覧が現行Statusの確認先となる。
 
 | 区分 | 文書 | Version | Status |
 |---|---|---|---|
@@ -954,16 +954,16 @@ STEP 7-CではDraft31件が個別承認対象だった。STEP 8-Aで管理3件�
 | 要件 | [functional-requirements.md](../01_requirements/functional-requirements.md) | 0.7 | Approved（STEP 8-B） |
 | 要件 | [non-functional-requirements.md](../01_requirements/non-functional-requirements.md) | 1.0 | Approved（STEP 8-B） |
 | 要件 | [scope.md](../01_requirements/scope.md) | 0.5 | Approved（STEP 8-B） |
-| AWS | [aws-service-selection.md](aws-service-selection.md) | 0.5 | Draft |
-| AWS | [system-architecture.md](system-architecture.md) | 0.5 | Draft |
-| AWS | [network-design.md](network-design.md) | 0.5 | Draft |
-| AWS | [iam-security-design.md](iam-security-design.md) | 0.7 | Draft |
-| AWS | [compute-storage-design.md](compute-storage-design.md) | 0.6 | Draft |
-| AWS | [aws-cost-design.md](aws-cost-design.md) | 0.4 | Draft |
-| AWS | [environment-design.md](environment-design.md) | 0.5 | Draft |
+| AWS | [aws-service-selection.md](aws-service-selection.md) | 0.6 | Approved（STEP 8-C） |
+| AWS | [system-architecture.md](system-architecture.md) | 0.6 | Approved（STEP 8-C） |
+| AWS | [network-design.md](network-design.md) | 0.6 | Approved（STEP 8-C） |
+| AWS | [iam-security-design.md](iam-security-design.md) | 0.8 | Approved（STEP 8-C） |
+| AWS | [compute-storage-design.md](compute-storage-design.md) | 0.7 | Approved（STEP 8-C） |
+| AWS | [aws-cost-design.md](aws-cost-design.md) | 0.5 | Approved（STEP 8-C） |
+| AWS | [environment-design.md](environment-design.md) | 0.6 | Approved（STEP 8-C） |
 | DB/API | [database-design.md](database-design.md) | 1.1-draft.3 | Draft |
 | DB/API | [inventory-design.md](inventory-design.md) | 0.5 | Draft |
-| DB/API | [api-design.md](api-design.md) | 0.6 | Draft |
+| DB/API | [api-design.md](api-design.md) | 0.7 | Draft |
 | DB/API | [openapi.yaml](openapi.yaml) | 0.2.2 | Draft（契約候補） |
 | 認証 | [authentication-comparison.md](authentication-comparison.md) | 0.3 | Draft |
 | 認証 | [authentication-authorization-design.md](authentication-authorization-design.md) | 1.1-draft | Draft |
@@ -973,17 +973,17 @@ STEP 7-CではDraft31件が個別承認対象だった。STEP 8-Aで管理3件�
 | 画面 | [screen-list.md](screen-list.md) | 0.2 | Draft |
 | 画面 | [screen-transition.md](screen-transition.md) | 0.2 | Draft |
 | 運用 | [backup-recovery-design.md](backup-recovery-design.md) | 0.3 | Draft |
-| 運用 | [monitoring-logging-design.md](monitoring-logging-design.md) | 1.2-draft | Draft |
-| 運用 | [ci-cd-design.md](ci-cd-design.md) | 1.2-draft | Draft |
-| 運用 | [ci-cd-runbook.md](ci-cd-runbook.md) | 1.1-draft | Draft |
-| 品質 | [test-strategy.md](test-strategy.md) | 0.6 | Draft |
-| 品質 | [requirements-traceability-matrix.md](requirements-traceability-matrix.md) | 0.6 | Draft |
-| 品質 | [test-management-rules.md](test-management-rules.md) | 0.4 | Draft |
+| 運用 | [monitoring-logging-design.md](monitoring-logging-design.md) | 1.3-draft | Draft |
+| 運用 | [ci-cd-design.md](ci-cd-design.md) | 1.3-draft | Draft |
+| 運用 | [ci-cd-runbook.md](ci-cd-runbook.md) | 1.2-draft | Draft |
+| 品質 | [test-strategy.md](test-strategy.md) | 0.7 | Draft |
+| 品質 | [requirements-traceability-matrix.md](requirements-traceability-matrix.md) | 0.7 | Draft |
+| 品質 | [test-management-rules.md](test-management-rules.md) | 0.5 | Draft |
 | 承認済み維持 | [requirements-review.md](../01_requirements/requirements-review.md) | 0.4 | 承認済み |
 | 承認済み維持 | [purchase-order-boundary.md](purchase-order-boundary.md) | 1.0 | 承認済み |
 | 承認済み維持 | [delivery-receipt-design.md](delivery-receipt-design.md) | 1.0 | 承認済み |
-| レビュー記録 | [basic-design-review.md](basic-design-review.md) | 0.10 | Draft |
-| レビュー記録 | [design-issue-register.md](design-issue-register.md) | 0.10 | Draft |
+| レビュー記録 | [basic-design-review.md](basic-design-review.md) | 0.11 | Draft |
+| レビュー記録 | [design-issue-register.md](design-issue-register.md) | 0.11 | Draft |
 
 ADR-001/002/003/004/006はProposed、005/007/008はAccepted。決定の採用とADR文書の承認は分ける。既存Issueの状態・期限は維持し、mainマージ、Issue Close、AWSリソース作成は行わない。
 
@@ -1025,3 +1025,26 @@ ADR-001/002/003/004/006はProposed、005/007/008はAccepted。決定の採用と
 正式個別承認：機能要件0.7、非機能要件1.0、スコープ0.5。新規決定 NFR-TBD-007 A は正常動作の必須負荷試験で予期しないHTTP 5xx 0件、1件以上はFail/Block。意図的障害注入は別試験。5xx監視通知（後半、5件/5分）と混同しない。RTM0.6、API0.6、在庫0.5、監視1.2-draft、CI/CD1.2-draft、テスト方針0.6、テスト管理0.4は参照・判定の整合のみでDraft維持。
 
 検証：機能20・例外5・候補2＋非機能57=84要件ID一致・重複なし、Must18/Should6/未採用・未分類3を維持、Scopeの57 NFR ID一致、既存テストID213件参照、Not Run73/N/A11、37 API操作・465内部参照・51スキーマ・権限マトリクス・17DB表を静的確認。実装・性能試験・実環境・復元・専用OpenAPIバリデータは未実施。残TBD（予定稼働時間、ブラウザ詳細、他監査範囲、移行、冗長化、返品）は維持し責任者と期日を明記。関係IssueはOpenのまま、既存期限を変更しない。基本設計全体の正式承認は別。対象31件中6件承認済み、25件Draft。次はSTEP 8-C（AWS・インフラ7文書）。
+
+## BD-022 STEP 8-C：AWS・インフラ個別正式承認（2026-12-30）
+
+対象 PR #82、開始HEAD `ef7424bd10ed97d587bc9f6c688417fb239af714`。責任者12項目すべてA。
+
+| 対象 | 決定・反映内容 | 残検証 |
+|---|---|---|
+| S8C-01 | A：AWSサービス選定0.6：S3経路、4アカウント、監視・復旧・費用 | 責任者、構築/実装前具体化・実設定試験（費用はBD-023、公開条件は公開前） |
+| S8C-02 | A：構成0.6：認証、入庫全体拒否、履歴、環境・監視図 | 責任者、構築/実装前具体化・実設定試験（費用はBD-023、公開条件は公開前） |
+| S8C-03 | A：ネットワーク0.6：CIDR、Private App経路、SSM、DNS | 責任者、構築/実装前具体化・実設定試験（費用はBD-023、公開条件は公開前） |
+| S8C-04 | A：IAM0.8：Role分離、IMDS、Run As、既決RBAC/認証 | 責任者、構築/実装前具体化・実設定試験（費用はBD-023、公開条件は公開前） |
+| S8C-05 | A：計算0.7：k6、5xxゼロ、保護世代、既定スペック | 責任者、構築/実装前具体化・実設定試験（費用はBD-023、公開条件は公開前） |
+| S8C-06 | A：コスト0.5：旧試算と最新構成の正式判定分離 | 責任者、構築/実装前具体化・実設定試験（費用はBD-023、公開条件は公開前） |
+| S8C-07 | A：環境0.6：4アカウント・監視/証跡・ログ保持・実行時設定 | 責任者、構築/実装前具体化・実設定試験（費用はBD-023、公開条件は公開前） |
+| S8C-08 | A：APIルート：/api/*振り分け、変換なし、相対パス・Docker内部、実行時設定 | 責任者、構築/実装前具体化・実設定試験（費用はBD-023、公開条件は公開前） |
+| S8C-09 | A：DNS：Route 53 Alias、ACM DNS検証、ALB再作成後再確認 | 責任者、構築/実装前具体化・実設定試験（費用はBD-023、公開条件は公開前） |
+| S8C-10 | A：IMDSv2：hop limit 2、不要主体遮断と否定試験 | 責任者、構築/実装前具体化・実設定試験（費用はBD-023、公開条件は公開前） |
+| S8C-11 | A：Session Manager：Run As限定ユーザー、管理者は構築/緊急復旧のみ | 責任者、構築/実装前具体化・実設定試験（費用はBD-023、公開条件は公開前） |
+| S8C-12 | A：Flow Logs/Reachability Analyzer：必要時のみ検討・費用確認、常時は改善工程 | 責任者、構築/実装前具体化・実設定試験（費用はBD-023、公開条件は公開前） |
+
+正式個別承認7件。基本設計全体は未承認。費用管理のみ承認、BD-023で最新見積・補助予算・縮小案・構築可否を判断。残事項は具体ARN・AZ・ドメイン/登録先・料金・PostgreSQL版・MFA/Permission Setセッション時間・秘密ローテーション・SSMログ/KMS・SCP・実装詳細（責任者、既存期限を維持）。関連 #54/#73/#75/#77/#84/#39。
+
+静的照合：84要件・57 NFR・213既存テストID、Not Run73/N/A11、API37操作・内部参照465・51スキーマ・17DB表を維持。構築・実装・実試験・料金再計算・Mermaid描画・専用OpenAPIバリデータは未実施。対象31件中13件承認済み、18件Draft。次は STEP 8-D（DB/API 4文書）。Issue状態・期限・mainは変更しない。

@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-020
 - 文書名: CI/CD基本設計書
-- Version: 1.2-draft
+- Version: 1.3-draft
 - Status: Draft（BD-022 改訂差分の文書単位レビュー待ち。旧版1.0の承認履歴は維持）
 - タスクID: BD-020 / WBS 2.20 / [Issue #37](https://github.com/YuyaK0409/Inventory-Management--System/issues/37)
 - Pull Request: [#76](https://github.com/YuyaK0409/Inventory-Management--System/pull/76)
@@ -596,7 +596,7 @@ A6 により、次のイメージを削除対象から保護する。
 - イメージは `main` のコミットごとに 1回だけビルドする。
 - Staging と Production は同じ Digest を使う。
 - Frontend と Backend の Digest を 1つの組み合わせとして扱う。片方だけ差し替えない。
-- 環境差は実行時設定で吸収する。方式は BD-009-TBD-012 のまま未決である。
+- ブラウザは同一オリジンの相対パス `/api/v1/*`、ALB は `/api/*` を FastAPI に振り分け、パス変換しない。必要な Next.js サーバー側通信は Docker Compose 内部ネットワークのサービス名（例 `http://backend:8000/api/v1`）を実行時設定で利用し、ALB を再経由しない。Cookie・CSRF・Origin/Referer・認証認可・no-store・Request ID の既決条件を維持し、認証情報は必要なものだけ伝達、ログに出さず、利用者別応答を共有キャッシュしない。具体的な呼出箇所・転送ヘッダー・設定名は実装前に確定（STEP 8-C A）。
 - 環境ごとに再ビルドしない。
 
 ## 15. AWS OIDC・IAM Role・権限境界
@@ -1201,10 +1201,10 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 | NFR-TBD-017 | 保留した CD の再承認 | A1で決定・NFR1.0反映済み | Phase 3/5実装・検証 |
 | BD-005-TBD-003 | ヘルスチェック設定 | 決定済み BD-022 STEP 7-B A | Phase 5 実設定・試験 |
 | BD-006-TBD-009 | GitHub 契約プランと Production の承認方式 | 解消可能。D9 と A4 で決定 | BD-022 まで |
-| BD-009-TBD-004 | ACM の証明書検証方法 | 未決 | BD-020 では扱わない |
+| BD-009-TBD-004 | ACM の証明書検証方法 | 決定済み STEP 8-C A | 実設定は外部公開前 |
 | BD-009-TBD-007 | GitHub 契約プランと承認機能 | 部分解消。Public で Environment と Required reviewers を利用可能 | BD-022 まで |
 | BD-009-TBD-009 | 保留した CD の再承認 | NFR-TBD-017 と同じ | BD-022 まで |
-| BD-009-TBD-012 | Next.js の実行時設定 | 未決 | 実装前 |
+| BD-009-TBD-012 | Next.js の実行時設定 | 決定済み STEP 8-C A | 相対API・サーバー実行時設定、具体値は実装前 |
 | BD-009-TBD-013 | マイグレーションの実行タイミングと失敗時復旧 | 部分解消。手順は本書。復旧の詳細は未決 | 詳細設計 |
 
 解消可能と判定したものも、記載元の本文反映は未実施である。
@@ -1358,3 +1358,15 @@ WBS 0.5 の目的と完了条件は変えない。
 非機能要件1.0・スコープ0.5の個別承認後のCI・CD・セキュリティ基準を参照。NFR-PER-001の初回MVP必須負荷試験の正常動作で予期しないHTTP 5xx 0件をテスト方針とRTMで判定する。改善目標と実行結果は区別。パイプライン・実行工程・環境の既決条件は変更しない。
 
 現行参照版は[基本設計レビュー記録の文書一覧](basic-design-review.md)を正とする。旧版の参照・承認履歴は当時の記録。本文の追加差分は個別承認待ち（Draft）。
+
+## BD-022 STEP 8-C（1.3-draft）
+
+ブラウザは同一オリジンの相対パス `/api/v1/*`、ALB は `/api/*` を FastAPI に振り分け、パス変換しない。必要な Next.js サーバー側通信は Docker Compose 内部ネットワークのサービス名（例 `http://backend:8000/api/v1`）を実行時設定で利用し、ALB を再経由しない。Cookie・CSRF・Origin/Referer・認証認可・no-store・Request ID の既決条件を維持し、認証情報は必要なものだけ伝達、ログに出さず、利用者別応答を共有キャッシュしない。具体的な呼出箇所・転送ヘッダー・設定名は実装前に確定（STEP 8-C A）。
+
+Route 53 の環境別ホスト名から各 ALB へ Alias レコードを設定し、ACM の DNS 検証を採用する。ALB 再作成時に対象環境の Alias を更新し、証明書・ターゲット・HTTPS 疎通を確認する。ドメイン名・登録先・費用・ホストゾーンの具体値は外部公開前、料金は BD-023、責任者が決定する。未検証では外部業務公開しない（STEP 8-C A）。
+
+IMDSv2 必須、HttpTokens=required、hop limit 2（BD-006-TBD-014、STEP 8-C A）。ホストの SSM・ECR・ログ等を維持し、AWS 認証情報が不要なコンテナ（Next.js 等）から IMDS への到達をホスト側制御で遮断する設計・否定試験を構築前に確定。必要主体の取得成功、不要主体の取得拒否、IMDSv1拒否、再起動後も制御維持を検証し、失敗時は公開・配布を保留。単一ホストの Role 共有・管理者や侵害された許可主体からの間接権限は残存リスクであり、完全分離ではない。
+
+Session Manager 通常運用は Run As による限定 OS ユーザー（sudo・Docker ソケット・秘密参照・制御変更不可）。構築・緊急復旧時のみ InfraAdmin が管理者権限を使用し、対象・理由・証跡を記録。ユーザーが存在しない場合は拒否し、通常運用の ssm-user fallback は許容しない。Run As タグ/設定・権限昇格拒否・復旧経路を構築前に確認（BD-006-TBD-013、STEP 8-C A）。
+
+同一Digest・A4・Environment利用不可時保留・承認済みSSM文書の限定は変更しない。構築・公開・配布前に既存の品質ゲート内で設定・否定試験を確認し、失敗時は保留する。

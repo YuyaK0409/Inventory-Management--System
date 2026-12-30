@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-019
 - 文書名: 監視・ログ基本設計書
-- Version: 1.2-draft
+- Version: 1.3-draft
 - Status: Draft（BD-022 改訂差分の文書単位レビュー待ち。旧版1.0の承認履歴は維持）
 - タスクID: BD-019 / WBS 2.19 / [Issue #36](https://github.com/YuyaK0409/Inventory-Management--System/issues/36)
 - 作成日: 2026-12-29
@@ -356,7 +356,7 @@ OS は計算・ストレージ設計 0.3 の Amazon Linux 2023 を前提とす�
 - FastAPI がサーバー側で UUID を生成し、応答ヘッダー `X-Request-ID` とエラー応答の `request_id` に入れる。API 設計 0.1 に従う。
 - 外部から渡された値をそのまま Request ID にしない。
 - 再送ごとに別の Request ID になる。
-- Next.js のサーバー側から FastAPI を呼ぶ場合は、応答の `X-Request-ID` を Next.js 側のログに記録する案とする。呼び出し経路は BD-004-TBD-003 のまま未決である。
+- Next.js のサーバー側から FastAPI を呼ぶ場合は、応答の `X-Request-ID` を Next.js 側のログに記録する案とする。呼び出し経路は BD-004-TBD-003 決定済み：必要時Docker内部、ALB再経由なし。
 - `audit_logs` の `request_id` と同じ値を使い、アプリログと監査ログを照合できるようにする。
 
 ### 8.3 業務エラーとシステム障害
@@ -1583,7 +1583,7 @@ D14 により、BD-CHANGE-008 を [#75](https://github.com/YuyaK0409/Inventory-M
 | NFR-TBD-009 | 監査ログの範囲と保存期間 | 部分解消 | 認証・認可監査 90日と MVP 適用は決定。他の範囲は未決 | BD-022 まで |
 | NFR-TBD-018 | API 応答時間の監視間隔 | 解消可能 | D7 で 5分集計 | BD-022 まで |
 | BD-003-TBD-001 | 短時間稼働時の取得と検証 | 未決 | BD-018 の解消候補のまま | 運用設計 |
-| BD-005-TBD-002 | VPC Flow Logs と Reachability Analyzer | 未決 | 今回の決定に含まれない | 構築前 |
+| BD-005-TBD-002 | VPC Flow Logs と Reachability Analyzer | 決定済み STEP 8-C A | 必要時検討・BD-023費用確認、常時利用は改善工程 | 利用前 |
 | BD-005-TBD-003 | ALB ヘルスチェック設定 | 意思決定済み | BD-022 STEP 7-B A | Phase 5 実設定・試験 |
 | BD-006-TBD-007 | Session Manager のログ保存と KMS | 未決 | 今回の決定に含まれない | 構築前 |
 | BD-006-TBD-008 | CloudTrail 証跡の保存先 | 解消可能 | D11 で初期はイベント履歴 | BD-022 まで |
@@ -1593,7 +1593,7 @@ D14 により、BD-CHANGE-008 を [#75](https://github.com/YuyaK0409/Inventory-M
 | BD-012-TBD-006 | 冪等性の残詳細（期限削除など） | 未決 | 今回の決定に含まれない | 詳細設計前 |
 | BD-013-TBD-009 | 監査ログの置き場 | 解消可能 | BD-014 と意思決定 4 で PostgreSQL | BD-022 まで |
 | BD-014-TBD-002 | 失効セッションの保持日数 | 未決 | 今回の決定に含まれない | 公開前 |
-| BD-004-TBD-003 | Next.js サーバー側から FastAPI への経路 | 未決 | Request ID の連携に影響 | 実装前 |
+| BD-004-TBD-003 | Next.js サーバー側から FastAPI への経路 | 決定済み STEP 8-C A | Docker内部・Request ID連携、認証情報の記録禁止 | 実装前詳細 |
 
 ### 22.2 残存する未決事項
 
@@ -1739,3 +1739,13 @@ SNS Topic 自体の障害では通知が届かない。学習開始時の確認�
 NFR1.0・スコープ0.5の承認済みD2/D3/D9/D10/D13等の記載と整合。必須の正常負荷試験での予期しないHTTP 5xx 0件（NFR-PER-001、STEP 8-B A）と、後半の5xx通知しきい値（NFR-OPS-005、5件/5分）は別判定であり、通知のMVP範囲を変更しない。監視設計はDraft、設定・実行・費用は後続。
 
 現行参照版は[基本設計レビュー記録の文書一覧](basic-design-review.md)を正とする。旧版の参照・承認履歴は当時の記録。本文の追加差分は個別承認待ち（Draft）。
+
+## BD-022 STEP 8-C（1.3-draft）
+
+ブラウザは同一オリジンの相対パス `/api/v1/*`、ALB は `/api/*` を FastAPI に振り分け、パス変換しない。必要な Next.js サーバー側通信は Docker Compose 内部ネットワークのサービス名（例 `http://backend:8000/api/v1`）を実行時設定で利用し、ALB を再経由しない。Cookie・CSRF・Origin/Referer・認証認可・no-store・Request ID の既決条件を維持し、認証情報は必要なものだけ伝達、ログに出さず、利用者別応答を共有キャッシュしない。具体的な呼出箇所・転送ヘッダー・設定名は実装前に確定（STEP 8-C A）。
+
+VPC Flow Logs と Reachability Analyzer は初期の障害調査・疎通検証に必要な場合のみ利用を検討し、常時利用はインフラ改善工程へ回す。使用前に BD-023 で追加費用を確認し責任者が承認。既存の必須監視・疎通確認は維持する（STEP 8-C A）。
+
+Session Manager 通常運用は Run As による限定 OS ユーザー（sudo・Docker ソケット・秘密参照・制御変更不可）。構築・緊急復旧時のみ InfraAdmin が管理者権限を使用し、対象・理由・証跡を記録。ユーザーが存在しない場合は拒否し、通常運用の ssm-user fallback は許容しない。Run As タグ/設定・権限昇格拒否・復旧経路を構築前に確認（BD-006-TBD-013、STEP 8-C A）。
+
+Session Managerログ保管先・KMSの詳細はBD-006-TBD-007として構築前に責任者が判断し、認証認可90日・アプリ14日・独立監視継続を維持する。

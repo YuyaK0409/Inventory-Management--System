@@ -1,13 +1,13 @@
 # API基本設計書
 
 - 文書ID: BD-DOC-012
-- Version: 0.6
+- Version: 0.7
 - Status: Draft（BD-022 改訂差分の責任者承認待ち。旧版の承認履歴は維持する）
 - タスクID: BD-012 / WBS 2.12 / [Issue #29](https://github.com/YuyaK0409/Inventory-Management--System/issues/29)
 - 作成日: 2026-12-25
 - API契約案: [openapi.yaml](openapi.yaml)
-- 基準: [計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5（以上承認済み）
-- 設計: [システム構成](system-architecture.md) 0.3、[DB設計](database-design.md) 1.0（承認済み）、[在庫設計](inventory-design.md) 0.2 Draft、[ADR-001](../adr/ADR-001-inventory-movement-history.md) Proposed
+- 基準: 計画書1.2、WBS0.8、スコープ0.5、機能0.7、非機能1.0（個別Approved）。現行参照は[最新版一覧](basic-design-review.md)。
+- 設計: [システム構成](system-architecture.md) 0.6（Approved）、[DB設計](database-design.md) 1.0（承認済み）、[在庫設計](inventory-design.md) 0.2 Draft、[ADR-001](../adr/ADR-001-inventory-movement-history.md) Proposed
 
 | Version | 日付 | 変更 |
 |---|---|---|
@@ -425,3 +425,9 @@ GET /api/v1/health の200/503応答は本文なし、Cache-Control: no-store と
 要件1.0のNFR-PER-001/NFR-TBD-007とBD-012-TV-014を整合。対象は性能判定のみ、OpenAPI0.2.2・HTTP契約・既存ステータスの変更なし。機能要件0.7・スコープ0.5は個別承認済み、API設計自体はDraft。
 
 現行参照版は[基本設計レビュー記録の文書一覧](basic-design-review.md)を正とする。旧版の参照・承認履歴は当時の記録。本文の追加差分は個別承認待ち（Draft）。
+
+## BD-022 STEP 8-C（0.7）
+
+ブラウザは同一オリジンの相対パス `/api/v1/*`、ALB は `/api/*` を FastAPI に振り分け、パス変換しない。必要な Next.js サーバー側通信は Docker Compose 内部ネットワークのサービス名（例 `http://backend:8000/api/v1`）を実行時設定で利用し、ALB を再経由しない。Cookie・CSRF・Origin/Referer・認証認可・no-store・Request ID の既決条件を維持し、認証情報は必要なものだけ伝達、ログに出さず、利用者別応答を共有キャッシュしない。具体的な呼出箇所・転送ヘッダー・設定名は実装前に確定（STEP 8-C A）。
+
+OpenAPI契約のURI・操作・スキーマは変更しない。既存認証・CSRF・契約観点で照合し、同一オリジン・内部経路での認証回避なし、誤った環境接続なしを実装時に検証する。Draft維持。

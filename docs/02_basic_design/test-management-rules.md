@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-021-TM
 - 文書名: テスト管理ルール
-- Version: 0.4
+- Version: 0.5
 - Status: Draft（最終レビュー指摘を反映済み。Version 1.0 / Approved にはしない）
 - タスクID: BD-021 / [Issue #38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)
 - 作成日: 2026-12-29
@@ -53,15 +53,15 @@ BD-021-D04 により、既存 ID を再利用する。新規は `BD-021-TV-*` �
 |---|---|---|---|---|
 | BD-021-TV-001 | 初期構成が単一サーバーである | 構成図と実構成が単一である | NFR-AVL-003 | AWS |
 | BD-021-TV-002 | 24時間の有人対応を保証しないことが文書化されている | 対応しない時間帯が読める | NFR-AVL-004 | 運用 |
-| BD-021-TV-003 | 保存データとバックアップが暗号化されている | 設定確認で暗号化が有効である | NFR-SEC-002 | Staging、Production |
+| BD-021-TV-003 | 保存データとバックアップが暗号化されている | EBS aws/ebs、RDS aws/rds、S3 SSE-S3 の暗号化設定を確認する | NFR-SEC-002 | Staging、Production |
 | BD-021-TV-004 | AWS 管理者の MFA が有効である | 利用開始前に有効である | NFR-SEC-006 | AWS |
 | BD-021-TV-005 | CI/CD が長期 AWS アクセスキーを使わない | Workflow と Secrets に長期キーが無い | NFR-SEC-008 | CI |
 | BD-021-TV-006 | Production が学習用の疑似本番である | 名称と用途が文書で区別されている | NFR-OPS-009 | Production |
 | BD-021-TV-007 | 予算通知が設定されている | 50%、80%、100% の通知設定がある | NFR-CST-002 | AWS |
 | BD-021-TV-008 | 超過見込み時の見直し記録がある | 試算と見直し記録が残る | NFR-CST-003 | AWS |
 | BD-021-TV-009 | PC とタブレットで主要画面を操作できる | 主要画面の操作が完了する。Chrome・Edgeを中心に確認、タブレットも検証。具体版・Safari等・実機条件は詳細設計で決める | NFR-USE-001、NFR-USE-002 | Staging |
-| BD-021-TV-010 | DB をインターネットへ直接公開していない | 直接の到達経路が無い | NFR-SEC-003 | Staging、Production |
-| BD-021-TV-011 | 外部から届く業務通信が HTTPS である | HTTP の業務通信を外部へ出さない | NFR-SEC-001 | Staging、Production |
+| BD-021-TV-010 | DB をインターネットへ直接公開していない | DBの公開無効、DBルート・SG・別環境からの直接到達拒否を確認 | NFR-SEC-003 | Staging、Production |
+| BD-021-TV-011 | 外部から届く業務通信が HTTPS である | 環境別Route 53 Alias・ACM DNS検証・HTTPS・HTTP業務非公開、ALB再作成後の疎通を確認 | NFR-SEC-001 | Staging、Production |
 | BD-021-TV-012 | Backend 業務ロジックのカバレッジを計測する | Line と Branch を記録する。80% 未達だけでは不合格にしない | NFR-CICD-005 | CI |
 
 ## 4. 配置と記述
@@ -358,3 +358,7 @@ RTMに記載されたIDは参照関係を示す。対象候補は参照のみで
 ## BD-022 STEP 8-B 負荷試験の証跡（0.4）
 
 NFR-PER-001（初回MVPリリース前・Staging）の既存BD-012-TV-014に、10人・10分・1〜3秒の条件、k6結果、予期しないHTTP 5xx件数、必須業務の成立、在庫・履歴の不整合件数を証跡として記録する。正常負荷の予期しない5xxは0件必須（STEP 8-B A）。1件以上はFail/Block、未実施はNot Run。意図的障害注入は別のテストケースとして期待結果を判定。保持件数・応答時間・カバレッジ等の改善目標の実測とリリース影響は分離。ID発行・実行・正式承認は行わない。
+
+## BD-022 STEP 8-C（0.5）
+
+既存IDを維持。AWS構築前/構築後の設計確認・IAM否定試験（IMDSv2必須・必要主体のみ成功・不要主体拒否、Run As通常運用権限昇格拒否、環境別権限分離）と、外部公開前のDNS/HTTPS、同一Digest/内部経路認証の検証証跡を既存NFR-SEC-001/002/003/005・NFR-CICD-007の確認条件として関連付ける。テスト実装時に詳細化、実行結果は未計測。Flow Logs/Reachability Analyzerは任意・費用確認前利用なし。

@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-020-RB
 - 文書名: CI/CD Runbook
-- Version: 1.1-draft
+- Version: 1.2-draft
 - Status: Draft（BD-022 改訂差分の文書単位レビュー待ち。旧版1.0の承認履歴は維持）
 - タスクID: BD-020 / [Issue #37](https://github.com/YuyaK0409/Inventory-Management--System/issues/37)
 - 作成日: 2026-12-29
@@ -245,3 +245,15 @@ Alembic downgrade は無条件に実行しない。
 
 本書は Approved である。Workflow の実装、AWS 構築、検証は未実施である。
 
+
+## BD-022 STEP 8-C（1.2-draft）
+
+Route 53 の環境別ホスト名から各 ALB へ Alias レコードを設定し、ACM の DNS 検証を採用する。ALB 再作成時に対象環境の Alias を更新し、証明書・ターゲット・HTTPS 疎通を確認する。ドメイン名・登録先・費用・ホストゾーンの具体値は外部公開前、料金は BD-023、責任者が決定する。未検証では外部業務公開しない（STEP 8-C A）。
+
+ブラウザは同一オリジンの相対パス `/api/v1/*`、ALB は `/api/*` を FastAPI に振り分け、パス変換しない。必要な Next.js サーバー側通信は Docker Compose 内部ネットワークのサービス名（例 `http://backend:8000/api/v1`）を実行時設定で利用し、ALB を再経由しない。Cookie・CSRF・Origin/Referer・認証認可・no-store・Request ID の既決条件を維持し、認証情報は必要なものだけ伝達、ログに出さず、利用者別応答を共有キャッシュしない。具体的な呼出箇所・転送ヘッダー・設定名は実装前に確定（STEP 8-C A）。
+
+Session Manager 通常運用は Run As による限定 OS ユーザー（sudo・Docker ソケット・秘密参照・制御変更不可）。構築・緊急復旧時のみ InfraAdmin が管理者権限を使用し、対象・理由・証跡を記録。ユーザーが存在しない場合は拒否し、通常運用の ssm-user fallback は許容しない。Run As タグ/設定・権限昇格拒否・復旧経路を構築前に確認（BD-006-TBD-013、STEP 8-C A）。
+
+IMDSv2 必須、HttpTokens=required、hop limit 2（BD-006-TBD-014、STEP 8-C A）。ホストの SSM・ECR・ログ等を維持し、AWS 認証情報が不要なコンテナ（Next.js 等）から IMDS への到達をホスト側制御で遮断する設計・否定試験を構築前に確定。必要主体の取得成功、不要主体の取得拒否、IMDSv1拒否、再起動後も制御維持を検証し、失敗時は公開・配布を保留。単一ホストの Role 共有・管理者や侵害された許可主体からの間接権限は残存リスクであり、完全分離ではない。
+
+実操作・コマンド・手順の確定は後続。既存配布ゲートは維持し、未検証なら配布・公開保留。

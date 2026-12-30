@@ -2,11 +2,11 @@
 
 - 文書ID: BD-DOC-006
 - 文書名: IAM・Security Group設計書
-- Version: 0.7
-- Status: Draft（BD-022 改訂差分の責任者承認待ち。旧版の承認履歴は維持する）
+- Version: 0.8
+- Status: Approved（2026-12-30、BD-022 STEP 8-C 個別承認。基本設計全体・構築承認とは別）
 - タスクID: BD-006
 - 関連Issue: BD-006（[#23](https://github.com/YuyaK0409/Inventory-Management--System/issues/23)）
-- 根拠: [プロジェクト計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.3、[AWSサービス選定書](aws-service-selection.md) 0.3 承認済み、[システム構成設計書](system-architecture.md) 0.3 承認済み、[ネットワーク設計書](network-design.md) 0.2 Draft、[AWS基礎学習メモ](learning/aws-fundamentals.md)
+- 根拠: [計画書](../00_project/project-plan.md) 1.2、[WBS](../00_project/wbs.md) 0.8、[リスク](../00_project/risk-register.md) 0.7、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[スコープ](../01_requirements/scope.md) 0.5（Approved）。関連設計の現行版は[基本設計レビュー記録](basic-design-review.md)の最新版一覧を正とする。
 - 作成日: 2026-12-19
 
 本書は BD-006 の権限と通信の設計案である。WBS の完了条件は、不要な到達経路を残さない理由が書いてあることである。正式決定はプロジェクト責任者が行う。AWSリソースの作成、権限変更、Terraform、GitHub Actions の実装、アプリケーションコードは対象外である。
@@ -68,7 +68,7 @@ IAM は、誰が AWS リソースを操作してよいかを決める。Security
 - Private リポジトリで Environment 自体を使うには、個人なら GitHub Pro、組織なら GitHub Team 以上が必要である。
 - `workflow_dispatch` は、人がワークフローを開始する手動実行である。承認ゲートではない。
 
-### 2.3 既存文書との扱い
+### 2.3 既存文書との扱い（旧版作成時点の履歴。現行状態は最新版一覧）
 
 | 文書 | 現行の記述 | 本書での扱い |
 |---|---|---|
@@ -220,6 +220,10 @@ flowchart TB
 | inventory-production-ec2-role | `ec2.amazonaws.com` | Production の EC2 上のアプリと SSM Agent | 提案の名称案 |
 | inventory-staging-deploy-role | GitHub OIDC | Staging の承認済み SSM Document によるデプロイのみ | 決定済みの名称案 |
 | inventory-production-deploy-role | GitHub OIDC | Production の承認済み SSM Document によるデプロイのみ | 決定済みの名称案。BD-020 A4 の6条件を確認するまで通常運用で有効化しない |
+| Shared ECR Push Role | GitHub OIDC | Shared ECR登録のみ、Deploy Roleと分離 | BD-020 |
+| Shared 記録 Role（候補・Staging検証・Production実行の各Role） | GitHub OIDC | 自区分の新規作成・必要な参照、無条件上書き・削除不可 | BD-020 A2 |
+| 環境別バックアップ保護更新・期限削除・復元 Role | 承認された各処理主体 | 相互分離、通常EC2 Roleにprotected削除を付与しない | BD-018 |
+| 環境別独立監視 Lambda Role / Scheduler Role | Lambda / Scheduler | 自環境参照・通知・ログ・Heartbeat / 対象Lambda起動のみ | BD-019 |
 | Permission Set が作る Role | IAM Identity Center | 開発者のサインイン後の権限 | Identity Center が管理する |
 
 Instance Profile の名称は、構築時に Role と対応付ける。本書では `inventory-staging-ec2-instance-profile` と `inventory-production-ec2-instance-profile` を案とする。BD-009 の決定どおり環境別 EC2 とし、初期は各環境単一サーバー。
@@ -403,23 +407,23 @@ Systems Manager について、AWS 管理ポリシー `AmazonSSMManagedInstanceC
 提案:
 
 - `HttpTokens=required` とし、IMDSv2 を必須にする。
-- hop limit は 2 とする。BD-006-TBD-014
+- IMDSv2 必須、HttpTokens=required、hop limit 2（BD-006-TBD-014、STEP 8-C A）。ホストの SSM・ECR・ログ等を維持し、AWS 認証情報が不要なコンテナ（Next.js 等）から IMDS への到達をホスト側制御で遮断する設計・否定試験を構築前に確定。必要主体の取得成功、不要主体の取得拒否、IMDSv1拒否、再起動後も制御維持を検証し、失敗時は公開・配布を保留。単一ホストの Role 共有・管理者や侵害された許可主体からの間接権限は残存リスクであり、完全分離ではない。
 - アプリが AWS API を呼ぶ場合も、長期キーではなく Role の一時認証情報を使う。
 
 比較案:
 
 | 案 | hop limit | 意味 | 扱い |
 |---|---|---|---|
-| A | 2 | コンテナが Role の一時認証情報を直接使える | 現行の提案 |
-| B | 1 | ホストが秘密情報を取得し、コンテナへ渡す。コンテナからの IMDS を抑える | 代替案。採否は構築前 |
+| A | 2 | 必要な主体のみ利用・不要主体遮断を設計検証 | STEP 8-C A採用 |
+| B | 1 | ホストが秘密情報を取得し、コンテナへ渡す | 不採用 |
 
 制約と許容する残存リスク:
 
-- hop limit を 2 にすると、同一 EC2 上の Next.js と FastAPI の両方が、同じインスタンス Role の一時認証情報を取得できる。
+- hop limit 2 単独では同一EC2上の両コンテナがRoleの認証情報を取得し得る。不要主体への遮断を実設定・否定試験で確認する。
 - IAM Role と Security Group だけでは、コンテナ単位の完全な分離はできない。
 - デプロイしたアプリケーションコードが侵害されると、その環境の EC2 Role 権限を使われ得る。
 - この制約は、一次開発の単一 EC2 構成で許容する。コンテナ単位の Role 分離は、将来の Fargate 移行時に見直す。
-- BD-009 で同一ホストに両環境を載せる判断になった場合、Role の論理分離だけでは秘密情報を分けられない。
+- BD-009で別アカウント・別EC2に決定済み。両環境を同一ホストに載せない。
 
 ## 11. GitHub Actions・OIDC設計
 
@@ -556,7 +560,7 @@ Systems Manager Run Command を使う場合の決定済み方針:
 | 秘密情報 | 扱い |
 |---|---|
 | DB 接続情報 | 管理対象とする |
-| JWT 署名用の秘密情報等 | アプリ認証方式が決まったあとに対象を確定する。NFR-TBD-010 は未決 |
+| アプリ認証 | FastAPI＋PostgreSQLセッション、JWT署名鍵・Cognito・Redisは初期不採用（BD-014） |
 
 提案:
 
@@ -569,7 +573,7 @@ Systems Manager Run Command を使う場合の決定済み方針:
 暗号化:
 
 - 保存データとバックアップの暗号化は必須である。NFR-SEC-002
-- 方式は BD-003-TBD-003 のまま未決である。
+- EBS aws/ebs、RDS aws/rds、S3 SSE-S3 は決定済み BD-007。Secrets Managerのキー詳細・ローテーションは構築前/運用設計。
 - カスタマー管理キーを使う場合だけ、対象 Role にそのキーの `kms:Decrypt` を足す。
 
 ## 15. Security Group設計
@@ -667,7 +671,7 @@ Publicly Accessible は無効にする。インターネットから RDS へ直�
 - InfraAdmin が構築時に SendCommand を使う場合も、対象インスタンスと許可文書を限定する。
 - 対象インスタンスを限定する。
 - 既定の OS ユーザーは `ssm-user` である。初期状態では sudo または管理者権限を持つ。
-- 通常運用では、`ssm-user` の sudo を外すか、Run As で限定ユーザーを使うかを構築前に決める。BD-006-TBD-013
+- Session Manager 通常運用は Run As による限定 OS ユーザー（sudo・Docker ソケット・秘密参照・制御変更不可）。構築・緊急復旧時のみ InfraAdmin が管理者権限を使用し、対象・理由・証跡を記録。ユーザーが存在しない場合は拒否し、通常運用の ssm-user fallback は許容しない。Run As タグ/設定・権限昇格拒否・復旧経路を構築前に確認（BD-006-TBD-013、STEP 8-C A）。
 - セッションログの保存先と KMS 暗号化の採否は未決である。BD-006-TBD-007
 - KMS、CloudWatch Logs、S3 へのログ保存を使う場合は、対応するエンドポイントへの 443 も必要になる。
 
@@ -707,6 +711,18 @@ Publicly Accessible は無効にする。インターネットから RDS へ直�
 | SSM SendCommand | 構築時だけ。対象と許可文書に限る | 不可 | 不可 | 受信側 | 受信側 | Staging のみ | Production のみ |
 | SSM 文書の作成・変更 | 構築時だけ | 不可 | 不可 | 不可 | 不可 | 不可 | 不可 |
 | 他環境リソースの操作 | 構築時以外は避ける | 不可 | 不可 | 不可 | 不可 | 不可 | 不可 |
+
+Shared Services・運用Roleの追加権限マトリクス（既存権限一覧を補完、ARN・実検証は構築前）:
+
+| Role | 許可 | 禁止・制限 |
+|---|---|---|
+| Shared ECR Push | 指定ECR登録 | 環境Deploy・他環境Secrets不可 |
+| Shared 候補/検証/実行記録（各Role） | 自区分の新規作成・必要な参照 | 無条件上書き・削除・他区分書込不可 |
+| 環境別バックアップ取得 | 自環境daily/取得記録・必要な参照 | protected/削除・他環境不可 |
+| 環境別保護更新 | daily/読取・protected/書込 | 期限削除・他環境不可 |
+| 環境別期限削除/復元（別Role） | 承認済み期限削除/復元対象のみ | 保護世代の無条件削除・他環境不可 |
+| 環境別独立監視Lambda | 自環境Parameter Store/S3取得記録・実状態参照、SNS、ログ、Heartbeat | 業務更新、起動停止、他環境不可 |
+| 環境別Scheduler | 対象Lambdaのみ起動 | 他対象・他環境不可 |
 
 通信の許可と拒否は、次表と第15節に従う。BD-005 第12節と同じ到達制御を、本書の正式設計として再掲する。
 
@@ -774,7 +790,8 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | Production 未承認 | Production の未承認デプロイが拒否される。正式な承認方式が決まるまでは Role を有効化しない |
 | SendCommand | Operator と ReadOnly は SendCommand できない。デプロイ Role は許可文書以外を実行できない |
 | Session Manager の OS 権限 | Session Manager 経由で不要な sudo や他環境の権限を取得できない |
-| IMDSv2 | トークン無しのメタデータ取得が失敗する。hop limit は採用値と一致する。hop limit 2 の場合、コンテナから一時認証情報を取得できる |
+| IMDSv2 | トークン無し取得拒否、hop limit 2、必要主体成功・不要主体拒否、再起動後維持。失敗時公開・配布保留 |
+| Run As | 通常運用者のsudo・Dockerソケット・秘密参照・制御変更を拒否、InfraAdmin復旧経路と証跡を確認 |
 | SG | 22 番が閉じている。ALB から RDS へ直接届かない |
 | DB 非公開 | インターネットから 5432 へ直接届かない |
 | EC2 直接到達 | インターネットから EC2 へ直接届かない |
@@ -841,28 +858,28 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | ID | 内容 | 本書での扱い |
 |---|---|---|
 | BD-003-TBD-005 | Security Group の正式値。CIDR は BD-005 の設計値 | 第15節で正式採用した |
-| BD-004-TBD-001 | ポート 3000、8000、5432 | 通信設計の値として使った。BD-004 本文は未更新 |
+| BD-004-TBD-001 | ポート 3000、8000、5432 | 通信設計の値として使った。BD-004 現行版に反映済み |
 
 ### 24.2 後続へ残す事項
 
 | ID | 内容 | 担当 | 決定予定 |
 |---|---|---|---|
-| BD-003-TBD-003 | 暗号化方式。NFR-SEC-002 | プロジェクト責任者 | BD-007 |
+| BD-003-TBD-003 | 暗号化方式。NFR-SEC-002 | プロジェクト責任者 | 決定済み BD-007：EBS aws/ebs、RDS aws/rds、S3 SSE-S3。実設定は構築前 |
 | BD-003-TBD-012 | ドメイン名と取得方針 | プロジェクト責任者 | 外部公開前 |
-| BD-003-TBD-013 | DNS 管理方法 | プロジェクト責任者 | BD-009 |
-| BD-003-TBD-014 | ACM の証明書検証方法 | プロジェクト責任者 | BD-009。BD-003 は BD-006 も挙げていたが、今回の確定事項に無い |
-| BD-003-TBD-015 | ALB 再作成時の DNS 更新方法 | プロジェクト責任者 | BD-009、運用設計 |
-| BD-003-TBD-018 | VPC Endpoint を NAT Gateway の補完として使うか | プロジェクト責任者 | BD-008 |
-| BD-004-TBD-002 | ALB のパス変換有無とルール | プロジェクト責任者 | BD-012 または構築前。Security Group は 3000 と 8000 への到達で足りる |
-| BD-004-TBD-003 | Next.js のサーバー側から FastAPI を呼ぶ経路 | プロジェクト責任者 | BD-012 |
-| BD-004-TBD-004 | 認証方式、トークン管理、詳細な認可。NFR-TBD-010 | プロジェクト責任者 | BD-013、BD-014 |
-| BD-004-TBD-009 | Staging と Production のアカウント分離 | プロジェクト責任者 | 決定済み BD-009 |
+| BD-003-TBD-013 | DNS 管理方法 | プロジェクト責任者 | 決定済み STEP 8-C A：Route 53。具体値・疎通は外部公開前 |
+| BD-003-TBD-014 | ACM の証明書検証方法 | プロジェクト責任者 | 決定済み STEP 8-C A：ACM DNS検証。実証明書は外部公開前 |
+| BD-003-TBD-015 | ALB 再作成時の DNS 更新方法 | プロジェクト責任者 | 決定済み STEP 8-C A：環境別Alias更新・HTTPS再検証。手順は構築前 |
+| BD-003-TBD-018 | VPC Endpoint を NAT Gateway の補完として使うか | プロジェクト責任者 | 決定済み BD-007：S3 Gateway Endpoint、カスタムポリシー。Interfaceは初期不採用 |
+| BD-004-TBD-002 | ALB のパス変換有無とルール | プロジェクト責任者 | 決定済み STEP 8-C A：ALB /api/* 振分・パス変換なし |
+| BD-004-TBD-003 | Next.js のサーバー側から FastAPI を呼ぶ経路 | プロジェクト責任者 | 決定済み STEP 8-C A：ブラウザ相対パス・Next.jsサーバーはDocker内部。詳細は実装前 |
+| BD-004-TBD-004 | 認証方式、トークン管理、詳細な認可。NFR-TBD-010 | プロジェクト責任者 | 決定済み BD-013/014：PostgreSQLセッション、固定RBAC。契約レビューは後続 |
+| BD-004-TBD-009 | Staging と Production のアカウント分離 | プロジェクト責任者 | 決定済み BD-009：4アカウント・別VPC |
 | BD-005-TBD-001 | AZ-A / AZ-B の正式名 | プロジェクト責任者 | 構築前 |
-| BD-005-TBD-002 | VPC Flow Logs と Reachability Analyzer の採否 | プロジェクト責任者 | BD-008、BD-019 |
+| BD-005-TBD-002 | VPC Flow Logs と Reachability Analyzer の採否 | プロジェクト責任者 | 決定済み STEP 8-C A：必要時検討・BD-023費用確認、常時利用はインフラ改善 |
 | BD-005-TBD-003 | ALB ヘルスチェック設定 | プロジェクト責任者 | 決定済み BD-022。実設定・検証はPhase 5。SGポートは変更しない |
-| NFR-TBD-009 | 監査ログの範囲と保存期間 | プロジェクト責任者 | 基本設計の後続、BD-019 |
-| NFR-TBD-010 | アプリの認証方式 | プロジェクト責任者 | BD-013 |
-| NFR-TBD-017 | 保留した CD を起動のたびに再承認するか | プロジェクト責任者 | BD-020 |
+| NFR-TBD-009 | 監査ログの範囲と保存期間 | プロジェクト責任者 | 部分決定 BD-019：認証認可監査90日必須、その他範囲は責任者が運用設計で確定 |
+| NFR-TBD-010 | アプリの認証方式 | プロジェクト責任者 | 決定済み BD-013/014：FastAPI＋PostgreSQLセッション、Cognito/Redisなし |
+| NFR-TBD-017 | 保留した CD を起動のたびに再承認するか | プロジェクト責任者 | 決定済み BD-020：Staging再検証後再開、Production改めて手動判断 |
 | BD-006-TBD-001 | Organizations と Identity Center 組織インスタンス | プロジェクト責任者 | 決定済み BD-009 |
 | BD-006-TBD-002 | Identity Center 内蔵ディレクトリ | プロジェクト責任者 | 決定済み BD-009 |
 | BD-006-TBD-003 | Permission Set のセッション時間 | プロジェクト責任者 | 構築前 |
@@ -872,11 +889,11 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | BD-006-TBD-007 | Session Manager のログ保存と KMS | プロジェクト責任者 | BD-019 または構築前 |
 | BD-006-TBD-008 | CloudTrail 証跡の保存先 | プロジェクト責任者 | BD-019 |
 | BD-006-TBD-009 | GitHub 契約プランと Production の正式な承認方式 | プロジェクト責任者 | BD-020 |
-| BD-006-TBD-010 | S3 バックアップに必要な権限 | プロジェクト責任者 | BD-018 |
+| BD-006-TBD-010 | S3 バックアップに必要な権限 | プロジェクト責任者 | 決定済み方針 BD-018：取得・保護・削除・復元権限分離。ARN・否定試験は構築前 |
 | BD-006-TBD-011 | Local 環境の秘密情報管理 | プロジェクト責任者 | Phase 3 |
 | BD-006-TBD-012 | ECR リポジトリ名、シークレット名、ロググループ名 | プロジェクト責任者 | 構築前、BD-009 |
-| BD-006-TBD-013 | Session Manager の Run As と `ssm-user` の sudo | プロジェクト責任者 | 構築前 |
-| BD-006-TBD-014 | IMDSv2 の hop limit を 1 にするか 2 にするか。現行提案は 2 | プロジェクト責任者 | 構築前 |
+| BD-006-TBD-013 | Session Manager の Run As と `ssm-user` の sudo | プロジェクト責任者 | 決定済み STEP 8-C A：Run As限定OSユーザー。具体設定と否定試験は構築前 |
+| BD-006-TBD-014 | IMDSv2 の hop limit を 1 にするか 2 にするか。現行提案は 2 | プロジェクト責任者 | 決定済み STEP 8-C A：IMDSv2必須、hop limit 2、不要主体遮断。構築前確認 |
 
 ## 25. 参考資料
 
@@ -916,7 +933,7 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | IMDSv2 | https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-options.html |
 | Security Group | https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html |
 
-プロジェクトの数値と条件は、非機能要件 0.5、スコープ 0.4、計画書 1.1 を正とする。公式ページの一般説明で、未決の暗号化方式、環境分離、GitHub 契約プランを埋めない。
+プロジェクトの現行数値と条件は非機能要件1.0、スコープ0.5、計画書1.2を正とする。旧版参照・参考価格は当時の履歴であり、現行採否は本文および最新版一覧による。
 
 ## 26. 改訂履歴
 
@@ -942,3 +959,19 @@ Management で組織インスタンスを管理し、Permission Set は構築・
 ## BD-022 STEP 7-B 改訂（0.6）
 
 BD-020 の環境別 OIDC 制限・A4 ゲートを旧本文に統合。例は構築前の案であり実際の Trust Policy は未作成。
+
+## BD-022 STEP 8-C 個別承認（0.8、2026-12-30）
+
+責任者のA決定により 0.7 から 0.8 へ改訂し個別Approved。開始HEAD `ef7424bd10ed97d587bc9f6c688417fb239af714`。承認済みの方針と構築前の具体値・実検証を区別する。過去版の変更記録・参考値は履歴。基本設計全体の承認、AWS操作、実装試験、Issue Close、mainマージは未実施。
+
+IMDSv2 必須、HttpTokens=required、hop limit 2（BD-006-TBD-014、STEP 8-C A）。ホストの SSM・ECR・ログ等を維持し、AWS 認証情報が不要なコンテナ（Next.js 等）から IMDS への到達をホスト側制御で遮断する設計・否定試験を構築前に確定。必要主体の取得成功、不要主体の取得拒否、IMDSv1拒否、再起動後も制御維持を検証し、失敗時は公開・配布を保留。単一ホストの Role 共有・管理者や侵害された許可主体からの間接権限は残存リスクであり、完全分離ではない。
+
+Session Manager 通常運用は Run As による限定 OS ユーザー（sudo・Docker ソケット・秘密参照・制御変更不可）。構築・緊急復旧時のみ InfraAdmin が管理者権限を使用し、対象・理由・証跡を記録。ユーザーが存在しない場合は拒否し、通常運用の ssm-user fallback は許容しない。Run As タグ/設定・権限昇格拒否・復旧経路を構築前に確認（BD-006-TBD-013、STEP 8-C A）。
+
+ブラウザは同一オリジンの相対パス `/api/v1/*`、ALB は `/api/*` を FastAPI に振り分け、パス変換しない。必要な Next.js サーバー側通信は Docker Compose 内部ネットワークのサービス名（例 `http://backend:8000/api/v1`）を実行時設定で利用し、ALB を再経由しない。Cookie・CSRF・Origin/Referer・認証認可・no-store・Request ID の既決条件を維持し、認証情報は必要なものだけ伝達、ログに出さず、利用者別応答を共有キャッシュしない。具体的な呼出箇所・転送ヘッダー・設定名は実装前に確定（STEP 8-C A）。
+
+Route 53 の環境別ホスト名から各 ALB へ Alias レコードを設定し、ACM の DNS 検証を採用する。ALB 再作成時に対象環境の Alias を更新し、証明書・ターゲット・HTTPS 疎通を確認する。ドメイン名・登録先・費用・ホストゾーンの具体値は外部公開前、料金は BD-023、責任者が決定する。未検証では外部業務公開しない（STEP 8-C A）。
+
+VPC Flow Logs と Reachability Analyzer は初期の障害調査・疎通検証に必要な場合のみ利用を検討し、常時利用はインフラ改善工程へ回す。使用前に BD-023 で追加費用を確認し責任者が承認。既存の必須監視・疎通確認は維持する（STEP 8-C A）。
+
+追加Roleの権限詳細はBD-018/019/020を正とし、各ARN・信頼条件・S3 prefix・動作確認は構築前。記録RoleにECR登録・環境Deployを付けない。監視Roleに業務更新・停止権限を付けない。
