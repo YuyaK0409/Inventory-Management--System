@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-011
 - 文書名: 在庫管理・在庫変更履歴基本設計書
-- Version: 0.2
-- Status: Draft（レビュー待ち）。0.2 はレビュー指摘 Major-001〜Major-004、Minor-001〜Minor-003 を反映した。最終レビュー待ち
+- Version: 0.3
+- Status: Draft（BD-022 横断変更レビュー待ち。既承認の意思決定は維持し、本文差分の正式承認は未実施）
 - タスクID: BD-011
 - 関連Issue: BD-011（[#28](https://github.com/YuyaK0409/Inventory-Management--System/issues/28)）
 - 根拠: [プロジェクト計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[To-Be](../01_requirements/to-be.md) 0.4 Draft、[システム構成設計書](system-architecture.md) 0.3 承認済み、[データベース基本設計書](database-design.md) 1.0 承認済み
@@ -206,7 +206,7 @@ stateDiagram-v2
 | `shipped` | 拒否 | 拒否 | 拒否。出庫済み取消は MVP 対象外 |
 | `cancelled` | 拒否 | 拒否 | 再実行。数量・履歴は変えない |
 
-拒否と再キャンセルは、BEGIN 後であればトランザクションを終了する。方針は ROLLBACK とする。
+拒否は ROLLBACK する。再キャンセルは HTTP 200、在庫・業務データ・履歴を変更せず、新規の有効な冪等性キーでは成功結果のみ COMMIT する。同一キーは成功結果を再現し、異内容は拒否する（BD-022-D03）。
 
 ### 7.2 発注
 
@@ -286,7 +286,7 @@ stateDiagram-v2
 
 再キャンセル:
 
-- 状態が `cancelled` なら、数量も履歴も変えずに ROLLBACK して終了する
+- 状態が `cancelled` なら、在庫・業務データ・履歴を変えず HTTP 200。新規の有効な冪等性キーの成功結果のみ COMMIT する
 
 業務エラー:
 
@@ -572,7 +572,7 @@ Operation ID と冪等性キーは目的が異なる。
 | 在庫不足の引当 | 変えない | `unallocated` のまま | 登録しない | 想定済み業務エラー。ROLLBACK。詳細応答は BD-012 |
 | 不正な状態での引当・出庫 | 変えない | 変えない | 登録しない | 想定済み業務エラー。ROLLBACK |
 | 出庫済み受注の取消 | 変えない | 変えない | 登録しない | MVP 対象外として拒否。ROLLBACK |
-| キャンセル再実行 | 変えない | `cancelled` のまま | 登録しない | 想定済み。ROLLBACK。応答の分け方は BD-012 |
+| キャンセル再実行 | 変えない | `cancelled` のまま | 登録しない | 想定済み。HTTP 200。新規の有効な冪等性キーの成功結果のみ COMMIT（BD-022-D03） |
 | 途中失敗 | 処理前へ戻す | 処理前へ戻す | 残さない | ROLLBACK。NFR-REL-001 |
 | 同時引当で後勝ちできない側 | 変えない | 変えない | 登録しない | 想定済み。NFR-REL-002 |
 | 複数回入庫 | 実納品数だけ増える | 累計に応じて更新 | `receipt` | 想定済みの正常または準正常 |
@@ -584,7 +584,7 @@ Operation ID と冪等性キーは目的が異なる。
 
 ## 18. Mermaidによる業務フロー
 
-API の URL と HTTP ステータスは書かない。ロックと更新の共通部分は、履歴登録フローに寄せる。BEGIN 後の拒否、再キャンセル、途中失敗は ROLLBACK で終了する。
+API の URL と HTTP ステータスは書かない。ロックと更新の共通部分は、履歴登録フローに寄せる。BEGIN 後の拒否・途中失敗は ROLLBACK。再キャンセルは業務更新なしで冪等性結果のみ COMMIT（新規有効キー）する。
 
 ### 18.1 在庫引当フロー
 
@@ -614,7 +614,7 @@ flowchart TD
   beginTx --> lockOrder[受注ヘッダをロック]
   lockOrder --> checkStatus{最新状態}
   checkStatus -->|cancelled| noop[数量と履歴は変えない]
-  noop --> rollbackNoop[ROLLBACK]
+  noop --> commitNoop[新規有効キーの冪等性結果のみ COMMIT / HTTP 200]
   checkStatus -->|shipped| reject[拒否]
   reject --> rollbackReject[ROLLBACK]
   checkStatus -->|unallocated| cancelOnly[状態だけ cancelled。履歴なし]
@@ -892,3 +892,9 @@ WBS と Issue #28 の完了条件は、責任者が採用または保留を記�
 - 構成設計 0.3 の「販売可能在庫を更新する」は、算出結果の変化として読む
 - `database-design.md` 1.0 の「履歴一式」は、本書では数量区分ごとの行の集合として具体化する
 - 計画書、WBS、要件、BD-004、BD-010 の本文は更新しない
+
+## BD-022 関連変更の記録（2026-12-30）
+
+BD-011 の履歴記録単位は決定済み。業務更新は users の認証・認可再確認、冪等性情報、対象受注/発注ヘッダー、在庫（product_id 昇順）の順で取得する。詳細の統合は #66 と #83 で確認。再キャンセルを NFR-REL-003 と混同せず EX-01 として検証する。
+
+関連 Issue: #83、#66。この変更は既決定事項の本文反映であり、新しい業務要件の承認、実装・実環境の検証、Issue の完了を意味しない。以前の版の履歴・参考試算は当時の記録として維持する。
