@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-006
 - 文書名: IAM・Security Group設計書
-- Version: 0.4
-- Status: Draft（BD-022 横断変更レビュー待ち。既承認の意思決定は維持し、本文差分の正式承認は未実施）
+- Version: 0.5
+- Status: Draft（BD-022 改訂差分の責任者承認待ち。旧版の承認履歴は維持する）
 - タスクID: BD-006
 - 関連Issue: BD-006（[#23](https://github.com/YuyaK0409/Inventory-Management--System/issues/23)）
 - 根拠: [プロジェクト計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.3、[AWSサービス選定書](aws-service-selection.md) 0.3 承認済み、[システム構成設計書](system-architecture.md) 0.3 承認済み、[ネットワーク設計書](network-design.md) 0.2 Draft、[AWS基礎学習メモ](learning/aws-fundamentals.md)
@@ -218,11 +218,11 @@ flowchart TB
 |---|---|---|---|
 | inventory-staging-ec2-role | `ec2.amazonaws.com` | Staging の EC2 上のアプリと SSM Agent | 提案の名称案 |
 | inventory-production-ec2-role | `ec2.amazonaws.com` | Production の EC2 上のアプリと SSM Agent | 提案の名称案 |
-| inventory-staging-deploy-role | GitHub OIDC | Staging のイメージ登録とデプロイ | 決定済みの名称案 |
-| inventory-production-deploy-role | GitHub OIDC | Production のイメージ登録とデプロイ | 決定済みの名称案。正式な承認方式が決まるまで有効化しない |
+| inventory-staging-deploy-role | GitHub OIDC | Staging の承認済み SSM Document によるデプロイのみ | 決定済みの名称案 |
+| inventory-production-deploy-role | GitHub OIDC | Production の承認済み SSM Document によるデプロイのみ | 決定済みの名称案。BD-020 A4 の6条件を確認するまで通常運用で有効化しない |
 | Permission Set が作る Role | IAM Identity Center | 開発者のサインイン後の権限 | Identity Center が管理する |
 
-Instance Profile の名称は、構築時に Role と対応付ける。本書では `inventory-staging-ec2-instance-profile` と `inventory-production-ec2-instance-profile` を案とする。物理的な環境分離と EC2 の台数は BD-009 の未決である。
+Instance Profile の名称は、構築時に Role と対応付ける。本書では `inventory-staging-ec2-instance-profile` と `inventory-production-ec2-instance-profile` を案とする。BD-009 の決定どおり環境別 EC2 とし、初期は各環境単一サーバー。
 
 ## 7. Trust Policy設計
 
@@ -290,7 +290,7 @@ Environment を使える場合の Staging の例。次は設計案であり、�
 }
 ```
 
-Production は `environment:production` に置き換える。Production 用 Role は、正式な承認方式が決まるまで有効化しない。
+Production は `environment:production` に置き換える。Production 用 Role は、BD-020 A4 の6条件を確認するまで通常運用で有効化しない。
 
 Environment を使えない場合の代替 `sub` は次のとおりとする。
 
@@ -322,12 +322,12 @@ Production の代替では、`sub` だけでは手動実行を証明できない
 | 対象 | 許可する操作の案 | Staging Role の Resource 案 | Production Role の Resource 案 |
 |---|---|---|---|
 | ECR | `ecr:GetAuthorizationToken` | `*`。上記の理由による | `*`。上記の理由による |
-| ECR | `ecr:BatchGetImage`、`ecr:GetDownloadUrlForLayer`、`ecr:BatchCheckLayerAvailability` | Staging 用リポジトリだけ | Production 用リポジトリだけ |
+| ECR | `ecr:BatchGetImage`、`ecr:GetDownloadUrlForLayer`、`ecr:BatchCheckLayerAvailability` | Shared Services の指定リポジトリのみ（読取） | Shared Services の指定リポジトリのみ（読取） |
 | Secrets Manager | `secretsmanager:GetSecretValue` | Staging の対象シークレットだけ | Production の対象シークレットだけ |
 | KMS | `kms:Decrypt` | カスタマー管理キーを使う場合だけ。方式は未決 | 同じ |
 | CloudWatch Logs | `logs:CreateLogStream`、`logs:PutLogEvents` | Staging のロググループ配下。事前作成し、`CreateLogGroup` は付けない | Production のロググループ配下。同じ |
 | Systems Manager | SSM Agent の管理通信に必要な操作 | 公式の管理ポリシーを比較したうえで、カスタマー管理ポリシーへ落とす | 同じ |
-| S3 | バックアップ方式確定後に必要な操作だけ | 対象バケットだけ。現時点では付けない | 同じ |
+| S3 | `s3:PutObject`、`s3:AbortMultipartUpload`、保存確認用 `s3:GetObject`、`s3:GetObjectVersion` | 自環境バックアップバケットの daily/ のみ | 同じ（Production の daily/ のみ） |
 
 許可しないもの:
 
@@ -438,7 +438,7 @@ Systems Manager について、AWS 管理ポリシー `AmazonSSMManagedInstanceC
 - AWS を使わない CI 処理には AWS 認証を付与しない。
 - AWS が停止していても CI を実行できる設計とする。
 - Staging は自動デプロイを基本とする。
-- Production は手動承認後にデプロイする。
+- Production は責任者の手動 Go/No-Go 判断後にデプロイする（別人の承認とは区別）。
 - AWS 停止中の CD は保留する。
 - CI/CD による無断起動を許可しない。
 
@@ -484,7 +484,7 @@ Systems Manager について、AWS 管理ポリシー `AmazonSSMManagedInstanceC
 4. 実行前に、対象版、環境が起動していること、バックアップの要否を責任者が確認する。
 5. 実行記録を残す。
 
-この代替は、別人による承認ゲートではない。`workflow_dispatch` は手動実行であり、承認ゲートではない。正式な承認方式が決まるまで、Production 用 Role は有効化しない。正式な承認方式は BD-020 で決める。保留した CD を起動のたびに再承認するかは、NFR-TBD-017 のまま未決である。
+この代替は、別人による承認ゲートではない。`workflow_dispatch` は手動実行であり、承認ゲートではない。正式な承認方式が決まるまで、Production 用 Role は有効化しない。正式な承認方式は BD-020 で決める。NFR-TBD-017 は BD-020 A1 で決定済み。Staging は再検証、Production は改めて手動判断する。
 
 ## 12. OIDC認証シーケンス図
 
@@ -528,7 +528,7 @@ sequenceDiagram
 - Staging と Production の EC2 Role も論理的に分離する。
 - 対象環境のリソースに権限を限定する。
 - Staging は自動デプロイを基本とする。
-- Production は手動承認後にデプロイする。
+- Production は責任者の手動 Go/No-Go 判断後にデプロイする（別人の承認とは区別）。
 - 正式な承認方式は BD-020 で決定する。
 - 環境の物理的な分離方法は BD-009 で決定する。
 
@@ -605,7 +605,7 @@ VPC のネットワーク分割と、IAM の権限管理は役割が違う。サ
 | Outbound | TCP 3000 | app-sg | 画面とヘルスチェック |
 | Outbound | TCP 8000 | app-sg | `/api/*` とヘルスチェック |
 
-ALB の Security Group は、リスナーとヘルスチェックのポートについて、両方向の通信を許可する必要がある。アウトバウンドは 3000 と 8000 の送信だけにする。ヘルスチェックのパス、間隔、成功条件は BD-005-TBD-003 のまま未決である。
+ALB の Security Group は、リスナーとヘルスチェックのポートについて、両方向の通信を許可する必要がある。アウトバウンドは 3000 と 8000 の送信だけにする。ヘルスチェックは1分間隔・3回連続失敗で確定、パス・成功条件・正常復帰条件は BD-005-TBD-003 の残存未決。
 
 ### 15.2 EC2（app-sg）
 
@@ -759,7 +759,7 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | CI | AWS を使わない処理に AWS 認証を付けない |
 | 環境分離 | Staging と Production のデプロイ Role と EC2 Role が分かれている |
 | 直接権限と間接権限 | IAM の API 権限と、ホスト経由の操作が区別されている |
-| Production Role | 正式な承認方式が決まるまで有効化しない方針がある |
+| Production Role | BD-020 A4 の6条件を確認するまで通常運用で有効化しない方針がある |
 | デプロイ Role | 起動・停止・IAM 変更を許可していない |
 | SG | BD-005 の採用ルールと一致している |
 | 不要経路 | 第15.4節の拒否理由がある |
@@ -810,7 +810,7 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | 事象 | 影響 | 対応方針 |
 |---|---|---|
 | EC2 Role の一時認証情報漏洩 | その Role の権限で AWS API を呼ばれ得る | 上表の 1 から 5 の順で扱う |
-| デプロイ Role の不正引き受け | 対象環境へのイメージ登録やコマンド実行があり得る | 上表の 1 から 5 の順で扱う |
+| デプロイ Role の不正引き受け | 対象環境への不正なコマンド実行があり得る | 上表の 1 から 5 の順で扱う |
 | OIDC 条件の設定誤り | 想定外のワークフローが Role を引き受け得る | `sub`、`aud`、`repository_id` を直し、不要な実行を止める |
 | 秘密情報の漏洩 | DB や署名鍵が使われ得る | 対象シークレットを更新する。ログと Git 履歴を確認する |
 | Session Manager 権限の過剰付与 | ホスト上で強い操作をされ得る | 対象 Permission Set とインスタンスを絞る。sudo と Run As も見直す |
@@ -945,3 +945,10 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 Management で組織インスタンスを管理し、Permission Set は構築・運用・参照を分離し、各環境アカウントへ必要な割当のみ行う。AWS 管理者 MFA 必須、外部 IdP は初期不採用。SCP は Staging で検証して段階導入する。GitHub OIDC の Role は環境別・責務別に分離し、Production Role は BD-020 の検証後のみ有効化、Deploy Role に ECR 登録権限を付与しない。S3 Gateway Endpoint のカスタムポリシーはプロジェクトバケットと必要な ECR レイヤーバケットに限定し、実行 IAM/バケットポリシーとは独立して評価する。具体 ARN、信頼条件、MFA方式、実環境検証は構築前の残作業。
 
 関連 Issue: #84、#77、#54。この変更は既決定事項の本文反映であり、新しい業務要件の承認、実装・実環境の検証、Issue の完了を意味しない。以前の版の履歴・参考試算は当時の記録として維持する。
+
+
+## BD-022 再レビューによる整合補足（2026-12-30）
+
+- Shared Services に ECR Push Role と候補記録、Staging 記録、Production 記録の各 Role を分離する。ECR のリポジトリポリシーは各 EC2 Role の読取のみを許可する。記録 Role は自身の記録区分への新規作成・必要な参照に限定し、既存記録の無条件上書き・削除を禁止する（BD-020 第15節）。OIDC の実際の claim、プラン、Environment 制限と否定テストは構築前のゲート。
+- バックアップ取得主体は daily/ のみ、保護更新権限は daily/ の読取と protected/ の書込み、期限削除・復元権限は別。本体・取得記録の Version ID を確認する。通常 EC2 Role に protected/ 削除や他環境バケットへの権限を与えない（BD-018 第11節）。
+- 監視 Lambda は自環境の Parameter Store、S3 取得記録・リソース状態の参照、SNS 通知、自身のログ、必要な Heartbeat メトリクスに限定する。Scheduler の起動権限は対象 Lambda のみ。EC2 Agent は事前作成ロググループの CreateLogStream/PutLogEvents と必要に応じ DescribeLogStreams、後半の PutMetricData は CWAgent namespace 限定。各 ARN・信頼条件・否定テストは構築前に確定する（BD-019 第17節の権限表を正本とする）。
