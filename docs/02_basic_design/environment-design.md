@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-009
 - 文書名: 環境設計書
-- Version: 0.2
-- Status: Draft（BD-022 横断変更レビュー待ち。既承認の意思決定は維持し、本文差分の正式承認は未実施）
+- Version: 0.3
+- Status: Draft（BD-022 改訂差分の責任者承認待ち。旧版の承認履歴は維持する）
 - タスクID: BD-009
 - 関連Issue: BD-009（[#26](https://github.com/YuyaK0409/Inventory-Management--System/issues/26)）
 - 根拠: [プロジェクト計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.3、[AWSサービス選定書](aws-service-selection.md) 0.3 承認済み、[システム構成設計書](system-architecture.md) 0.3 承認済み、[ネットワーク設計書](network-design.md) 0.2 Draft、[IAM・Security Group設計書](iam-security-design.md) 0.3 Draft、[コンピューティング・ストレージ設計書](compute-storage-design.md) 0.3 Draft、[AWSコスト設計書](aws-cost-design.md) 0.1 Draft
@@ -551,7 +551,7 @@ GitHub Private リポジトリでは、契約プランによって Environment �
 
 - 停止中は、対象環境のデプロイジョブを実行しない。失敗として握りつぶさない。
 - 保留した Digest の組み合わせを記録する。
-- 学習者が環境を起動した後に、保留分を再開する。
+- 学習者が環境を起動した後、最新の有効候補のみを再検証する。Staging は自動再開、Production は改めて手動判断（BD-020 A1/A8）。
 - 再開時に、対象環境、Digest、Staging の検証結果を再確認する。
 - Production の再開は、手動判断の後に行う。
 - 保留した CD は手動起動後、Staging は再検証して再開、Production は改めて手動リリース判断する（BD-020、NFR-TBD-017）。
@@ -937,3 +937,8 @@ BD-008 0.1 の 1環境参考値を使う試算。正式判定ではない。ECR 
 既存の参考試算は最新構成の正式な判定ではない。Shared ECR とリリース記録用 S3、追加監視、停止時残存費用を再見積もりする。
 
 関連 Issue: #84、#77、#73。この変更は既決定事項の本文反映であり、新しい業務要件の承認、実装・実環境の検証、Issue の完了を意味しない。以前の版の履歴・参考試算は当時の記録として維持する。
+
+
+## BD-022 再レビューによる整合補足（2026-12-30）
+
+Shared S3 のリリース記録は候補・Staging検証・Production実行を担当別に書込み分離し、GitHub Artifacts と合わせて証跡を保存する（BD-020 A2）。環境別の独立バックアップ監視、SNS、Parameter Store、S3 稼働履歴と実状態突合は BD-019 を正本とする。アカウント・環境別のロググループとバケット名の具体値は構築前。
