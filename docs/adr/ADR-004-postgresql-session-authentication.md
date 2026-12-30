@@ -173,3 +173,9 @@ Cognito Identity Pool、初期からの ElastiCache も、初期開発では使�
 | 2026-12-26 | 初版 Proposed。Cognito による認証と Redis によるアプリセッション管理を記録した。ファイル名は `ADR-004-cognito-redis-authentication.md` |
 | 2026-12-26 | レビュー指摘を反映した。意思決定日を未記入にし、選択記録と Draft 詳細を分けた。Status は Proposed のまま |
 | 2026-12-26 | 責任者の方式変更により、FastAPI と PostgreSQL によるセッション認証へ更新した。ファイル名を `ADR-004-postgresql-session-authentication.md` に変更した。番号は ADR-004 のまま。Status は Proposed のまま |
+
+## BD-022 STEP 7-C 現行文書との照合（2026-12-30）
+
+FastAPI + PostgreSQL セッション、Cognito/Redis初期不採用はNFR-TBD-010、BD-014で決定済み。認証設計1.1-draft・権限1.2-draft・DB1.1-draft.3・OpenAPI0.2.2、認証テスト1.1-draftを参照（#66）。旧版の未反映記述は当時の状態。ADRの個別Accepted判定は別。
+
+既存Status Proposed、未記入承認日を維持する。今回の記録は文書の正式承認・ADR Acceptedを意味しない。

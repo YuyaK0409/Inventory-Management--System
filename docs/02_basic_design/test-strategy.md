@@ -2,14 +2,14 @@
 
 - 文書ID: BD-DOC-021
 - 文書名: テスト方針書
-- Version: 0.3
+- Version: 0.4
 - Status: Draft（BD-022 改訂差分の責任者承認待ち。旧版の承認履歴は維持する）
 - タスクID: BD-021 / WBS 2.21 / [Issue #38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)
 - 作成日: 2026-12-29
-- 基準: [計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.4、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[要件レビュー](../01_requirements/requirements-review.md) 0.4、[DB設計](database-design.md) 1.0、[認証・認可](authentication-authorization-design.md) 1.0、[権限マトリクス](permission-matrix.md) 1.0、[認証テストケース](authentication-test-cases.md) 1.0、[発注境界](purchase-order-boundary.md) 1.0、[納品完了・超過入庫](delivery-receipt-design.md) 1.0、[監視・ログ](monitoring-logging-design.md) 1.0、[CI/CD](ci-cd-design.md) 1.0（以上、承認済みまたは Approved）
-- 参照 Draft: [在庫](inventory-design.md) 0.2、[API](api-design.md) 0.1、[OpenAPI](openapi.yaml)、[画面](screen-design.md) 0.2、[画面一覧](screen-list.md) 0.2、[バックアップ・復旧](backup-recovery-design.md) 0.2、[コスト](aws-cost-design.md) 0.1、[認証方式比較](authentication-comparison.md) 0.3
+- 承認済み基準の履歴: 計画書1.1、WBS0.5、リスク0.4、スコープ0.4、機能0.5、非機能0.5、DB・認証・権限・認証テスト・監視・CI/CD各1.0。現行版の承認状態とは区別する。
+- 現行参照: [STEP 7-C 文書一覧](basic-design-review.md) の最新版を使用する。計画書1.2-draft.3、WBS0.7、リスク0.6、スコープ0.5-draft.3、機能0.6、非機能0.9、OpenAPI0.2.2、認証テスト1.1-draft、RTM0.5等の改訂はDraft。[発注境界](purchase-order-boundary.md)1.0、[納品完了・超過入庫](delivery-receipt-design.md)1.0、[要件レビュー](../01_requirements/requirements-review.md)0.4は承認済み。
 - 関連成果物: [基本RTM](requirements-traceability-matrix.md)、[テスト管理ルール](test-management-rules.md)
-- 変更管理: 関連文書の本文更新は未実施。既存の OPEN は [#54](https://github.com/YuyaK0409/Inventory-Management--System/issues/54)、[#66](https://github.com/YuyaK0409/Inventory-Management--System/issues/66)、[#71](https://github.com/YuyaK0409/Inventory-Management--System/issues/71)、[#73](https://github.com/YuyaK0409/Inventory-Management--System/issues/73)、[#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75)、[#77](https://github.com/YuyaK0409/Inventory-Management--System/issues/77)。BD-CHANGE-010 の正式参照は [#80](https://github.com/YuyaK0409/Inventory-Management--System/issues/80)。本文反映は BD-022。同名の [#81](https://github.com/YuyaK0409/Inventory-Management--System/issues/81) は確認時点で duplicate として Closed。本作業では Issue を変更していない
+- 変更管理: BD-022 にて本文を改訂。差分の正式承認・実行試験は未実施。既存の OPEN は [#54](https://github.com/YuyaK0409/Inventory-Management--System/issues/54)、[#66](https://github.com/YuyaK0409/Inventory-Management--System/issues/66)、[#71](https://github.com/YuyaK0409/Inventory-Management--System/issues/71)、[#73](https://github.com/YuyaK0409/Inventory-Management--System/issues/73)、[#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75)、[#77](https://github.com/YuyaK0409/Inventory-Management--System/issues/77)。BD-CHANGE-010 の正式参照は [#80](https://github.com/YuyaK0409/Inventory-Management--System/issues/80)。本文反映は BD-022。同名の [#81](https://github.com/YuyaK0409/Inventory-Management--System/issues/81) は確認時点で duplicate として Closed。本作業では Issue を変更していない
 
 本書は BD-021 のテスト方針である。Issue #38 の完了条件は、EX-04 と EX-05 を機能追加にしないことである。アプリケーション実装、テストコード、依存ライブラリの導入、GitHub Actions の実装、AWS 操作は対象外である。
 
@@ -303,15 +303,15 @@ BD-021-D02 により、Line Coverage の分母は Backend の業務ロジック�
 
 ### 10.1 Production Go/No-Go チェックリスト
 
-スコープ 0.4 第10.1節と CI/CD 1.0 を参照する。BD-020 のデプロイ仕様は変えない。必須条件の未実施、不合格、証跡不足は Go としない。改善目標の未達だけでは No-Go としない。
+スコープ 0.5-draft.3 第10.1節と CI/CD 1.1-draft を参照する。旧版の承認方針は維持する。BD-020 のデプロイ仕様は変えない。必須条件の未実施、不合格、証跡不足は Go としない。改善目標の未達だけでは No-Go としない。
 
 | 条件 | 初回リリース | 重要変更 | 通常リリース |
 |---|---|---|---|
 | CI 必須検査と `ci-gate` の成功 | 必須 | 必須 | 必須 |
 | MVP必須の機能・非機能の検証合格と証跡 | 必須 | 影響範囲 | 影響範囲 |
-| Staging の Smoke と E2E 成功 | 必須 | 必須 | 必須 |
+| Staging の両ALBターゲット正常（FastAPI DB接続確認込み）、Smoke と E2E 成功 | 必須 | 必須 | 必須 |
 | 検証済み Frontend / Backend Digest の一致 | 必須 | 必須 | 必須 |
-| 信頼できる実行元とリリース証跡 | 必須 | 必須 | 必須 |
+| 信頼できる実行元とリリース証跡、Environment利用可否・A4条件 | 必須 | 必須 | 必須 |
 | 重大な未解決欠陥が無いこと | 必須 | 必須 | 必須 |
 | 秘密情報検査、依存関係検査の合格 | 必須 | 必須 | 必須 |
 | Critical / High は原則ブロック。例外は期限付き承認 | 必須 | 必須 | 必須 |
@@ -363,15 +363,15 @@ flowchart TB
 
 | 項目 | 扱い |
 |---|---|
-| NFR-REL-003 の同一条件 | BD-021-D01 で決定。要件本文の更新は BD-CHANGE-010（#80） |
-| NFR-TBD-008 | BD-021-D02 で分母の方針を決定。要件本文の更新は BD-CHANGE-010（#80） |
-| NFR-TBD-013 | BD-020 A5 を品質ゲートに使う。本文反映は #77 |
-| NFR-SEC-010 の監査範囲 | BD-019 D10 を検証対象にする。本文反映は #75 |
-| SCOPE-TBD-007 | BD-017 の拒否を期待値にする。本文反映は #71 |
-| NFR-USE-002 | ブラウザの種類と版は未決 |
+| NFR-REL-003 の同一条件 | BD-021-D01 で決定。要件本文は反映済み（#80）、実装・試験は未実施 |
+| NFR-TBD-008 | BD-021-D02 で分母の方針を決定。要件本文は反映済み（#80）、実装・試験は未実施 |
+| NFR-TBD-013 | BD-020 A5 と要件本文反映済み（#77）。実行はPhase 3 |
+| NFR-SEC-010 の監査範囲 | BD-019 D10 の認証認可監査をMVP必須として本文とRTMに反映済み（#75） |
+| SCOPE-TBD-007 | BD-017 の全体拒否を期待値にする。本文反映済み（#71）、試験未実施 |
+| NFR-USE-002 | Chrome・Edge中心、PC・タブレット検証は決定。詳細ブラウザ・版・実機条件は NFR-TBD-012、詳細設計、責任者 |
 | WCAG 2.2 AA | 画面設計 0.2 の設計目標。必須条件にしない |
-| 予算方針の本文反映 | 税込 5,000円、予備費 500円、通常計画上限 4,500円は意思決定済み。コスト設計 0.1、NFR、計画書、スコープの本文反映は未完了。予備費は #73。要件本文は BD-022 |
-| Issue #38 | A5。確認時点で既に Reopen 済み。Close は最終レビュー、1.0 確定、PR マージ後 |
+| 予算方針の本文反映 | 税込 5,000円、予備費 500円、通常計画上限 4,500円は意思決定済み。コスト設計 0.4、NFR、計画書、スコープへ反映済み。BD-023で最新料金再見積もり。予備費は #73。要件本文は BD-022 |
+| Issue #38 | 2026-12-30確認時点でClosed。Issue状態と文書承認は別。文書単位レビューをBD-022で行う |
 | 承認記録 | D1〜D18、BD-021-D01〜D04、A1〜A5 の GitHub 承認コメントは未確認。責任者確認事項 |
 | Issue #81 | 確認時点で duplicate として Closed。本作業では Issue を変更していない |
 
@@ -388,7 +388,7 @@ ADR は、既存 ADR-001〜008 と重複しない場合だけ検討する。今�
 | Phase 4 | テスト実装と RTM の実行結果更新。要件 Pass は A2 で判定する |
 | Phase 5 | Staging の E2E、NFR-PER-001、復旧、デプロイ検証、Go/No-Go |
 | BD-023〜BD-025 | 完了条件は変えない |
-| Issue #38 | 最終レビュー、Version 1.0 確定、PR マージ後に Close する |
+| Issue #38 | Closedのまま、文書単位レビューはBD-022で行う |
 
 ## 14. 承認記録
 
@@ -400,3 +400,11 @@ ADR は、既存 ADR-001〜008 と重複しない場合だけ検討する。今�
 | GitHub 承認コメント | 確認時点で Issue #38 と PR #79 に無い。チャット承認の記録はある。無い履歴は補完しない |
 
 本書は Draft である。テストの実装と実行は未実施である。
+
+## BD-022 STEP 7-C
+
+RTM 0.5 の必須テスト関連付けを採用。BD-012-TV-017、ML-T12、CD-T40/41はAWS関連の決定を検証。DB readiness、認証不要・副作用なし、Environment利用不可時の保留と迂回防止、配布失敗判定を検証する。通知MON-108は後半。
+
+Chrome・Edge を初期の重点確認対象とし、PC・タブレットで主要操作を検証する。Safari 等の具体的な対応範囲・ブラウザ版・タブレットOS/実機条件は詳細設計で責任者が実装開始前に決定する。Playwright は Chromium から開始するが、エミュレーションを実機検証とみなさない。
+
+全要件IDは維持。カバレッジ80%は改善目標、要件Passは必須テスト全合格と証跡。

@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-022
 - 文書名: 基本設計レビュー記録
-- Version: 0.7
+- Version: 0.8
 - Status: Draft（承認済み意思決定の横断反映・レビュー待ち。基本設計全体の正式承認は未実施）
 - タスクID: BD-022 / WBS 2.22 / [Issue #39](https://github.com/YuyaK0409/Inventory-Management--System/issues/39)
 - 作成日: 2026-12-30
@@ -32,6 +32,7 @@
 | 0.1 | 2026-12-30 | BD-022 の初版 Draft。レビュー対象 SHA、成果物一覧、指摘、TBD・ADR・リスクの整理、判定案、承認記録欄を記載した。基本設計全体の正式承認は未実施 |
 | 0.2 | 2026-12-30 | 責任者の最終意思決定と二次レビュー RV-001〜RV-008 を反映した。再キャンセル、予算、アカウント構成は決定済み・文書反映待ちとした。RTM の網羅性を4指標に分けた。工程別品質ゲート、WBS 再見積案、BD-CHANGE-011（#83）と BD-CHANGE-012（#84）を記載した。基本設計全体の正式承認は未実施 |
 | 0.3 | 2026-12-30 | 再レビュー指摘 1〜7 を反映した。Identity Center 内蔵ディレクトリと SCOPE-TBD-008 を意思決定済み・文書反映待ちとした。Orphan Design の用語をやめ、API 契約の欠落と設計間の不整合として書いた。設計漏れがないとは断定しない。基本設計の正式承認、BD-023、BD-024 以降の開始条件を分けた。計上漏れの工数と管理先を追加した。基本設計全体の正式承認は未実施 |
+| 0.8 | 2026-12-30 | STEP 7-Cの指摘と責任者の4件のA決定を反映。正式承認は未実施 |
 
 ## 2. 目的・対象範囲・対象外
 
@@ -56,7 +57,7 @@
 
 対象ディレクトリは `docs/00_project/`、`docs/01_requirements/`、`docs/02_basic_design/`、`docs/adr/`、`AGENTS.md` である。
 
-## 4. 成果物の Version・Status 一覧
+## 4. 成果物の Version・Status 一覧（初回レビュー時点の履歴：最新版は末尾 STEP 7-C）
 
 ### 4.1 プロジェクト管理
 
@@ -651,7 +652,7 @@ BD022-C-002 は、0.1 では Critical かつ未決扱いだった。0.2 では�
 - ADR-001〜004、006、README
 - 計画書、WBS、リスク登録簿は必要最小限。本作業では更新しない
 
-## 17. 対応順序と再見積
+## 17. 対応順序と再見積（当時の案：現行の残作業案は WBS 0.7）
 
 粒度は 1〜3 時間とする。PERT 期待値は `(楽観 + 4×最頻 + 悲観) / 6` である。予備 20% は工程単位に掛け、タスク見積には重ねない。BD-022 本体、変更管理 Issue、未計上作業の工数は分ける。実施済みと残作業も分ける。WBS 本文はまだ変えない。週 5 時間未満を前提とする。
 
@@ -920,3 +921,66 @@ OpenAPI 0.2.1 の具体的JSON形状・ヘッダー契約は Draft（変更候�
 API契約0.2.2はFastAPIの認証不要・読み取り専用ヘルスチェックを追加（200/503本文なし、no-storeは具体契約案）。既存36操作・認可を変更しない。Next.js側はAPI契約の対象外。ALBのfail-openによりアプリ側保護を維持する。ADR-008に決定追記。テスト観点 BD-012-TV-017、CD-T40/41、ML-T12 と RTMを整合。変更差分の文書単位の正式承認、実装・実環境試験は未実施。
 
 静的再検証: OpenAPI YAML重複キーなし、37操作（既存36操作とcomponentsの内容は変更なし）、465内部参照、51 JSON Schemaメタスキーマ、権限マトリクス一致、84要件ID/RTM一致、17テーブル一覧、認証契約の回帰静的確認。新規healthの認証不要・200/503・本文なし・no-storeとALB設定、OIDC保留条件を照合した。専用OpenAPIバリデータ未導入、AWS実環境や実装テストは未実施。
+
+## BD-022 STEP 7-C：品質・プロジェクト管理の再レビューと意思決定（2026-12-30）
+
+対象: PR #82 HEAD `76abb1bcd1204530ac82884e070795816734fc53`。責任者は RTM、WBS、リスク登録簿、対応ブラウザの4件すべてAを承認した。設計全体の承認ではない。
+
+| 指摘 | 決定・処置 | 残条件・管理先 |
+|---|---|---|
+| RV-C01 | RTM A：既存認証・API・監視・CI/CDテストIDを要件に紐付け、適用対象必須全件＋証跡で要件Pass。認証監査TV-061/063は既決MVP必須。任意ケースは区分維持 | #80/#66/#75、詳細手順・実行未確認 |
+| RV-C02 | WBS A：残作業再見積もりを本文に反映、承認済み基準・旧案・現行案を分離 | #39、最新Actualと本人レビューで再基準化 |
+| RV-C03 | リスク登録簿 A：既承認15件の評価値を維持し、予防・対応・次回レビューを更新（2027-01-13、トリガー時随時） | #39、責任者、再評価が必要な場合は別承認 |
+| RV-C04 | 対応ブラウザ A：PC/タブレット、Chrome/Edgeを優先してMVP検証、他ブラウザの扱いを詳細設計で確定 | NFR-TBD-012、#80、責任者、実装前に対象バージョン・OS・端末を確定 |
+| RV-C05 | Proposed ADR 5件の参照と既決事項を照合。Accepted 3件は維持 | #39、個別採否は本人判断 |
+| RV-C06 | 計画書・品質ゲートを既決の10人、改善目標80%、重大度、同一キー条件、A2/A3に整合 | #39/#80、文書承認・実行試験は別 |
+| RV-C07 | 最新版・Statusを下表へ整理。旧一覧はレビュー履歴 | #39、文書31件を個別承認、全体正式承認は別 |
+
+現行残作業案は [WBS 0.7](../00_project/wbs.md) STEP 7-C。変更管理9件11.4h、文書31件15.5h、ADR1.5h、最終レビュー・承認2.6h、計31.0h、予備20%6.2h、計37.2h。レビューのみ平均0.5h/文書とする提案で、最新実績未確認・正式再基準化前。BD-023の費用再見積（期待3.0h案）はPhase 2Bに分け、重複計上しない。既存期限・Actual・Projectsの値は変更しない。
+
+静的再検証：84要件ID維持、73件のテスト参照・Not Run、11件N/A、既存認証92件（適用対象必須80件、その他12件の区分維持）・関連テストID213件の参照、37 API操作・465内部参照、51スキーマのJSON Schema 2020-12メタスキーマ、権限マトリクス、17 DB表を照合。スコアとWBSの式を確認。専用OpenAPIバリデータ、Mermaid描画、実テスト・ブラウザ実機・AWS・復元・料金再計算は未実施。
+
+### STEP 7-C 現行文書一覧
+
+以下は今回の改訂後の状態。Draft 31件は個別レビュー・承認対象。既承認の3件、レビュー記録2件は別枠。学習・分析・ヒアリング原本は第4節を参照し、要件の正本と混同しない。過去版の承認履歴は維持する。旧版の根拠を記した箇所は歴史的参照であり、この一覧が現行Statusの確認先となる。
+
+| 区分 | 文書 | Version | Status |
+|---|---|---|---|
+| 管理 | [project-plan.md](../00_project/project-plan.md) | 1.2-draft.3 | Draft |
+| 管理 | [wbs.md](../00_project/wbs.md) | 0.7 | Draft |
+| 管理 | [risk-register.md](../00_project/risk-register.md) | 0.6 | Draft |
+| 要件 | [functional-requirements.md](../01_requirements/functional-requirements.md) | 0.6 | Draft |
+| 要件 | [non-functional-requirements.md](../01_requirements/non-functional-requirements.md) | 0.9 | Draft |
+| 要件 | [scope.md](../01_requirements/scope.md) | 0.5-draft.3 | Draft |
+| AWS | [aws-service-selection.md](aws-service-selection.md) | 0.5 | Draft |
+| AWS | [system-architecture.md](system-architecture.md) | 0.5 | Draft |
+| AWS | [network-design.md](network-design.md) | 0.5 | Draft |
+| AWS | [iam-security-design.md](iam-security-design.md) | 0.7 | Draft |
+| AWS | [compute-storage-design.md](compute-storage-design.md) | 0.6 | Draft |
+| AWS | [aws-cost-design.md](aws-cost-design.md) | 0.4 | Draft |
+| AWS | [environment-design.md](environment-design.md) | 0.5 | Draft |
+| DB/API | [database-design.md](database-design.md) | 1.1-draft.3 | Draft |
+| DB/API | [inventory-design.md](inventory-design.md) | 0.4 | Draft |
+| DB/API | [api-design.md](api-design.md) | 0.5 | Draft |
+| DB/API | [openapi.yaml](openapi.yaml) | 0.2.2 | Draft（契約候補） |
+| 認証 | [authentication-comparison.md](authentication-comparison.md) | 0.3 | Draft |
+| 認証 | [authentication-authorization-design.md](authentication-authorization-design.md) | 1.1-draft | Draft |
+| 認証 | [permission-matrix.md](permission-matrix.md) | 1.2-draft | Draft |
+| 認証 | [authentication-test-cases.md](authentication-test-cases.md) | 1.1-draft | Draft |
+| 画面 | [screen-design.md](screen-design.md) | 0.4 | Draft |
+| 画面 | [screen-list.md](screen-list.md) | 0.2 | Draft |
+| 画面 | [screen-transition.md](screen-transition.md) | 0.2 | Draft |
+| 運用 | [backup-recovery-design.md](backup-recovery-design.md) | 0.3 | Draft |
+| 運用 | [monitoring-logging-design.md](monitoring-logging-design.md) | 1.1-draft | Draft |
+| 運用 | [ci-cd-design.md](ci-cd-design.md) | 1.1-draft | Draft |
+| 運用 | [ci-cd-runbook.md](ci-cd-runbook.md) | 1.1-draft | Draft |
+| 品質 | [test-strategy.md](test-strategy.md) | 0.4 | Draft |
+| 品質 | [requirements-traceability-matrix.md](requirements-traceability-matrix.md) | 0.5 | Draft |
+| 品質 | [test-management-rules.md](test-management-rules.md) | 0.3 | Draft |
+| 承認済み維持 | [requirements-review.md](../01_requirements/requirements-review.md) | 0.4 | 承認済み |
+| 承認済み維持 | [purchase-order-boundary.md](purchase-order-boundary.md) | 1.0 | 承認済み |
+| 承認済み維持 | [delivery-receipt-design.md](delivery-receipt-design.md) | 1.0 | 承認済み |
+| レビュー記録 | [basic-design-review.md](basic-design-review.md) | 0.8 | Draft |
+| レビュー記録 | [design-issue-register.md](design-issue-register.md) | 0.8 | Draft |
+
+ADR-001/002/003/004/006はProposed、005/007/008はAccepted。決定の採用とADR文書の承認は分ける。既存Issueの状態・期限は維持し、mainマージ、Issue Close、AWSリソース作成は行わない。

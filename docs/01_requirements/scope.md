@@ -1,7 +1,7 @@
 # スコープ
 
 - 文書ID: REQ-DOC-008
-- Version: 0.5-draft.2
+- Version: 0.5-draft.3
 - Status: Draft（BD-022 横断変更レビュー待ち。既承認の意思決定は維持し、本文差分の正式承認は未実施）
 - 関連Issue: REQ-007
 - 根拠: [プロジェクト計画書](../00_project/project-plan.md)、[WBS](../00_project/wbs.md)、[機能要件](functional-requirements.md)、[非機能要件](non-functional-requirements.md)、[To-Be](to-be.md)、[模擬ヒアリング結果](mock-interview-results.md)
@@ -213,7 +213,7 @@ WBS は本書では更新しない。後から工数を切る単位は次のと�
 | NFR-CICD-008 | インフラ改善 | 手動構築の後の IaC |
 | NFR-MIG-001 | 一次開発後半。実施するかは未決 | NFR-TBD-014。MVPは架空データの投入 |
 | NFR-USE-001 | MVP必須 | PCとタブレット |
-| NFR-USE-002 | 未決 | ブラウザ |
+| NFR-USE-002 | 重点ブラウザ方針決定、詳細未決 | Chrome・Edge中心、PC・タブレット検証。Safari等・版・実機条件は詳細設計（NFR-TBD-012） |
 | NFR-CST-001 | MVP必須 | 月額税込5,000円以内の見込み |
 | NFR-CST-002 | MVP必須 | 予算通知 50%、80%、100% |
 | NFR-CST-003 | MVP必須 | 超過見込みなら構成を見直す |
@@ -345,3 +345,4 @@ MVPは正常系の検証用である。次をシステム外で行うと、シ�
 
 
 BD-022 STEP 7-A：OPEN-17 の決定済み認証方式・権限を BD-014 に揃えた。MVP範囲を変更しない。
+

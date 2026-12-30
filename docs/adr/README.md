@@ -154,3 +154,7 @@ README の一覧にも、ID、タイトル、Status、関連タスクを載せ�
 | 2026-12-29 | ADR-008 を Proposed で追加した。関連設計書は BD-020 の ci-cd-design.md 0.1 Draft。Accepted にはしていない |
 | 2026-12-29 | ADR-008 に追加意思決定 A1〜A9 と PR #76 を反映した。Status は Proposed のまま。関連設計書は ci-cd-design.md 0.2 Draft |
 | 2026-12-29 | ADR-008 を Accepted に更新した。関連設計書は BD-020 の ci-cd-design.md 1.0 Approved。関連文書への本文反映は BD-CHANGE-009（#77）で未完了 |
+
+## BD-022 STEP 7-C 承認状況（2026-12-30）
+
+ADR-001/002/003/004/006 は Proposed のまま、関連設計書の現行版を各ADR末尾で照合した。ADR-005/007/008 の Accepted と旧版の承認履歴は維持する。監視・CI/CDの1.1-draftは改訂差分の承認待ちで、旧ADRのAcceptedを自動的に取り消したり、新しい差分の正式承認とみなしたりしない。各ADRの採否は責任者が個別に判断する。
