@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-007
 - 文書名: コンピューティング・ストレージ設計書
-- Version: 0.3
-- Status: Draft（承認前）。0.3 は 0.2 に対する再レビュー指摘 M-001〜M-005、m-002、m-003 を反映した
+- Version: 0.4
+- Status: Draft（BD-022 横断変更レビュー待ち。承認済み意思決定は維持、本文差分の正式承認は未実施）
 - タスクID: BD-007
 - 関連Issue: BD-007（[#24](https://github.com/YuyaK0409/Inventory-Management--System/issues/24)）
 - 根拠: [プロジェクト計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.3、[AWSサービス選定書](aws-service-selection.md) 0.3 承認済み、[システム構成設計書](system-architecture.md) 0.3 承認済み、[ネットワーク設計書](network-design.md) 0.2 Draft、[IAM・Security Group設計書](iam-security-design.md) 0.3 Draft
@@ -156,7 +156,7 @@ BD-003 の費用試算仮定は `t4g.small` である。本書の初期候補 `t
 
 `t3.small` と `t3.medium` の CPU ベースラインおよび CPU クレジット獲得量は同じである。`t3.medium` への変更は、主にメモリ不足への対応とする。
 
-Standard でクレジット不足が続く場合は、先に原因を見る。CPU 不足時は、処理の最適化、Unlimited モード、CPU ベースラインの高いインスタンスへの変更を検討する。例として `t3.large` はベースライン 30%/vCPU である。採用の確定は、本書の承認時に行う。BD-007-TBD-001
+Standard でクレジット不足が続く場合は、先に原因を見る。CPU 不足時は、処理の最適化、Unlimited モード、CPU ベースラインの高いインスタンスへの変更を検討する。例として `t3.large` はベースライン 30%/vCPU である。初期の CPU クレジットモードは Standard と確定した（BD-007-TBD-001）。
 
 ### 4.3 リソース使用とコンテナ制限
 
@@ -266,7 +266,7 @@ RDS のバックアップ保管は、利用者がバックアップファイル�
 取得時の方針:
 
 - バックアップ取得前に、アプリケーションからの書き込みを停止する。具体手段は BD-018 で書く。
-- 取得に失敗したら再実行する。再実行回数は NFR-TBD-005 のまま未決である。
+- 取得に失敗したら再実行する。5分間隔で最大2回自動再試行し、その後は運用者が成功まで対応する（BD-019）。
 - 取得成功を確認してから RDS を停止する。
 
 ### 6.2 停止時の制約
@@ -293,7 +293,7 @@ RDS のバックアップ保管は、利用者がバックアップファイル�
   - 前回変更のストレージ最適化が完了している
   - 過去 24時間のストレージ変更が 4回未満
 - 上限は、現行容量より少なくとも 10% 大きくする。上限接近の通知を避ける推奨は、現行容量より少なくとも 26% 大きくすることである。
-- 上限値は未決である。BD-007-TBD-005。費用影響は BD-008 で見る。
+- 自動拡張上限は30 GiBとする（BD-007-TBD-005 決定済み）。費用影響は BD-008 で見る。
 
 CPU クレジット:
 
@@ -331,7 +331,7 @@ CPU クレジット:
 
 ### 7.1 S3 Gateway Endpoint
 
-採用案: S3 Gateway Endpoint を使う。Interface Endpoint は使わない。NAT Gateway は残す。
+決定済み: S3 Gateway Endpoint を使う。Interface Endpoint は使わない。NAT Gateway は残す。
 
 影響は次のとおりである。BD-005 と BD-006 の本文は、今回更新しない。
 
@@ -341,7 +341,7 @@ CPU クレジット:
 | Security Group | 現行の EC2 外向き 443 でも到達し得る。S3 プレフィックスリスト指定への変更は任意の強化案 | BD-006 の更新 |
 | NACL | 初期はデフォルト NACL のままとする。プレフィックスリストは NACL では参照できない | BD-005 |
 | IAM | Gateway Endpoint は権限の代わりにならない。Role とバケットポリシーは別に必要。EC2 Role へ広い S3 権限は付けない | BD-006、BD-018 |
-| Endpoint Policy | Endpoint を通る S3 操作の上限である。初期案は Full Access とする。カスタムポリシーでプロジェクトバケットと ECR レイヤーバケットに限る案は、構築前の強化案とする。BD-007-TBD-008 | BD-006 |
+| Endpoint Policy | Endpoint を通る S3 操作の上限である。初期からカスタムポリシーでプロジェクトバケットと必要な ECR レイヤーバケットに限定する（BD-007-TBD-008 決定済み）。 | BD-006 |
 | NAT Gateway | Session Manager、ECR API、CloudWatch、Secrets Manager には引き続き必要。CloudWatch Agent の HTTPS 送信も NAT Gateway 経由である | BD-005 |
 | ECR | イメージレイヤーは S3 に置かれる。Gateway Endpoint 採用後は、レイヤー取得が Gateway Endpoint を通る。ECR API 自体は NAT Gateway 経由のままとする。東京のレイヤーバケットは `prod-ap-northeast-1-starport-layer-bucket` である | BD-005、BD-006 |
 | 費用 | Gateway Endpoint 自体の追加料金はない。NAT Gateway のデータ処理量は減り得る | BD-008 |
@@ -464,7 +464,7 @@ MVP 必須は、10人で操作できること（NFR-PER-001）である。画面
 
 - 稼働中は 24時間以内に取得し、学習停止の前にも取得する。NFR-REC-003
 - バックアップ取得前に、アプリケーションからの書き込みを停止する。具体手段は BD-018 で書く。
-- 取得に失敗したら再実行する。再実行回数は NFR-TBD-005 のまま未決である。
+- 取得に失敗したら再実行する。5分間隔で最大2回自動再試行し、その後は運用者が成功まで対応する（BD-019）。
 - 取得成功を確認してから RDS を停止する。EC2 の停止も同じ確認の後にする。NFR-REC-005
 - 通常の世代は 7日。最後に成功した 1世代は、次の成功まで残す。
 - 手動スナップショットには、自動的な有効期限がない。
@@ -705,3 +705,9 @@ WBS の完了条件は、BD-003 の選定案を参照していることである
 | CloudWatch Agent のメトリクス | https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/metrics-collected-by-CloudWatch-agent.html |
 
 プロジェクトの数値と条件は、非機能要件 0.5、スコープ 0.4、計画書 1.1 を正とする。公式ページの一般説明で、未決の PostgreSQL 版、環境分離、監視閾値を埋めない。
+
+## BD-022 関連変更（2026-12-30）
+
+暗号化キー aws/rds、CPU Standard、RDS自動拡張上限30 GiB、S3 Gateway Endpoint カスタムポリシーは確定済み。CloudWatch Agent はOSログ収集を基本とし、メモリ/ディスク監視は段階導入。バックアップ保存・停止前保護は BD-018、監視間隔は BD-019 を参照。
+
+関連Issue: #54、#73、#75。実環境・実装・正式承認は未実施。
