@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-021-TM
 - 文書名: テスト管理ルール
-- Version: 0.7
+- Version: 0.8
 - Status: Draft（最終レビュー指摘を反映済み。Version 1.0 / Approved にはしない）
 - タスクID: BD-021 / [Issue #38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)
 - 作成日: 2026-12-29
@@ -370,3 +370,7 @@ NFR-PER-001（初回MVPリリース前・Staging）の既存BD-012-TV-014に、1
 ## BD-022 STEP 8-F（2026-12-30）
 
 画面のケースを既存IDの必須サブケースとして管理：BD-021-TV-009（PC/タブレットの主要操作、一覧復帰・未保存離脱・通常本人変更・主要業務の正常/異常）、BD-012-TV-013/014（明細100、フィルタ、履歴ID/名称、汎用応答、契約）、BD-012-TV-016（6操作・メモリキー・期限・喪失時手動照合、503メンテナンス解除まで再送禁止）、BD-014-TV-014/068/070/071/073（失効Cookie・再ログイン・本人変更）、BD-011既存在庫ケース（数量・履歴不変）。必須E2EはStaging、認証CIの既決範囲を維持。未実行はNot Run。
+
+## BD-022 STEP 8-G（2026-12-30）
+
+BR/ML/CD既存ID、認証・画面・負荷・Go/No-Go証跡を管理する。リリース候補には両Digest、検査結果、Release ID、該当時DB Revision/SSM Command ID/バックアップ世代を関連付ける。失敗・未実施・証跡不足は合格にしない。静的設計確認と実行結果を分離し、RTMはNot Run/N/Aを維持。本書はDraft（STEP 8-H対象）。

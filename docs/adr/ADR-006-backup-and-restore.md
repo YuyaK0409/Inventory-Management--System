@@ -9,7 +9,7 @@
 
 Proposed
 
-関連設計書は `backup-recovery-design.md` Version 0.2、Status Draft である。設計書の最終承認前に Accepted にはしない。
+関連設計書は当初0.2 Draft、現行1.0 Approved。ADR個別採否は別枠で責任者確認までProposedを維持する。
 
 ## 3. 作成日
 
@@ -142,3 +142,7 @@ Backup & Restore は、単一サーバー、学習時のみ稼働、税込 5,000
 ## BD-022 STEP 8-D 整合更新（2026-12-30）
 
 メンテナンスの新規業務更新拒否は503 MAINTENANCE_MODE（再開既知ならRetry-After）。具体切替/ドレイン方式と復元試験は後続。ADRはProposed維持。
+
+## BD-022 STEP 8-G（2026-12-30）
+
+BD-018 1.0 Approved（STEP 8-G）を参照。稼働中20h自動取得・限定再試行、停止前/変更前成功確認、権限分離、構築手順からDBロール再構築、復元後認証状態照合。ADR個別採否は別枠のためProposedを維持。

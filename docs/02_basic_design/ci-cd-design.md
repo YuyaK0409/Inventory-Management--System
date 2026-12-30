@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-020
 - 文書名: CI/CD基本設計書
-- Version: 1.3-draft
-- Status: Draft（BD-022 改訂差分の文書単位レビュー待ち。旧版1.0の承認履歴は維持）
+- Version: 1.4
+- Status: Approved（2026-12-30、BD-022 STEP 8-G 責任者A・設計静的再検証。実装・実試験・全体承認は別）
 - タスクID: BD-020 / WBS 2.20 / [Issue #37](https://github.com/YuyaK0409/Inventory-Management--System/issues/37)
 - Pull Request: [#76](https://github.com/YuyaK0409/Inventory-Management--System/pull/76)
 - 作成日: 2026-12-29
@@ -32,6 +32,7 @@
 | 0.1 | 2026-12-29 | BD-020 の初版 Draft。意思決定 18 項目、Workflow、品質ゲート、OIDC と権限、停止中の保留と再開、マイグレーション、DevSecOps、検証計画、未決事項、変更管理候補を記載した |
 | 0.2 | 2026-12-29 | 初回レビューを反映した。M-001 品質ゲート自体のスキップ防止、M-002 CI と Build の実行順序、M-003 リリース記録の真正性、M-004 AWS 停止・再開の判定条件、M-005 マイグレーション前のバックアップ、M-006 Concurrency と実処理の排他制御。m-001 必須検査と候補の区別、m-002 ECR 保護対象、m-003 後続工程への引継ぎ。追加意思決定 A1〜A9 の反映。検証ケース CD-T16〜T35 の追加 |
 | 1.0 | 2026-12-29 | 最終レビュー完了（Critical 0件、Major 0件、残存 Minor 3件。初回意思決定 18 項目、追加意思決定 9 項目、前回 Major 6 件の解消を確認済み）。m-004 ECR Lifecycle Policy、m-005 Build 手動実行時の連携、m-006 Production 再開時の手動判断。BD-CHANGE-009（#77）へのリンクを追加。未決事項と検証計画は後続工程への引継事項として維持。責任者承認により Approved |
+| 1.4 | 2026-12-30 | BD-022 STEP 8-G：G-10〜15、必須品質ゲート・再開条件。責任者Aにより個別承認 |
 
 ## 2. 目的・対象範囲
 
@@ -455,7 +456,7 @@ D5 により、Unit、Integration、Contract、E2E を採用する。
 | pytest | Backend の Unit と Integration | 計画書 1.1 では暫定。本書で採用案 |
 | Vitest、React Testing Library | Frontend の Unit | 計画書 1.1 では暫定。本書で採用案 |
 | Playwright | E2E | 計画書 1.1 では暫定。本書で採用案 |
-| k6 | 性能テスト | 一次開発後半の候補 |
+| k6 | 性能テスト | MVP初回リリース前の正常負荷試験必須、改善目標・追加性能試験は後半 |
 | Ruff、mypy | Backend の Lint と型チェック | 候補 |
 | ESLint、TypeScript Compiler | Frontend の Lint と型チェック | 候補 |
 | PostgreSQL Service Container | 実 DB での結合テスト | 候補 |
@@ -474,10 +475,12 @@ D5 により、Unit、Integration、Contract、E2E を採用する。
 | マイグレーション検証 | 必須 |
 | 秘密情報検査 | 必須 |
 | 依存関係の脆弱性検査 | 必須。Critical と High は原則ブロック。A5 |
-| イメージの脆弱性検査 | 必須の候補。A5 と同じ基準 |
+| イメージの脆弱性検査 | Frontend/Backend両方のリリース候補に必須。A5と同じ基準 |
 | Staging の Smoke と E2E | 必須 |
 | Line Coverage 80% | 改善目標 |
-| 性能テスト | 後半 |
+| 性能テスト | MVP初回リリース前のNFR-PER-001必須（性能影響時も再検証）。追加性能試験は後半 |
+
+STEP 8-G A：認証92件は全て必須。CIで実行可能な認証・認可、実DB結合、API契約、画面関連テストを必須のci-gateに接続し、実ALB/HTTPS/SSMはStaging公開ゲート。主要業務画面・PC/タブレット・異常系の業務E2EはStaging必須。実環境検証をMock成功で代替しない（STEP 8-E/F）。Frontend/Backend両イメージをBuild後に検査し、Critical/High原則ブロック、期限付き責任者承認例外のみ、検査失敗・未実施は不合格、Digestと結果を照合する。
 
 `ci-gate` の設計:
 
@@ -496,8 +499,8 @@ D5 により、Unit、Integration、Contract、E2E を採用する。
 | PR 時 | Lint、型チェック、Unit、Integration、Contract、マイグレーション検証、セキュリティ検査、CI で実行できる監視関連テスト |
 | `main` へのマージ後 | CI の再実行、ビルド、イメージスキャン |
 | コンテナビルド後 | イメージの起動確認、イメージスキャン |
-| Staging デプロイ後 | Smoke、Health Check、E2E、重要テストの Staging 実行 |
-| Production デプロイ前 | リリース記録の照合、バックアップ成功確認 |
+| Staging デプロイ後 | Smoke、Health Check、必須業務E2E、重要テスト、初回MVP必須負荷試験（性能影響時再検証） |
+| Production デプロイ前 | リリース記録・両Digest照合、Go/No-Goチェックリスト全項目の該当条件・証跡確認、スキーマ変更時の直前バックアップ、責任者手動判断 |
 | Production デプロイ後 | Smoke、Health Check |
 | 初回環境構築時 | AWS 実環境が必要な監視テスト、復元試験、権限の確認 |
 | 重要変更時 | AWS 実環境が必要な監視テスト、復元試験、ロールバック演習 |
@@ -782,6 +785,8 @@ sequenceDiagram
 ```
 
 - 記録の存在だけでは配布しない。信頼できる実行元、Staging の検証結果、Frontend と Backend の Digest の一致を確認するまで配布しない。
+- Production配布前は[テスト方針書](test-strategy.md) 第10.1節のGo/No-Go全該当条件を満たすこと。初回MVP負荷試験（10人/10分/1〜3秒、予期しない5xx 0件、在庫不整合0件）、認証・画面品質、復元、両イメージ検査、セキュリティ、予算、AWS構成・運用の必須条件と証跡を確認する。未実施・不合格・証跡不足はNo-Go。改善目標のみの未達は別。A4の6条件・Environment利用不能時保留・手動判断を維持する。
+
 - 判定が保留なら、保留として記録する。
 
 ## 18. AWS 停止中の保留・再開
@@ -930,7 +935,7 @@ flowchart TB
 | 将来 | Expand and Contract を将来方針とする |
 
 - 初期の手動バックアップを、Workflow の中で無期限に待たない。バックアップが未取得なら、メンテナンス状態を維持したまま処理を中断し、記録を残す。
-- バックアップ取得後に再開する場合は、書き込み停止の状態、バックアップの取得時刻、DB Revision を再確認する。
+- バックアップ取得後または中断後に再開する場合は、対象環境・Release ID・検証済み両Digest・DB Revision・業務更新停止とdrain・今回変更直前の成功バックアップ（世代ID/取得時点/結果、必要なVersion ID）・SSM Command IDと実処理終了・環境/DB排他を全て再確認する。不明・不一致なら保留し自動再実行しない。Productionは再度手動判断。
 - スキーマ変更が無い場合は、変更前の DB Revision が期待値と一致することを確認し、バックアップとマイグレーションを省略してデプロイする案とする。
 - Staging では E2E まで実施し、成功した候補だけを Production の対象とする。
 
@@ -997,7 +1002,7 @@ D14 と A5 により、基本的な検査を CI に組み込む。
 | Gitleaks などの秘密情報検査 | 必須 | CI で履歴と差分を検査 |
 | pip-audit、npm audit | 必須 | 依存関係。ツールは候補 |
 | Trivy による依存関係検査 | 必須の候補 | |
-| Trivy によるイメージ検査 | 必須の候補 | ビルド後 |
+| イメージ検査（Trivy等、Phase 3でツール確定） | 必須 | ビルド後 |
 | CodeQL | 改善 | Public リポジトリで利用可能 |
 | Dependabot | 改善 | 依存関係の更新提案 |
 | Dependency Review | 改善 | PR での依存関係の確認 |
@@ -1147,9 +1152,9 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 | CD-T10 | 非互換 DB への旧アプリ配布 | 配布されない | Phase 5 | NFR-REC-007 |
 | CD-T11 | セキュリティ検査の失敗 | 品質ゲートが動作する | Phase 3 | NFR-SEC-007、009 |
 | CD-T12 | 必須 Job の未実行 | 成功扱いにならない | Phase 3 | NFR-CICD-006 |
-| CD-T13 | スキャン自体の失敗 | 成功扱いにならない | Phase 3 | NFR-SEC-009 |
+| CD-T13 | スキャン自体の失敗・未実施（依存関係/両イメージ） | 成功扱いにせず候補を配布しない | Phase 3 | NFR-SEC-009 |
 | CD-T14 | ロールバック | 直前の正常な組み合わせへ戻る | Phase 5 | NFR-REC-007 |
-| CD-T15 | 再開時の再検証 | Digest と検証結果を再確認する | Phase 5 | NFR-CICD-003 |
+| CD-T15 | 再開時の再検証 | 対象環境、Release ID、両Digest、検証結果、Revision、drain、直前バックアップ、SSM終了と排他を該当時再確認。不明なら保留 | Phase 5 | NFR-CICD-003 |
 | CD-T16 | 必須 Job の Skipped と Cancelled | `ci-gate` が失敗する | Phase 3 | NFR-CICD-006 |
 | CD-T17 | `ci-gate` 自体の未実行 | マージできない | Phase 3 | NFR-CICD-006 |
 | CD-T18 | CI 完了前の Build 要求 | Build が実行されない | Phase 3 | NFR-CICD-006 |
@@ -1165,7 +1170,7 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 | CD-T28 | SSM 側の処理結果が不明 | 次の更新処理が始まらない | Phase 5 | NFR-CICD-002 |
 | CD-T29 | デプロイ中の別デプロイ要求 | 実行中の処理が中断されない | Phase 5 | NFR-CICD-002 |
 | CD-T30 | 保護対象 ECR イメージ | Preview と検証の前は自動削除を有効化しない。有効化後も保護対象は削除されない | Phase 5 | NFR-REC-007 |
-| CD-T31 | Critical または High の脆弱性 | ブロックされる | Phase 3 | NFR-SEC-009 |
+| CD-T31 | Critical または High の脆弱性（依存関係/両イメージ） | 原則ブロック、例外は期限付き承認とDigestの照合 | Phase 3 | NFR-SEC-009 |
 | CD-T32 | 期限切れの脆弱性例外 | 再びブロックされる | Phase 3 | NFR-SEC-009 |
 | CD-T33 | 本番リリース前の Attestation 検証失敗 | 配布が拒否される | Phase 5、本番初回リリース前 | NFR-SEC-005 |
 | CD-T34 | Production Deploy Role の有効化条件 | 6条件の確認前は通常運用で使えない | Phase 5 | NFR-SEC-005 |
@@ -1327,7 +1332,7 @@ WBS 0.5 の目的と完了条件は変えない。
 | 承認者 | プロジェクト責任者 |
 | 承認日 | 2026-12-29 |
 
-本書は Approved である。残存する未決事項と検証計画は後続工程へ引き継ぐ。CI/CD の実装、AWS 構築、検証は未実施である。設計書の Approved は、実装や AWS 上の動作検証が完了したことを意味しない。
+旧版1.0の承認履歴を維持し、現行1.4はSTEP 8-G責任者Aで個別Approved。残存する未決事項と検証計画は後続工程へ引き継ぐ。CI/CD の実装、AWS 構築、検証は未実施である。設計書の Approved は、実装や AWS 上の動作検証が完了したことを意味しない。
 
 ## 33. 公式参考資料
 
@@ -1370,3 +1375,7 @@ IMDSv2 必須、HttpTokens=required、hop limit 2（BD-006-TBD-014、STEP 8-C A�
 Session Manager 通常運用は Run As による限定 OS ユーザー（sudo・Docker ソケット・秘密参照・制御変更不可）。構築・緊急復旧時のみ InfraAdmin が管理者権限を使用し、対象・理由・証跡を記録。ユーザーが存在しない場合は拒否し、通常運用の ssm-user fallback は許容しない。Run As タグ/設定・権限昇格拒否・復旧経路を構築前に確認（BD-006-TBD-013、STEP 8-C A）。
 
 同一Digest・A4・Environment利用不可時保留・承認済みSSM文書の限定は変更しない。構築・公開・配布前に既存の品質ゲート内で設定・否定試験を確認し、失敗時は保留する。
+
+## BD-022 STEP 8-G（2026-12-30）
+
+G-10〜15、D03/D11/D12/D13 A反映。CI適用範囲の認証92件と画面必須、Staging E2E/正常負荷・Go/No-Go全該当項目・両イメージ検査・再開時の状態照合を必須化。CD-T13/15/26/31/32/39/41と既存認証・画面・負荷・復元観点に関連付ける。A4・OIDC・同一Digest・保留・無断起動禁止を維持。検査ツール/SSM Document/排他/具体タイムアウトは責任者が既存期限までに決定。現行参照版は[レビュー記録](basic-design-review.md)、旧版は歴史的承認記録。実Workflow・AWS試験未実施。

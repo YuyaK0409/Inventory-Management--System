@@ -144,3 +144,7 @@ Lambda を VPC の外に置けば、EC2 と NAT Gateway が無い状態でも AW
 |---|---|
 | 2026-12-29 | 初版。Status は Proposed。関連設計書は BD-019 の monitoring-logging-design.md 0.2 Draft |
 | 2026-12-29 | 責任者承認により Accepted に更新。関連設計書は monitoring-logging-design.md 1.0 Approved。BD-CHANGE-008（#75）へのリンクを追加 |
+
+## BD-022 STEP 8-G（2026-12-30）
+
+BD-019 1.5 Approvedを参照。独立監視1h・20h予定・24h上限の区別、猶予/遅延込みの事前通知、UTC定期集計保存、5xx分類。Accepted維持、具体値と実試験は後続。
