@@ -1,8 +1,8 @@
 # BD-014 権限マトリクス
 
 - 文書ID: BD-DOC-014-PM
-- Version: 1.0
-- Status: Approved（2026-12-26。親文書と同時に確定）
+- Version: 1.1-draft
+- Status: Draft（OpenAPI 0.2.0 の追加契約との整合レビュー待ち。既決定RBACは維持）
 - 作成日: 2026-12-26
 - 親文書: [認証・認可基本設計書](authentication-authorization-design.md)
 - 対象 Issue: [BD-014 #31](https://github.com/YuyaK0409/Inventory-Management--System/issues/31)
@@ -36,7 +36,7 @@ CLI による初期 Admin 作成と緊急復旧は、本マトリクスの HTTP 
 | `changeOwnPassword` | POST `/api/v1/auth/password` | 401 | 許可 | 許可 | 401 | 許可 | FR-018 |
 | `resetUserPassword` | POST `/api/v1/users/{id}/password-reset` | 401 | 403 | 許可 | 401 | 403 | FR-019 |
 
-`getMe`、`getCsrf`、`changeOwnPassword`、`resetUserPassword` は OpenAPI 0.1.0 に未記載であり、変更管理で契約へ反映する。
+`getMe`、`getCsrf`、`changeOwnPassword`、`resetUserPassword` は OpenAPI 0.2.0 に追加した（#66）。フィールド名やセキュリティ・エラー応答の契約レビューと実装テストは未実施。
 
 ログインは、Cookie のブラウザ識別子と CSRF Token の両方が有効なときだけ進む。失敗後は新しいログイン前 Token が必要である。
 
