@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-021
 - 文書名: テスト方針書
-- Version: 1.1
-- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別）
+- Version: 1.2
+- Status: Draft（Phase 3差分のみ、従前のApprovedと履歴を維持。STEP 6最終承認待ち。AWS実行承認ではない）
 - タスクID: BD-021 / WBS 2.21 / [Issue #38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)
 - 作成日: 2026-12-29
 - 承認済み基準の履歴: 計画書1.1、WBS0.5、リスク0.4、スコープ0.4、機能0.5、非機能0.5、DB・認証・権限・認証テスト・監視・CI/CD各1.0。現行版の承認状態とは区別する。
@@ -445,3 +445,7 @@ H-01〜06、D01/D06/D07/D11 A。認証92件、画面・実DB・初回負荷、�
 ## BD-022 STEP 9（2026-12-30）
 
 既承認仕様の本文・要件ID・API契約・テスト実行状態は維持。ADR-001〜008は個別Accepted。過去のDraft/Proposedの記載、当初の版や起票前の記録は当時の履歴。現行参照は[基本設計レビュー記録](basic-design-review.md)、未決と実設定・実試験の区分は[設計指摘登録簿](design-issue-register.md)を正とする。
+
+## Phase 3 STEP 1〜5 改訂差分（2026-12-31 JST、Draft）
+
+基盤検証はpytest/HTTPX/TestClient・Vitest/Testing Library・Playwright Chromium・PostgreSQL実DB（SQLite代用なし）・OpenAPI契約検査。Ruff/mypy・ESLint/tscも実行。設計OpenAPI 3.1（現行1.2.0、37操作）は正本、実装生成schemaは generated/openapi.json へ分離し、実装済み操作から照合、未実装の契約は未検証。認証92件の必須性、画面・Staging実E2E・負荷/復元等、RTM合否条件を維持。業務ロジックLine 80%は改善目標、Branchも計測。Phase 3は検証基盤の正常/異常動作と再現性を確認し製品合格にしない。[Phase 3 開発基盤構築計画](../03_foundation/foundation-plan.md)参照。

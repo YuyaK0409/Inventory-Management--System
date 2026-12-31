@@ -138,6 +138,7 @@ README の一覧にも、ID、タイトル、Status、関連タスクを載せ�
 | ADR-007 | EC2 から独立したバックアップ監視 | Accepted | BD-019 | [ADR-007-independent-backup-monitoring.md](ADR-007-independent-backup-monitoring.md) |
 | ADR-008 | CI/CD 戦略 | Accepted | BD-020 | [ADR-008-ci-cd-strategy.md](ADR-008-ci-cd-strategy.md) |
 | ADR-009 | Organizationsメンバーrootの集中管理 | Accepted（2026-12-31 責任者最終A） | BD-024 | [ADR-009](ADR-009-centralized-member-root-access.md) |
+| ADR-010 | 開発・品質基盤の技術選定 | Proposed | #87 | [ADR-010](ADR-010-development-quality-foundation.md) |
 
 ## 11. 変更履歴
 
@@ -173,3 +174,7 @@ PR #86のF06・決定7 A：関連設計差分Draft・ADR-009 Proposedを維持�
 ### BD-024 最終承認（2026-12-31 JST）
 
 責任者最終AによりADR-009をAcceptedへ更新（対象HEAD `73834987b481c25be53722e957f6e475149d945b`、PR #86）。ADR-001〜008のAcceptedと旧履歴を維持、合計9件Accepted。関連文書11件の正式承認は[正式承認記録](../02_basic_design/basic-design-review.md)参照。管理ルール案自体の正式承認・AWS実行・契約変更・マージ・Issue Closeは別。上記Proposedの記録は承認前の履歴。
+
+## Phase 3 STEP 1〜5 改訂差分（2026-12-31 JST、Draft）
+
+ADR-010をProposedとして追加。STEP 4の技術選択を記録するが文書のAcceptedはSTEP 6責任者最終承認後。既存9件Accepted、管理ルール本体の状態は維持。

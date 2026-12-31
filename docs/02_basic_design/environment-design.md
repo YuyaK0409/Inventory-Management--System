@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-009
 - 文書名: 環境設計書
-- Version: 0.10
-- Status: Approved（BD-024変更文書、2026-12-31 JST・責任者最終意思決定A、従前版 0.9 Approved の履歴・判断を維持。AWS実行承認ではない）
+- Version: 0.11
+- Status: Draft（Phase 3差分のみ、従前のApprovedと履歴を維持。STEP 6最終承認待ち。AWS実行承認ではない）
 - タスクID: BD-009
 - 関連Issue: BD-009（[#26](https://github.com/YuyaK0409/Inventory-Management--System/issues/26)）
 - 根拠: [計画書](../00_project/project-plan.md) 1.2、[WBS](../00_project/wbs.md) 0.8、[リスク](../00_project/risk-register.md) 0.7、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[スコープ](../01_requirements/scope.md) 0.5（Approved）。関連設計の現行版は[基本設計レビュー記録](basic-design-review.md)の最新版一覧を正とする。
@@ -979,3 +979,7 @@ BD-023 STEP 1〜6 責任者Aを反映（2026-12-31、STEP 7、責任者最終A�
 最終横断レビューA（F01〜F05）：M00→M01→M02a→M03→M02b→M04〜M07の段階ゲート、G-Rpre/G-Rpost分離を[準備計画](aws-management-foundation-plan.md)で定義。アカウント別Permission Set/グループと初期Production未割当を図表に統合。実設定・実試験は未実施。
 
 BD-024 最終A（2026-12-31 JST、責任者）：Version 0.10 の変更差分を正式承認。対象HEAD `73834987b481c25be53722e957f6e475149d945b`、PR #86、[正式承認記録](basic-design-review.md)。既承認履歴を保持し、残条件を後続ゲートへ引継ぐ。AWS実行・契約変更・mainマージ・Issue Closeは別。
+
+## Phase 3 STEP 1〜5 改訂差分（2026-12-31 JST、Draft）
+
+Local/CIの採用方針：Python 3.14、Node.js 24 LTS、Next.js 16、React 19系、TypeScript strict、PostgreSQL 17。互換性をINF-001で確認、パッチ・イメージdigest・ロックを固定し、非互換なら責任者に再提案。Docker Composeでfrontend/backend/db、DBは内部ネットワーク、必要な開発ポートのみloopback、同一origin /api/v1/* をNext.jsから内部APIへパス保持で転送。Cookie/CSRFと認証を維持、秘密をクライアントに公開しない。Local/CIの設定・架空データを分離。AWSのALB、環境アカウント・権限・起動/停止の承認済み設計は変更しない。[Phase 3 開発基盤構築計画](../03_foundation/foundation-plan.md)参照。
