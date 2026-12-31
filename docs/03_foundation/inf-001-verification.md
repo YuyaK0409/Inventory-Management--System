@@ -1,6 +1,6 @@
 # INF-001 検証・意思決定記録
 
-- Version: 0.2 / Status: Draft（STEP 5全5件A、修正・静的再検証後に成果物正式承認）
+- Version: 0.2 / Status: Approved（2026-12-31 JST・責任者STEP 5全5件A、修正HEAD f544cbcdc0477c19f1261db284587aa1b8a926f5 の静的再検証合格。本タスク成果物の承認のみ）
 - Date: 2026-12-31 JST
 - 対象: [Issue #89](https://github.com/YuyaK0409/Inventory-Management--System/issues/89)、[版一覧](development-versions.md)、[再現手順](development-environment-setup.md)、[Phase 3計画](foundation-plan.md)、[ADR-010](../adr/ADR-010-development-quality-foundation.md)
 - WBS 3.1 / Estimate 1.6h / Actual・開始終了日は未確定。作業ブランチをmainから分離し、Issue Openのままレビューする。
@@ -94,7 +94,7 @@ Linux sha256sumとPowerShell Get-FileHashの16進大文字小文字の違いは�
 | R02 中 | Windows/Linux共通Python・Node実依存版判定、CLI・digest照合、同一lock SHA256前後及びWindows/Linux間照合、不一致非0 |
 | R03 低 | 一時lock全文/生ログ別保管は未確認。既存Issue/PR・hash証跡を保持、正式lock INF-003/004、保管・再閲覧実証 INF-013 |
 | R04 低 | PostgreSQL OS/arch明示inspect・DB接続/migrationはINF-005、製品スキャンはINF-015。未実施はNot Run |
-| R05 低 | 3新規文書・既存3文書の今回差分のみ承認候補、版履歴・対象SHA・コミット後静的検証はPRに記録。従前Approved/ADR-010 Accepted維持 |
+| R05 低 | 3新規文書・既存3文書の今回差分のみ正式承認、版履歴・対象SHA・コミット後静的検証はPRに記録。従前Approved/ADR-010 Accepted維持 |
 
 修正版手順は静的検証対象。実際のWindows PowerShell・Docker・ネットワーク依存の通し実行は本人PC上で未実施であり、STEP 3実測と混同しない。F02初期文書PRの限定運用、CI未構築(Not Run)、正式製品lock・OS/イメージ/業務検査の未実施を維持。INF-002はINF-001完了・別途着手判断後。Actual/開始終了日は未確定、見積1.6h維持。
 
@@ -102,3 +102,18 @@ Linux sha256sumとPowerShell Get-FileHashの16進大文字小文字の違いは�
 |---|---|
 | 0.1 | STEP 4 全4件A・本人実測、初回PR・静的検証 |
 | 0.2 | STEP 5 全5件A・R01〜R05対応、承認対象差分と未実施を明示 |
+
+## STEP 5 正式承認記録（2026-12-31 JST）
+
+責任者のSTEP 5全5件Aにより、修正HEAD `f544cbcdc0477c19f1261db284587aa1b8a926f5`（PR #106）の再取得・6文書照合・変更範囲・main不変・版判定/lock/digest失敗条件の静的確認を通過。Python/Nodeの判定スクリプトは学習者環境ではなく検証用の模擬データで正常版合格・不一致拒否を確認し、Linuxシェル2断片は sh -n で構文合格。PowerShell実ランタイムは利用不可のため、修正版PowerShellおよびDocker・ネットワーク依存・監査の通し実行はNot Run。既存STEP 3本人実測の判定を変更しない。CI workflow未構築はNot Run（F02限定管理）。
+
+| 承認対象 | 版・状態 |
+|---|---|
+| 技術バージョン一覧 | 0.2 Approved |
+| 開発環境構築・再現手順 | 0.2 Approved |
+| 検証・意思決定記録 | 0.2 Approved |
+| 開発基盤構築計画 | 1.1 Approved（INF-001差分） |
+| プロジェクト計画 | 1.8 Approved（INF-001差分） |
+| ADR-010 | 既存Accepted維持、INF-001付記Approved |
+
+旧承認履歴を維持し、承認後の最終HEAD取得照合はPRコメントとIssue #89へ記録する。WBS/RTM/OpenAPI/既承認環境設計/AGENTS・AWS制約・計画1.6h/実績未確定を変更しない。成果物承認は正式製品検証・Phase 3全体/Phase 4移行・mainマージ・Issue Closeの承認ではない。INF-001完了処理まではINF-002未着手。
