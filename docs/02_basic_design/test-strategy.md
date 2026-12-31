@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-021
 - 文書名: テスト方針書
-- Version: 1.1
-- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別）
+- Version: 1.2
+- Status: Approved（Phase 3差分、2026-12-31 JST・責任者STEP 6全7件A、静的再検証済み。従前承認と履歴を維持。AWS実行/マージ/工程移行承認ではない）
 - タスクID: BD-021 / WBS 2.21 / [Issue #38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)
 - 作成日: 2026-12-29
 - 承認済み基準の履歴: 計画書1.1、WBS0.5、リスク0.4、スコープ0.4、機能0.5、非機能0.5、DB・認証・権限・認証テスト・監視・CI/CD各1.0。現行版の承認状態とは区別する。
@@ -445,3 +445,15 @@ H-01〜06、D01/D06/D07/D11 A。認証92件、画面・実DB・初回負荷、�
 ## BD-022 STEP 9（2026-12-30）
 
 既承認仕様の本文・要件ID・API契約・テスト実行状態は維持。ADR-001〜008は個別Accepted。過去のDraft/Proposedの記載、当初の版や起票前の記録は当時の履歴。現行参照は[基本設計レビュー記録](basic-design-review.md)、未決と実設定・実試験の区分は[設計指摘登録簿](design-issue-register.md)を正とする。
+
+## Phase 3 STEP 1〜5 改訂差分（2026-12-31 JST、STEP 6でApproved）
+
+基盤検証はpytest/HTTPX/TestClient・Vitest/Testing Library・Playwright Chromium・PostgreSQL実DB（SQLite代用なし）・OpenAPI契約検査。Ruff/mypy・ESLint/tscも実行。設計OpenAPI 3.1（現行1.2.0、37操作）は正本、実装生成schemaは generated/openapi.json へ分離し、実装済み操作から照合、未実装の契約は未検証。認証92件の必須性、画面・Staging実E2E・負荷/復元等、RTM合否条件を維持。業務ロジックLine 80%は改善目標、Branchも計測。Phase 3は検証基盤の正常/異常動作と再現性を確認し製品合格にしない。[Phase 3 開発基盤構築計画](../03_foundation/foundation-plan.md)参照。
+
+## Phase 3 STEP 6 最終レビュー修正（2026-12-31 JST）
+
+F02：CI未構築の移行期間に限り、対象をAWS非依存の計画・基盤構築PRに限定し、各PRの対象SHA・適用可能なローカル検証（文書なら静的検証、コードならLint・型・テスト・ビルド等）・結果・未実施理由・解消予定タスク・レビュー指摘解消を記録し、責任者の個別マージ承認を必須とする。実行可能な検査の失敗や証跡不足はマージ不可。未構築はNot Runであり、CI成功やリリースGoを意味しない。main直接Push禁止。INF-014〜016で必要Job/ci-gate・セキュリティ・Rulesetを整備し、全必須チェックの成功/失敗/未実行の制御を実証後、責任者が移行終了を明示する。以降は例外なしに通常ゲートを適用し、故障・権限不足・プラン制限を理由に移行期間へ逆戻りしない。 本ルールは基盤PRに限定され、製品必須試験・認証92件・Staging/Productionリリース品質ゲートを緩めない。
+
+F04：Next.js GET /health、FastAPI GET /api/v1/health（DB接続確認/readiness込み）を対象に、正常はHTTP 200のみ、DB未接続等は非200を確認する。既承認ALBの間隔・閾値は変更せず、実ALBは後続。health成功は業務Smoke Testの代替ではない。設計OpenAPI 3.1/1.2.0（37操作）を正本とし、実装生成schemaを別保存、oasdiffの設計main対PRと実装済み操作の契約照合を分け、破壊的差分は変更管理、未実装操作はNot Run。検証済みschemaから型生成し、差分・再現性と失敗検出を確認する。
+
+F05：基盤受入条件は[INF受入表](../03_foundation/foundation-plan.md)に従い、未実装業務と製品検証はNot Runのまま。F03：SBOM/ProvenanceはINF-015、AttestationはINF-016、実リリース前に必須検証を完了。

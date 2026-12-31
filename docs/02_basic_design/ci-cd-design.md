@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-020
 - 文書名: CI/CD基本設計書
-- Version: 1.6
-- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別）
+- Version: 1.7
+- Status: Approved（Phase 3差分、2026-12-31 JST・責任者STEP 6全7件A、静的再検証済み。従前承認と履歴を維持。AWS実行/マージ/工程移行承認ではない）
 - タスクID: BD-020 / WBS 2.20 / [Issue #37](https://github.com/YuyaK0409/Inventory-Management--System/issues/37)
 - Pull Request: [#76](https://github.com/YuyaK0409/Inventory-Management--System/pull/76)
 - 作成日: 2026-12-29
@@ -463,7 +463,7 @@ D5 により、Unit、Integration、Contract、E2E を採用する。
 | PostgreSQL Service Container | 実 DB での結合テスト | 候補 |
 | openapi-typescript | OpenAPI からの型生成 | ADR-003 と API 設計 0.1 の方針 |
 | oasdiff | 契約の破壊的変更の検出 | ADR-003 の候補 |
-| OpenAPI Contract Test | 実装と契約の一致確認 | 候補。ツールは Phase 3 で選定 |
+| OpenAPI Contract Test | 実装と契約の一致確認 | STEP 4 A：Schemathesis・oasdiff・openapi-typescript、適用範囲段階化 |
 | pip-audit、npm audit、Trivy | 依存関係とイメージの検査 | 候補。検査の実行は必須 |
 | Gitleaks | 秘密情報検査 | 候補。検査の実行は必須 |
 
@@ -1089,7 +1089,7 @@ D16 と A2 により、GitHub、ECR、CloudWatch、Shared S3 を使い分ける�
 | 対象 | 保存先 | 保存期間 |
 |---|---|---|
 | Workflow のログ | GitHub Actions | GitHub の既定 |
-| テスト結果、カバレッジ、Playwright の証跡 | GitHub Artifacts | 14日を候補 |
+| テスト結果、カバレッジ、Playwright の証跡 | GitHub Artifacts | 原則14日（STEP 4 A、実設定未完） |
 | リリース記録・必須テスト合格の根拠・受入/復元記録 | Shared Services の S3 | 実装/構築前に責任者が期間・費用・設定を決める |
 | イメージ | ECR | 保護対象と直近 3世代 |
 | アプリとデプロイのログ | CloudWatch Logs | 14日 |
@@ -1390,3 +1390,17 @@ G-10〜15、D03/D11/D12/D13 A反映。CI適用範囲の認証92件と画面必�
 ## BD-022 STEP 9（2026-12-30）
 
 既承認仕様の本文・要件ID・API契約・テスト実行状態は維持。ADR-001〜008は個別Accepted。過去のDraft/Proposedの記載、当初の版や起票前の記録は当時の履歴。現行参照は[基本設計レビュー記録](basic-design-review.md)、未決と実設定・実試験の区分は[設計指摘登録簿](design-issue-register.md)を正とする。
+
+## Phase 3 STEP 1〜5 改訂差分（2026-12-31 JST、STEP 6でApproved）
+
+STEP 4 A：CIはPR/mainを対象にAWS非依存。既承認Jobとci-gate全必須Jobのneeds/always()を維持。failure/cancelled/skipped/未実行を不合格、ゲートなしも不合格。Ruff/mypy/pytest、ESLint/tsc/Vitest/Testing Library、実PostgreSQL、oasdiff（設計main/PR差分）・Schemathesis（実装済み範囲）・openapi-typescript、Playwrightを採用。Gitleaks、pip-audit、npm audit、Trivy（両イメージ）を採用し既承認Critical/Highゲートと期限付き例外を維持。依存/イメージ/第三者Actionを固定、PRの最小権限・秘密情報なし、AWS OIDC/ECR/SSM/CDは実行しない。Artifactsは原則14日、長期証跡は既承認の別管理（Shared S3は後続）。Public保持、ブランチ保護/Rulesetは権限・利用可能機能・CI実証をINF-016で確認し、設定変更は別承認。Phase 5/CD品質基準は維持。[Phase 3 開発基盤構築計画](../03_foundation/foundation-plan.md)参照。
+
+## Phase 3 STEP 6 最終レビュー修正（2026-12-31 JST）
+
+F02 初期PR管理： CI未構築の移行期間に限り、対象をAWS非依存の計画・基盤構築PRに限定し、各PRの対象SHA・適用可能なローカル検証（文書なら静的検証、コードならLint・型・テスト・ビルド等）・結果・未実施理由・解消予定タスク・レビュー指摘解消を記録し、責任者の個別マージ承認を必須とする。実行可能な検査の失敗や証跡不足はマージ不可。未構築はNot Runであり、CI成功やリリースGoを意味しない。main直接Push禁止。INF-014〜016で必要Job/ci-gate・セキュリティ・Rulesetを整備し、全必須チェックの成功/失敗/未実行の制御を実証後、責任者が移行終了を明示する。以降は例外なしに通常ゲートを適用し、故障・権限不足・プラン制限を理由に移行期間へ逆戻りしない。
+
+F03：INF-015で両ローカルビルドイメージのSBOM・Provenanceを段階導入し、対象Digest・コミットSHA・Workflow/実行IDを照合する。INF-016でGitHub Artifact Attestationの利用条件・最小権限を確認し、信頼するリポジトリ/Workflow・対象Digestに対する生成/検証（不一致は拒否）を可能な範囲で検証する。GitHubによる署名用OIDCとAWS用OIDCは区別し、AWS認証/デプロイは行わない。不可の場合は理由・担当・再確認期限を記録し、必要な実設定は別承認。初回Production前に全該当生成/検証を完了する。
+
+F04：Next.js GET /health、FastAPI GET /api/v1/health（DB接続確認/readiness込み）を対象に、正常はHTTP 200のみ、DB未接続等は非200を確認する。既承認ALBの間隔・閾値は変更せず、実ALBは後続。health成功は業務Smoke Testの代替ではない。設計OpenAPI 3.1/1.2.0（37操作）を正本とし、実装生成schemaを別保存、oasdiffの設計main対PRと実装済み操作の契約照合を分け、破壊的差分は変更管理、未実装操作はNot Run。検証済みschemaから型生成し、差分・再現性と失敗検出を確認する。
+
+F06：CI Artifacts原則14日。INF-013で期限前の必要証跡の選別・保存・再閲覧確認を手順化し、INF-014で保存設定を確認する。秘密や個人情報を除いた実行ID/Commit SHA/対象ID/期待・実結果/環境/日時/判定/証跡所在を、責任者が管理する安全なローカル保管場所等へ保存し、PR/Issueには公開可能な概要のみ記録。期限切れや未保存は合格にしない。将来のShared S3移管は別承認・費用/権限/期間確定後、失われた必須証跡は再検証する。 mainのRuleset/保護は未設定と読取確認済み。INF-016で権限・利用可否・費用・設定条件を確認し、設定変更は明示承認後。利用不可時は保留し無断の有料化やバイパスはしない。仕様・既存リリースゲートは維持。

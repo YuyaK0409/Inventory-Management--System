@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-021-RTM
 - 文書名: 基本要件トレーサビリティマトリクス
-- Version: 1.3
-- Status: Approved（BD-024変更文書、2026-12-31 JST・責任者最終意思決定A、従前版 1.2 Approved の履歴・判断を維持。AWS実行承認ではない）
+- Version: 1.4
+- Status: Approved（Phase 3差分、2026-12-31 JST・責任者STEP 6全7件A、静的再検証済み。従前承認と履歴を維持。AWS実行/マージ/工程移行承認ではない）
 - タスクID: BD-021 / [Issue #38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)
 - 作成日: 2026-12-29
 - 親文書: [テスト方針書](test-strategy.md)
@@ -228,3 +228,11 @@ NFR-SEC-006／BD-021-TV-004の受入条件を[管理基盤準備](aws-management
 最終横断レビューA：NFR-SEC-006、NFR-CST-002の既存観点/受入確認をアカウント別権限、全体1＋補助4件、受信者確認/実通知区分へ整合。NFR自体のMFA/予算/閾値、既存要件ID・適用区分・実行状態/証跡は変更しない。
 
 BD-024 最終A（2026-12-31 JST、責任者）：Version 1.3 の変更差分を正式承認。対象HEAD `73834987b481c25be53722e957f6e475149d945b`、PR #86、[正式承認記録](basic-design-review.md)。既承認履歴を保持し、残条件を後続ゲートへ引継ぐ。AWS実行・契約変更・mainマージ・Issue Closeは別。
+
+## Phase 3 STEP 1〜5 改訂差分（2026-12-31 JST、STEP 6でApproved）
+
+Phase 3基盤作業への関連付け（新要件・試験実績ではない）：INF-008〜013はNFR-CICD-005/006、INF-014はNFR-CICD-001/006、INF-015はNFR-SEC-009、INF-016はNFR-CICD-002/003/004/006/007（CDは設計/未実行）、INF-017は基盤完了条件・未検証事項の集約。既存観点ID、84要件・73 Not Run・11 N/Aをそのまま維持し、AWS実環境・認証92件・業務テスト等の製品合格を付けない。[Phase 3 開発基盤構築計画](../03_foundation/foundation-plan.md)・[意思決定記録](../03_foundation/phase3-decision-review.md)参照。
+
+## Phase 3 STEP 6 最終レビュー修正（2026-12-31 JST）
+
+F02/F03/F04/F05/F06：CI未構築の初期基盤PRはローカル検証・レビュー・個別承認を記録し、既存NFR-CICD-006の製品合格・ci-gate成功にはしない。INF-015/016でSBOM/Provenance/Attestationと既存観点を照合、INF-003/005/006/011でhealth/DB readiness/API契約を確認する。具体的な対応は[構築計画](../03_foundation/foundation-plan.md)を参照。既存84行と全状態・観点ID・要件ID不変。
