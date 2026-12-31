@@ -1,7 +1,7 @@
 # INF-001 開発環境・技術バージョン一覧
 
-- Version: 0.1
-- Status: Draft（STEP 4 責任者全4件A、版の採用方針決定済み。成果物の最終承認はSTEP 5）
+- Version: 0.2
+- Status: Approved（2026-12-31 JST・責任者STEP 5全5件A、修正HEAD f544cbcdc0477c19f1261db284587aa1b8a926f5 の静的再検証合格。成果物承認のみ）
 - Date: 2026-12-31 JST
 - 管理: [Issue #89](https://github.com/YuyaK0409/Inventory-Management--System/issues/89)、[基盤構築計画](foundation-plan.md)、[ADR-010](../adr/ADR-010-development-quality-foundation.md)
 
@@ -51,3 +51,10 @@ RepoDigestは取得時の参照値であり、manifest indexと個別platform ma
 - サポート終了、互換性の不具合、既知脆弱性、再現性・品質ゲートの阻害を検知したら、影響・代替版・再試験をIssueで提示し責任者承認後に変更。無条件latest、未承認のmajor更新、監査回避なし。
 - 既知脆弱性検出0は2026-12-31の実行時点のPython/JavaScript一時依存に限定。PostgreSQL・OS・イメージ全体のセキュリティ承認、製品品質承認、AWS利用可能性を意味しない。
 - 詳細: [構築・再現手順](development-environment-setup.md)、[検証記録](inf-001-verification.md)。既承認ADR、WBS見積・FS、AWS予算・契約・工程ゲートは変更しない。
+
+## 改訂履歴
+
+| 版 | 内容 |
+|---|---|
+| 0.1 | STEP 4採用方針・実測の初回案 |
+| 0.2 | STEP 5正式承認。具体版とdigestは維持、今後の変更管理・製品検査引継ぎを確定 |
