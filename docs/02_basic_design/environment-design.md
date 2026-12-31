@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-009
 - 文書名: 環境設計書
-- Version: 0.8
-- Status: Approved（個別既承認維持、2026-12-30 STEP 10：TBD状態・期限の整合のみ。実試験・全体承認は別）
+- Version: 0.9
+- Status: Approved（個別既承認維持、2026-12-30 STEP 10：TBD状態・期限の整合のみ。実試験・全体承認は別） ※2026-12-31 BD-023 最終意思決定A：本差分正式承認済み（構築実行は別）。
 - タスクID: BD-009
 - 関連Issue: BD-009（[#26](https://github.com/YuyaK0409/Inventory-Management--System/issues/26)）
 - 根拠: [計画書](../00_project/project-plan.md) 1.2、[WBS](../00_project/wbs.md) 0.8、[リスク](../00_project/risk-register.md) 0.7、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[スコープ](../01_requirements/scope.md) 0.5（Approved）。関連設計の現行版は[基本設計レビュー記録](basic-design-review.md)の最新版一覧を正とする。
@@ -743,7 +743,7 @@ flowchart TB
 
 - 一括請求を使い、全体予算は Management で税込 5,000円として管理する。
 - Cost Explorer で、Management、Shared Services、Staging、Production の費用を分けて見る。
-- 全体予算に加えアカウント別補助予算を設ける。BD-022 STEP 7-B A により BD-023 の最新構成再見積もり後に金額・超過時の見直し案を責任者が判断する。BD-009-TBD-011 は方針決定済み、金額のみ未決。
+- 全体予算に加えアカウント別補助予算を設ける。BD-023 STEP4 Aにより暫定補助枠 Management200/Shared300/Staging3500/Production500円、別途組織予備500円を決定。BD-009-TBD-011 は暫定金額決定、正式再見積/実設定は構築前。
 - Budgets の設定通貨、税の含め方、通知先は実環境構築時に確認する。
 - 学習終了時の確認に加え、翌日以降に Cost Explorer で実績を再確認する。
 - Organizations、一括請求、Identity Center の追加料金は見込まない。
@@ -873,7 +873,7 @@ BD-008 0.1 の 1環境参考値を使う試算。正式判定ではない。ECR 
 | BD-009-TBD-007 | GitHub 契約プランと、使える承認機能 | プロジェクト責任者 | Phase 3/5 で実設定確認 | Environment 利用不可時は保留・代替不採用と決定済み |
 | BD-009-TBD-009 | Staging 再検証後再開、Production 再判断。NFR-TBD-017 | プロジェクト責任者 | 決定済み BD-020 | 本文反映済み |
 | BD-009-TBD-010 | 必要時のみ事前費用確認・承認後に同時稼働 | プロジェクト責任者 | 決定済み BD-009 | 本文反映済み |
-| BD-009-TBD-011 | 全体予算＋アカウント別補助予算 | プロジェクト責任者 | 補助予算額は再見積もり時 | 方針決定済み、金額未決 |
+| BD-009-TBD-011 | 全体予算＋アカウント別補助予算 | プロジェクト責任者 | 最新公式再見積・実配賦/設定は構築前 | 暫定金額決定済み（STEP4 A） |
 | BD-009-TBD-012 | Next.js の環境差を実行時設定で吸収する方式 | プロジェクト責任者 | 決定済み STEP 8-C A：同一Digest、ブラウザ相対パス、サーバー実行時設定。詳細は実装前 | 方針決定済み。実装・費用・実検証は後続 |
 | BD-009-TBD-013 | DB マイグレーションの実行タイミングと失敗時復旧 | プロジェクト責任者 | BD-018/020・STEP 8-G方針決定済み、具体手順は実装前 | 実試験はPhase 3/5 |
 | BD-003-TBD-013 | DNS 管理方法 | プロジェクト責任者 | 決定済み STEP 8-C A：Route 53。具体値・疎通は外部公開前 | 方針決定済み。実装・費用・実検証は後続 |
@@ -975,3 +975,8 @@ csrf_secretは環境別Secrets Manager、Local/CIは独立テスト鍵。通常�
 ### STEP 10 関連改訂（0.8、2026-12-30）
 
 既承認方針・仕様は変更せず、終了済み基本設計工程を指すTBDの状態・具体値の期限を訂正。個別管理と残条件は[設計指摘登録簿 STEP 10](design-issue-register.md)を参照。
+
+## BD-023 STEP 7（0.9）
+
+BD-023 STEP 1〜6 責任者Aを反映（2026-12-31、STEP 7、責任者最終Aで正式承認）。既承認版・業務要件の承認履歴を維持し、BD-023差分を正式承認。詳細は [BD-023 検証手順と費用上限](aws-verification-plan.md)。通常4,500円到達時は追加裁量作業見合わせ、5,000円到達時は新規構築・通常起動No-Go。要求上限は税込5,000円以内のまま。Budgets通知は50/80/100%、90%は運用判定のみ。安全停止・保護費用は強制停止で切らない。最新東京公式単価の全件照合/実設定/実請求/実試験未完了、構築は別承認。
+初回はStagingのみ、Production未構築。月20課金h、40hは再試算/承認。停止保持目安2,200円。不要ALB/NAT/EIPの承認範囲内削除・データ削除個別承認・保護世代維持、RDS停止から6日以内確認・7日自動起動対策を適用。旧両環境試算は履歴。
