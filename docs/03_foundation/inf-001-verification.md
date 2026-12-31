@@ -1,6 +1,6 @@
 # INF-001 検証・意思決定記録
 
-- Version: 0.1 / Status: Draft（STEP 4 責任者全4件A、成果物最終承認はSTEP 5）
+- Version: 0.2 / Status: Draft（STEP 5全5件A、修正・静的再検証後に成果物正式承認）
 - Date: 2026-12-31 JST
 - 対象: [Issue #89](https://github.com/YuyaK0409/Inventory-Management--System/issues/89)、[版一覧](development-versions.md)、[再現手順](development-environment-setup.md)、[Phase 3計画](foundation-plan.md)、[ADR-010](../adr/ADR-010-development-quality-foundation.md)
 - WBS 3.1 / Estimate 1.6h / Actual・開始終了日は未確定。作業ブランチをmainから分離し、Issue Openのままレビューする。
@@ -17,6 +17,11 @@
 | 4-2 | A | 技術版一覧、環境構築手順、検証記録をGitHub管理 |
 | 4-3 | A | 未実装製品検査・正式lock・コンテナ検査を該当INFで引継ぎ |
 | 4-4 | A | 専用ブランチ・文書・コミット・Push・PR・静的再検証承認 |
+| 5-1 | A | 外部コマンド終了コード非0なら即時中断 |
+| 5-2 | A | バージョン・同一lock SHA256の一致を明示判定、不一致なら失敗 |
+| 5-3 | A | 一時証跡維持、正式lockはINF-003/004、証跡管理はINF-013 |
+| 5-4 | A | PostgreSQL実接続/イメージ検査等を承認済み後続INFへ引継ぎ |
+| 5-5 | A | 修正・再検証合格後、新規3文書・既存3文書の今回差分を正式承認（マージ/Issue Close除外） |
 
 ## 検証対象・証跡
 
@@ -78,3 +83,22 @@ Linux sha256sumとPowerShell Get-FileHashの16進大文字小文字の違いは�
 | 実績工数・開始終了日 | 未確定。完了処理時に本人確認、1.6hは見積のみ | 責任者 |
 
 業務要件・RTM・設計OpenAPI、AWS設定・実検証・契約プラン・Phase 4移行は本タスク対象外。RTMの既存Not Run/N/Aを維持。AWS実行・契約変更・mainマージ・Issue Closeは未承認・未実施。完了条件は責任者最終レビューとPR静的再検証通過、別途マージ・完了処理の指示。INF-002は前提INF-001完了まで着手しない。
+
+## STEP 5 最終横断レビュー・指摘対応（2026-12-31 JST）
+
+レビュー対象HEAD `21f35f8cc393771047f80c0c5ce73b1e46ad34b0`、[PR #106レビュー](https://github.com/YuyaK0409/Inventory-Management--System/pull/106#issuecomment-8255535141)。責任者全5件A。旧実測・失敗履歴を維持し、以下は手順改善であって本人の再実行結果ではない。
+
+| 指摘 | 反映内容 |
+|---|---|
+| R01 中 | Windows PowerShell 5.1用の外部コマンド終了コード即時確認、各必須検証のthrowによる中断、Linux set -eu |
+| R02 中 | Windows/Linux共通Python・Node実依存版判定、CLI・digest照合、同一lock SHA256前後及びWindows/Linux間照合、不一致非0 |
+| R03 低 | 一時lock全文/生ログ別保管は未確認。既存Issue/PR・hash証跡を保持、正式lock INF-003/004、保管・再閲覧実証 INF-013 |
+| R04 低 | PostgreSQL OS/arch明示inspect・DB接続/migrationはINF-005、製品スキャンはINF-015。未実施はNot Run |
+| R05 低 | 3新規文書・既存3文書の今回差分のみ承認候補、版履歴・対象SHA・コミット後静的検証はPRに記録。従前Approved/ADR-010 Accepted維持 |
+
+修正版手順は静的検証対象。実際のWindows PowerShell・Docker・ネットワーク依存の通し実行は本人PC上で未実施であり、STEP 3実測と混同しない。F02初期文書PRの限定運用、CI未構築(Not Run)、正式製品lock・OS/イメージ/業務検査の未実施を維持。INF-002はINF-001完了・別途着手判断後。Actual/開始終了日は未確定、見積1.6h維持。
+
+| 版 | 内容 |
+|---|---|
+| 0.1 | STEP 4 全4件A・本人実測、初回PR・静的検証 |
+| 0.2 | STEP 5 全5件A・R01〜R05対応、承認対象差分と未実施を明示 |
