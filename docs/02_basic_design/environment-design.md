@@ -3,7 +3,7 @@
 - 文書ID: BD-DOC-009
 - 文書名: 環境設計書
 - Version: 0.9
-- Status: Approved（個別既承認維持、2026-12-30 STEP 10：TBD状態・期限の整合のみ。実試験・全体承認は別） ※BD-023差分はPRレビュー待ち。
+- Status: Approved（個別既承認維持、2026-12-30 STEP 10：TBD状態・期限の整合のみ。実試験・全体承認は別） ※2026-12-31 BD-023 最終意思決定A：本差分正式承認済み（構築実行は別）。
 - タスクID: BD-009
 - 関連Issue: BD-009（[#26](https://github.com/YuyaK0409/Inventory-Management--System/issues/26)）
 - 根拠: [計画書](../00_project/project-plan.md) 1.2、[WBS](../00_project/wbs.md) 0.8、[リスク](../00_project/risk-register.md) 0.7、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[スコープ](../01_requirements/scope.md) 0.5（Approved）。関連設計の現行版は[基本設計レビュー記録](basic-design-review.md)の最新版一覧を正とする。
@@ -978,5 +978,5 @@ csrf_secretは環境別Secrets Manager、Local/CIは独立テスト鍵。通常�
 
 ## BD-023 STEP 7（0.9）
 
-BD-023 STEP 1〜6 責任者Aを反映（2026-12-31、STEP 7 PRレビュー待ち）。既承認版・業務要件の承認履歴は維持し、今回の差分の最終承認は別。詳細は [BD-023 検証手順と費用上限](aws-verification-plan.md)。通常4,500円到達時は追加裁量作業見合わせ、5,000円到達時は新規構築・通常起動No-Go。要求上限は税込5,000円以内のまま。Budgets通知は50/80/100%、90%は運用判定のみ。安全停止・保護費用は強制停止で切らない。最新東京公式単価の全件照合/実設定/実請求/実試験未完了、構築は別承認。
+BD-023 STEP 1〜6 責任者Aを反映（2026-12-31、STEP 7、責任者最終Aで正式承認）。既承認版・業務要件の承認履歴を維持し、BD-023差分を正式承認。詳細は [BD-023 検証手順と費用上限](aws-verification-plan.md)。通常4,500円到達時は追加裁量作業見合わせ、5,000円到達時は新規構築・通常起動No-Go。要求上限は税込5,000円以内のまま。Budgets通知は50/80/100%、90%は運用判定のみ。安全停止・保護費用は強制停止で切らない。最新東京公式単価の全件照合/実設定/実請求/実試験未完了、構築は別承認。
 初回はStagingのみ、Production未構築。月20課金h、40hは再試算/承認。停止保持目安2,200円。不要ALB/NAT/EIPの承認範囲内削除・データ削除個別承認・保護世代維持、RDS停止から6日以内確認・7日自動起動対策を適用。旧両環境試算は履歴。
