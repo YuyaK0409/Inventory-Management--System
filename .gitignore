@@ -1,0 +1,64 @@
+# Local secrets - samples may contain only dummy values
+.env
+.env.*
+!.env.example
+.aws/
+.ssh/
+.secrets/
+secrets/
+credentials/
+credentials.json
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+.npmrc
+.pypirc
+.netrc
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+.coverage.*
+htmlcov/
+
+# Node / Next.js / build and test artifacts
+node_modules/
+.next/
+out/
+dist/
+build/
+.turbo/
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Local database / backups / evidence (redacted evidence: explicit tracked docs)
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.bak
+*.backup
+*.log
+.pgdata/
+local-data/
+artifacts/
+*.tmp
+
+# OS / local editor state
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.history/

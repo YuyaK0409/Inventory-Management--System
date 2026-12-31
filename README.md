@@ -1,2 +1,28 @@
 # Inventory-Management--System
-システム開発の一連の流れを学ぶための練習
+
+システム開発の一連の流れを学ぶための練習。架空の小売業向け在庫・受発注管理システムの学習プロジェクトです。
+
+## 開発状況
+
+Phase 3のAWS非依存の開発・品質基盤を整備中です。基本設計は承認済みですが、製品の実装・稼働・公開承認は未完了です。INF-002ではディレクトリ構成と開発ルールを整備します。まだアプリの起動手順は提供しません。
+
+## リポジトリ構成
+
+| パス | 役割 |
+|---|---|
+| [backend/](backend/README.md) | FastAPI、テスト、Alembic |
+| [frontend/](frontend/README.md) | Next.js、テスト |
+| [generated/](generated/README.md) | 契約から生成した成果物（INF-011） |
+| [docs/](docs/) | 要件、設計、計画、検証、ADR |
+| .github/workflows/ | CI（INF-014以降。現時点では未構築） |
+| .env.example | 秘密を含まないサンプルの予約。正式定義はINF-007 |
+| compose.yaml | INF-006で整備予定 |
+
+## 開発を始める前に
+
+1. [プロジェクト計画書](docs/00_project/project-plan.md)、[WBS](docs/00_project/wbs.md)、対象Issueと[AGENTS.md](AGENTS.md)を読む。
+2. [技術バージョン一覧](docs/03_foundation/development-versions.md)と[開発環境構築手順](docs/03_foundation/development-environment-setup.md)に従う。
+3. [開発ルール（INF-002レビュー対象）](docs/03_foundation/development-rules.md)に従い、Issue単位でブランチを作成し、検証・レビュー・本人承認後にPRをマージする。
+4. 実秘密・個人情報・実顧客データはGit、Issue、PR、ログ、AI入力に含めない。
+
+[開発基盤構築計画](docs/03_foundation/foundation-plan.md)と[ADR-010](docs/adr/ADR-010-development-quality-foundation.md)が承認済み技術方針の正本です。AWS操作・契約変更・CDを開始しないでください。

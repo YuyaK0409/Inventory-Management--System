@@ -1,0 +1,11 @@
+# Normalize text on add; do not renormalize existing approved files in INF-002.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.pdf binary
+*.zip binary
