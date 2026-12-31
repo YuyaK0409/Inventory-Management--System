@@ -7,9 +7,9 @@
 | プロジェクト名 | 在庫・受発注管理システム |
 | 英語名 | Inventory & Order Management System |
 | 文書ID | PM-DOC-001 |
-| バージョン | 1.3 |
+| バージョン | 1.4 |
 | 作成日 | 2026-12-12 |
-| ステータス | Approved（2026-12-30、BD-022 STEP 8-A 個別承認、STEP 9参照改訂。基本設計全体の承認とは別） |
+| ステータス | Approved（個別承認維持、2026-12-31 BD-022全体正式承認の管理記録更新） |
 | 管理責任者 | プロジェクトマネージャー（学習者本人） |
 
 ### 改訂履歴
@@ -308,8 +308,8 @@ Ver. 1.1 は 2026-12-16 に学習者本人が承認した。現行の範囲の�
 |---|---|---|
 | REQ-008 | 承認記録は記入済み。RV-059〜066 は文書へ反映済み | レビュー記録 0.4 と、スコープ 0.4、機能要件 0.5、非機能要件 0.5 が一致している |
 | BD-001 | Issue [#18](https://github.com/YuyaK0409/Inventory-Management--System/issues/18) はClosed（2026-12-30確認） | AWS基礎の学習メモがある。Issue状態は承認の代替にしない |
-| BD-022 | Issue [#39](https://github.com/YuyaK0409/Inventory-Management--System/issues/39) Open、文書単位の承認中 | 残TBDの担当・時期、基本設計全体の責任者承認 |
-| BD-023 | Issue [#40](https://github.com/YuyaK0409/Inventory-Management--System/issues/40) Open、BD-022後 | 最新費用試算・停止/削除条件・予算判断を確定 |
+| BD-022 | Issue [#39](https://github.com/YuyaK0409/Inventory-Management--System/issues/39) Open、基本設計全体の正式承認記録済み（main未マージ） | 残TBDの担当・時期、基本設計全体の責任者承認（記録済み、Issue完了処理は別指示） |
+| BD-023 | Issue [#40](https://github.com/YuyaK0409/Inventory-Management--System/issues/40) Open、正式承認後の次の計画タスク（実行は別承認） | 最新費用試算・停止/削除条件・予算判断を確定 |
 
 Phase 2 の Issue は #18〜#42（BD-001〜BD-025）として作成済みである。依存、成果物、完了条件は本文に書いてある。
 
@@ -337,3 +337,7 @@ Chrome・Edge を初期の重点確認対象とし、PC・タブレットで主�
 ## BD-022 STEP 9（2026-12-30）
 
 STEP 9 A：WBS0.9の工数管理とADR8件Acceptedを参照。計画257.9h、予算、リスク評価、MVP範囲は維持。最新Actual確認まで全体再基準化・残工数算出はしない。基本設計全体正式承認、AWS開始判断は別。
+
+## BD-022 基本設計全体の正式承認（2026-12-31）
+
+責任者の最終意思決定Aにより基本設計全体をApprovedとした。承認記録は[基本設計レビュー記録](../02_basic_design/basic-design-review.md) 0.19、対象HEAD `75f11312360658e5cc909b7e2f0a11b41f0607cd`（PR #82）。残存事項・ゲートは[設計指摘登録簿](../02_basic_design/design-issue-register.md) 0.19を参照。既承認のMVP範囲・リスク評価・税込AWS上限5,000円（通常4,500円、予備500円）・WBS0.9の当初257.9h/旧残計画37.2hを変更しない。最新Actualは未確認、Phase 2B移行前または2027-01-13の早い方で確認。BD-023は計画・費用確認のみ、BD-024/025は構築前ゲートと別途実行承認が必要。mainマージ、Issue Close、AWSリソース作成は未実施。
