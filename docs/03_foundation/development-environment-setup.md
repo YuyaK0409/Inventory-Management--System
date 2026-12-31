@@ -1,6 +1,6 @@
 # INF-001 開発環境構築・再現手順
 
-- Version: 0.2 / Status: Draft（STEP 5修正、静的再検証後に正式承認）
+- Version: 0.2 / Status: Approved（2026-12-31 JST・責任者STEP 5全5件A、修正HEAD f544cbcdc0477c19f1261db284587aa1b8a926f5 の静的再検証合格。修正版手順の静的承認、実行済みとの意味ではない）
 - Date: 2026-12-31 JST
 - 対象: Windows PowerShell / Docker Desktop WSL2 Linuxコンテナ。詳細版・digestは[版一覧](development-versions.md)、実測は[検証記録](inf-001-verification.md)、管理は[Issue #89](https://github.com/YuyaK0409/Inventory-Management--System/issues/89)。
 
