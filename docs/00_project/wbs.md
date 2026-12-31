@@ -1,7 +1,7 @@
 # WBS
 
 - Version: 1.2
-- Status: Draft（Phase 3差分のみ、従前のApprovedと履歴を維持。STEP 6最終承認待ち。AWS実行承認ではない）
+- Status: Approved（Phase 3差分、2026-12-31 JST・責任者STEP 6全7件A、静的再検証済み。従前承認と履歴を維持。AWS実行/マージ/工程移行承認ではない）
 - 基準文書: [プロジェクト計画書](project-plan.md)、[スコープ](../01_requirements/scope.md)
 - 作業時間: 週5時間未満。2週間ごとに進捗、工数、リスク、計画を見直す
 - 見積: Phase 2 はボトムアップと PERT。(楽観 + 4×最頻 + 悲観) / 6。予備20%は設計の期待工数だけに掛け、タスク・概算・振替・実績には掛けない
@@ -86,7 +86,7 @@ Phase 0・1 の依存と完了条件は Ver. 0.2 から変えない。REQ-008 �
 
 ## Phase 2B AWS先行検証
 
-BD-022 の後、Phase 3 の前に行う。本番リリースではない。製品名は BD-003 の結果を使う。学習時だけ起動し、安全停止・削除・保護条件に従う。BD-023では Phase 5 の当初40hから7.2hを振替（当初6.2hは履歴）。BD-024承認済み改定計画では管理基盤未整備に伴う9.1hを追加し、Phase 2Bは16.3h。Phase 5の32.8hと必須品質を維持。予備は掛けない。
+BD-022 の後に行う。Phase 3のAWS非依存部分先行はSTEP 1/6 AによりPhase 2B完了前でも許容する。Phase 2Bの完了を省略せず、Phase 4正式移行前に再判定する。本番リリースではない。製品名は BD-003 の結果を使う。学習時だけ起動し、安全停止・削除・保護条件に従う。BD-023では Phase 5 の当初40hから7.2hを振替（当初6.2hは履歴）。BD-024承認済み改定計画では管理基盤未整備に伴う9.1hを追加し、Phase 2Bは16.3h。Phase 5の32.8hと必須品質を維持。予備は掛けない。
 
 | ID | タスク名 | 作業内容 | 楽観 | 最頻 | 悲観 | 期待 | 依存 | 成果物 | 完了条件 |
 |---|---|---|---:|---:|---:|---:|---|---|---|
@@ -202,28 +202,28 @@ F05 A：責任者最終Aで11.3hを現行計画に正式採用し、#41の概要
 
 BD-024 最終A（2026-12-31 JST、責任者）：Version 1.1 の変更差分を正式承認。対象HEAD `73834987b481c25be53722e957f6e475149d945b`、PR #86、[正式承認記録](../02_basic_design/basic-design-review.md)。既承認履歴を保持し、残条件を後続ゲートへ引継ぐ。AWS実行・契約変更・mainマージ・Issue Closeは別。
 
-## Phase 3 STEP 1〜5 改訂差分（2026-12-31 JST、Draft）
+## Phase 3 STEP 1〜5 改訂差分（2026-12-31 JST、STEP 6でApproved）
 
-対象 #87。現行計画は Phase 3 38.5h、一次開発267.5h。他工程の見積は変更しない。上部の当初基準257.9h・Phase 3旧38h、BD-024時点267.0hは履歴。新規予備なし。各行PERT=(楽観+4×最頻+悲観)/6 を小数1桁に丸めて集計。STEP 2/3承認済みの名称・ID・FS依存・三点見積・優先度を反映。完了条件はSTEP 4・設計を受けて具体化したレビュー対象案。
+対象 #87。現行計画は Phase 3 38.5h、一次開発267.5h。他工程の見積は変更しない。上部の当初基準257.9h・Phase 3旧38h、BD-024時点267.0hは履歴。新規予備なし。各行PERT=(楽観+4×最頻+悲観)/6 を小数1桁に丸めて集計。STEP 2/3承認済みの名称・ID・FS依存・三点見積・優先度を反映。完了条件はSTEP 4・設計を根拠にSTEP 6 F05で具体化した。詳細表と構築計画の検証・失敗対応・後続条件を併用する。
 
-| ID | 作業 | FS先行 | 楽観h | 最頻h | 悲観h | 期待h | 優先度 | 完了条件（実装時の具体化案） |
+| ID | 作業 | FS先行 | 楽観h | 最頻h | 悲観h | 期待h | 優先度 | 完了条件（STEP 6具体化） |
 |---|---|---|---:|---:|---:|---:|---|---|
 | INF-001 | 開発環境・技術バージョンの確定 | 工程変更承認 | 1.0 | 1.5 | 2.5 | 1.6 | High | OS/実行環境・各版・互換性確認、lockと再現手順 |
 | INF-002 | リポジトリ構成・開発ルールの整備 | INF-001 | 1.0 | 1.5 | 3.0 | 1.7 | High | モノレポ構成、ブランチ/PR規則、秘密除外 |
-| INF-003 | FastAPI開発基盤の構築 | INF-002 | 1.0 | 2.0 | 3.5 | 2.1 | Medium | 基盤起動とhealth、依存固定、型チェック実行可能 |
-| INF-004 | Next.js開発基盤の構築 | INF-002 | 1.0 | 2.0 | 3.5 | 2.1 | Medium | 起動、型厳格、ビルド・依存固定 |
-| INF-005 | PostgreSQL・マイグレーション基盤の構築 | INF-003 | 1.5 | 2.5 | 4.0 | 2.6 | Medium | PostgreSQL実DB、SQLAlchemy/Alembic、空DBでupgrade検証 |
+| INF-003 | FastAPI開発基盤の構築 | INF-002 | 1.0 | 2.0 | 3.5 | 2.1 | Medium | FastAPI起動・/api/v1/health、依存固定・型検査。DB込みreadinessはINF-005/006で実証 |
+| INF-004 | Next.js開発基盤の構築 | INF-002 | 1.0 | 2.0 | 3.5 | 2.1 | Medium | Next.js起動・/health 200、型厳格、ビルド・依存固定 |
+| INF-005 | PostgreSQL・マイグレーション基盤の構築 | INF-003 | 1.5 | 2.5 | 4.0 | 2.6 | Medium | PostgreSQL実DB、SQLAlchemy/Alembic、空DBでupgradeと失敗検出・readiness確認 |
 | INF-006 | Docker・Docker Compose環境の構築 | INF-003、INF-004、INF-005 | 1.5 | 2.5 | 4.0 | 2.6 | Medium | 3サービス起動・health/readiness・停止確認 |
 | INF-007 | 環境変数・秘密情報・ローカル通信設定 | INF-006 | 1.0 | 2.0 | 3.0 | 2.0 | High | 同一origin・内部URL・秘密なし・DB非公開 |
 | INF-008 | バックエンドのLint・型チェック・単体テスト基盤 | INF-003 | 1.0 | 2.0 | 3.0 | 2.0 | Medium | Ruff/mypy/pytest実行・意図的失敗検出 |
 | INF-009 | フロントエンドのLint・型チェック・コンポーネントテスト基盤 | INF-004 | 1.0 | 2.0 | 3.0 | 2.0 | Medium | ESLint/tsc/Vitest/Testing Library実行・失敗検出 |
 | INF-010 | 実PostgreSQL結合テスト基盤 | INF-005、INF-007、INF-008 | 1.5 | 2.5 | 4.0 | 2.6 | High | 実DB独立テスト、分離・後始末、失敗検出 |
-| INF-011 | OpenAPI検証・TypeScript型生成・契約テスト | INF-003、INF-004 | 1.5 | 2.5 | 4.0 | 2.6 | High | 設計/生成契約分離・差分・型生成・実装範囲の契約検証 |
+| INF-011 | OpenAPI検証・TypeScript型生成・契約テスト | INF-003、INF-004 | 1.5 | 2.5 | 4.0 | 2.6 | High | 設計/生成分離、設計main/PR・実装済み操作の契約差分、型再生成、未実装Not Run |
 | INF-012 | Playwright E2Eテスト基盤 | INF-007、INF-009 | 1.0 | 2.0 | 3.5 | 2.1 | Medium | Chromiumで基盤Smoke・失敗証跡 |
 | INF-013 | 詳細テストID・RTM・証跡管理基盤の整備 | INF-008、INF-009、INF-010、INF-011、INF-012 | 1.5 | 2.5 | 4.0 | 2.6 | High | 既存ID維持、子ID・証跡・不具合の管理手順 |
 | INF-014 | GitHub ActionsによるCI構築 | INF-008、INF-009、INF-010、INF-011、INF-012、INF-013 | 1.5 | 2.5 | 4.0 | 2.6 | High | PR/main CI、必須Job、AWS非依存、失敗判定 |
-| INF-015 | 秘密情報・依存関係・コンテナ脆弱性検査 | INF-006、INF-014 | 1.5 | 2.5 | 4.0 | 2.6 | High | Gitleaks/pip-audit/npm audit/Trivy、両イメージと例外管理 |
-| INF-016 | PR品質ゲート・Ruleset・CD準備設計 | INF-014、INF-015 | 1.5 | 2.5 | 4.0 | 2.6 | High | ci-gate失敗/skip/cancelの遮断試験、保護権限確認、CD非実行 |
+| INF-015 | 秘密情報・依存関係・コンテナ脆弱性検査 | INF-006、INF-014 | 1.5 | 2.5 | 4.0 | 2.6 | High | Gitleaks/pip-audit/npm audit/Trivy両イメージ・例外管理、SBOM/Provenance・Digest照合 |
+| INF-016 | PR品質ゲート・Ruleset・CD準備設計 | INF-014、INF-015 | 1.5 | 2.5 | 4.0 | 2.6 | High | ci-gate失敗/skip/cancel/未実行遮断、Ruleset・Attestation生成/信頼検証、移行終了判定、CD非実行 |
 | INF-017 | Phase 3の基盤レビュー・総合検証 | INF-001、INF-002、INF-003、INF-004、INF-005、INF-006、INF-007、INF-008、INF-009、INF-010、INF-011、INF-012、INF-013、INF-014、INF-015、INF-016 | 1.0 | 2.0 | 3.5 | 2.1 | High | クリーン再構築・CI/証跡・未検証条件・移行判定 |
 
 | 区分 | 期待h |
@@ -234,3 +234,7 @@ BD-024 最終A（2026-12-31 JST、責任者）：Version 1.1 の変更差分を�
 | 合計 | 38.5 |
 
 FS（Finish-to-Start）を基本とし、同時着手は原則1件、依存先完了後にHighを優先する。全件未着手。INF-016のGitHub設定変更は実権限・設定条件確認後に別途承認、CDは設計のみ。INF-017は基盤完成候補のレビューでありPhase 2B完了・Phase 4移行を自動判定しない。最新ActualはProjects正本、現在残工数未確認。次回2027-01-13または移行前の早い方に見直す。INF-001〜017はPR承認後に一意に登録し、ProjectsにPhase、Status、Priority、Estimate(h)、WBS IDを設定、依存・成果物・完了条件を本文で管理。実績・日付は未確認なら空欄。詳細は[Phase 3 開発基盤構築計画](../03_foundation/foundation-plan.md)。
+
+## Phase 3 STEP 6 最終レビュー修正（2026-12-31 JST）
+
+F01/F02/F03/F04/F05/F06：17件のID・名称・FS先行・三点見積・優先度は維持。成果物・検証方法・合否・失敗対応・次着手条件は[開発基盤構築計画](../03_foundation/foundation-plan.md)のINF-001〜017受入表を正とする。CI導入前はF02限定移行期間ルール、INF-014〜016で品質ゲート実装・実証後に移行終了の責任者判断。INF-017は基盤候補レビューであり、Phase 2Bの完了と責任者のPhase 4正式移行判断を代替しない。計画38.5h、全体267.5h、実績未確認、INF登録未実施。

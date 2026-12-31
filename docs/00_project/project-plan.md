@@ -9,7 +9,7 @@
 | 文書ID | PM-DOC-001 |
 | バージョン | 1.7 |
 | 作成日 | 2026-12-12 |
-| ステータス | Draft（Phase 3差分のみ、従前のApprovedと履歴を維持。STEP 6最終承認待ち。AWS実行承認ではない） |
+| ステータス | Approved（Phase 3差分、2026-12-31 JST・責任者STEP 6全7件A、静的再検証済み。従前承認と履歴を維持。AWS実行/マージ/工程移行承認ではない） |
 | BD-024 差分 | 正式承認済み（変更文書のみ、AWS実行承認は別） |
 | 管理責任者 | プロジェクトマネージャー（学習者本人） |
 
@@ -24,7 +24,7 @@
 | 1.1 | 2026-12-16 | 現行の範囲の正本をスコープ 0.4 に更新。REQ-008 の承認記録が記入済みであることを書いた。工数は変えない |
 | 1.2 | 2026-12-30 | BD-022 STEP 8-A A：横断修正差分を個別承認。旧版参照、進捗、先行検証工数、予算、リスク確認日を整合。全体計画257.9hは維持 |
 | 1.6 | 2026-12-31 | BD-024改定計画。管理基盤準備・実行ゲートを追補。責任者最終Aで正式承認 |
-| 1.7 | 2026-12-31 | Phase 3 STEP 1〜5 A、詳細見積・技術方針・部分先行条件。差分Draft |
+| 1.7 | 2026-12-31 | Phase 3 STEP 1〜5 A、詳細見積・技術方針・部分先行条件。STEP 5 Draft、STEP 6正式承認 |
 
 ## 2. 背景・目的
 
@@ -138,14 +138,14 @@ Could は CSV とダッシュボードで、要件IDが付くまで採用しな�
 | フロントエンド | Next.js 16 / React 19系 / TypeScript strict / Node.js 24 LTS | STEP 4 A、具体版INF-001 |
 | バックエンド | Python 3.14 / FastAPI / Pydantic v2 / SQLAlchemy 2.x / Alembic | STEP 4 A、具体版INF-001 |
 | DB | PostgreSQL 17 | STEP 4 A、具体版INF-001 |
-| ORM・DB変更管理 | SQLAlchemy / Alembic | 暫定 |
+| ORM・DB変更管理 | SQLAlchemy 2.x / Alembic | STEP 4 A、具体版INF-001 |
 | Python環境・品質 | uv / Ruff / mypy | STEP 4 A |
-| 入力検証・API仕様 | Pydantic / OpenAPI | 暫定 |
+| 入力検証・API仕様 | Pydantic v2 / OpenAPI 3.1 | STEP 4 A、具体版INF-001 |
 | API型共有 | OpenAPIからopenapi-typescriptで型を生成 | STEP 4 A |
-| 認証・認可 | FastAPI + PostgreSQL セッション、Admin / Staff RBAC（Cognito・Redis 不採用） | BD-013 / BD-014 決定済み、契約レビュー待ち |
-| コンテナ | Docker / Docker Compose | 暫定 |
+| 認証・認可 | FastAPI + PostgreSQL セッション、Admin / Staff RBAC（Cognito・Redis 不採用） | BD-013 / BD-014・BD-022承認済み、実装/実試験未実施 |
+| コンテナ | Docker / Docker Compose | STEP 4 A、実環境/版INF-001 |
 | バージョン管理・CI/CD | GitHub / GitHub Actions | 採用方針 |
-| テスト | pytest / Vitest / Testing Library / Playwright / k6 | 暫定 |
+| テスト | pytest / Vitest / Testing Library / Playwright / k6 | STEP 4 A、k6負荷は既承認後続、実設定未完 |
 | クラウド | AWS（EC2から段階的に学習） | 方針決定 |
 | IaC・監視 | Terraform / CloudWatch | 暫定 |
 | AI開発支援 | Cursor / ChatGPT | 方針決定 |
@@ -175,7 +175,7 @@ Could は CSV とダッシュボードで、要件IDが付くまで採用しな�
 
 工数は学習を含む値であり、納期の約束ではない。制約は週5時間未満、換算の目安は週4時間である。当初計画のPhase 2 の設計と予備は55.9h（週4時間で約14週）。STEP 7-C時点の残作業37.2h（予備込み、週4時間で約9.3週）をSTEP 8-Aで採用した。BD-024の改定計画案は表のとおり。現在の残工数の更新・正式な全体再基準化は最新実績確認後に行う。Phase 3はSTEP 3で詳細化し、Phase 4以降は概算のため見直し余地がある。固定納期は置かない。
 
-マイルストーンに日付は置かない。順は、基本設計の承認、先行検証の削除完了、開発基盤の CI、Release 0.1、Release 1.0 である。
+マイルストーンに日付は置かない。基本設計承認後、Phase 2B先行検証とPhase 3 AWS非依存部分先行を分離する。Phase 3基盤の完了候補とPhase 2B実検証・保全/削除完了をそれぞれ確認し、責任者が正式工程移行を承認してからPhase 4（Release 0.1）へ進む。以後 Release 1.0。
 
 進捗と実績工数の正本は GitHub Issues / Projects とする。WBS は計画変更のときに見直す。Actual (h) が空のタスクは未確認とし、推測しない。
 
@@ -235,7 +235,7 @@ CI/CDは重点学習項目である。
 
 1. 短命な作業ブランチを作成し、Issueに関連付ける。
 2. Pull RequestでLint、型チェック、自動テスト、ビルド、依存関係・秘密情報スキャンを実行する。
-3. CI成功と本人のレビュー後にmainへマージする。利用可能なプラン・設定に応じて必須チェックやブランチ保護を適用する。
+3. 通常はCI成功と本人のレビュー・個別承認後にmainへマージする。CI未構築の初期基盤PRに限りSTEP 6 F02の移行期間ルールを適用する。利用可能なプラン・設定を確認し、必須チェック・ブランチ保護を整備する。
 4. バージョン識別可能な成果物を作成し、Staging相当の環境で検証する。
 5. 本番相当環境へのリリースは手動承認を基本とし、ヘルスチェックと必要な復旧手順を用意する。
 
@@ -357,10 +357,14 @@ F05/F06 A：改定計画11.3/16.3/32.8/267.0hを責任者最終Aで正式採用�
 
 BD-024 最終A（2026-12-31 JST、責任者）：Version 1.6 の変更差分を正式承認。対象HEAD `73834987b481c25be53722e957f6e475149d945b`、PR #86、[正式承認記録](../02_basic_design/basic-design-review.md)。既承認履歴を保持し、残条件を後続ゲートへ引継ぐ。AWS実行・契約変更・mainマージ・Issue Closeは別。
 
-## Phase 3 STEP 1〜5 改訂差分（2026-12-31 JST、Draft）
+## Phase 3 STEP 1〜5 改訂差分（2026-12-31 JST、STEP 6でApproved）
 
 STEP 1 A：Phase 2BのBD-024/#41・BD-025/#42は保留・Open、AWS実環境No-Goを維持。Phase 3はAWS非依存のローカル/CIのみ部分先行し、変更PR最終承認・マージと着手条件確認後に始める。Phase 3全体完了・Phase 4正式移行は別判定、Phase 2B未完を完了扱いしない。
 
 STEP 2/3 A：17件・38.5h（14.7+13.9+9.9）、全体267.5h（267.0+0.5）。AWS先行16.3h、Phase 5 32.8h、設計46.6h/予備9.3h維持。新規予備工数なし、週5h未満・2週間単位見直し。最新Actual未確認、残工数・消化率・日付は推定しない。FS・同時着手原則1件。
 
-STEP 4/5：[Phase 3 開発基盤構築計画](../03_foundation/foundation-plan.md)、[意思決定記録](../03_foundation/phase3-decision-review.md)、[ADR-010](../adr/ADR-010-development-quality-foundation.md)（Proposed）を参照。既存MVP・要件・品質・AWS予算上限を維持。変更管理 #87。INF登録はPR承認後、実行・正式移行・AWS操作は別承認。
+STEP 4/5：[Phase 3 開発基盤構築計画](../03_foundation/foundation-plan.md)、[意思決定記録](../03_foundation/phase3-decision-review.md)、[ADR-010](../adr/ADR-010-development-quality-foundation.md)を参照。既存MVP・要件・品質・AWS予算上限を維持。変更管理 #87。INF登録はPR承認後、実行・正式移行・AWS操作は別承認。
+
+## Phase 3 STEP 6 最終レビュー修正（2026-12-31 JST）
+
+F01/F02/F07：#87・PR #88 のPhase 3差分。AWS非依存部分先行はPR正式承認・別途マージ・17件登録・着手条件確認後のみ。Phase 2B #41/#42はOpen/No-Go。Phase 3基盤候補とPhase 2B完了を別管理し、両方の完了確認・責任者判断がPhase 4移行条件。CI未構築の移行期間に限り、対象をAWS非依存の計画・基盤構築PRに限定し、各PRの対象SHA・適用可能なローカル検証（文書なら静的検証、コードならLint・型・テスト・ビルド等）・結果・未実施理由・解消予定タスク・レビュー指摘解消を記録し、責任者の個別マージ承認を必須とする。実行可能な検査の失敗や証跡不足はマージ不可。未構築はNot Runであり、CI成功やリリースGoを意味しない。main直接Push禁止。INF-014〜016で必要Job/ci-gate・セキュリティ・Rulesetを整備し、全必須チェックの成功/失敗/未実行の制御を実証後、責任者が移行終了を明示する。以降は例外なしに通常ゲートを適用し、故障・権限不足・プラン制限を理由に移行期間へ逆戻りしない。 最新版・承認記録は[意思決定記録](../03_foundation/phase3-decision-review.md)をPhase 3差分の正本とする。

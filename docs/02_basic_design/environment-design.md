@@ -3,7 +3,7 @@
 - 文書ID: BD-DOC-009
 - 文書名: 環境設計書
 - Version: 0.11
-- Status: Draft（Phase 3差分のみ、従前のApprovedと履歴を維持。STEP 6最終承認待ち。AWS実行承認ではない）
+- Status: Approved（Phase 3差分、2026-12-31 JST・責任者STEP 6全7件A、静的再検証済み。従前承認と履歴を維持。AWS実行/マージ/工程移行承認ではない）
 - タスクID: BD-009
 - 関連Issue: BD-009（[#26](https://github.com/YuyaK0409/Inventory-Management--System/issues/26)）
 - 根拠: [計画書](../00_project/project-plan.md) 1.2、[WBS](../00_project/wbs.md) 0.8、[リスク](../00_project/risk-register.md) 0.7、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[スコープ](../01_requirements/scope.md) 0.5（Approved）。関連設計の現行版は[基本設計レビュー記録](basic-design-review.md)の最新版一覧を正とする。
@@ -980,6 +980,10 @@ BD-023 STEP 1〜6 責任者Aを反映（2026-12-31、STEP 7、責任者最終A�
 
 BD-024 最終A（2026-12-31 JST、責任者）：Version 0.10 の変更差分を正式承認。対象HEAD `73834987b481c25be53722e957f6e475149d945b`、PR #86、[正式承認記録](basic-design-review.md)。既承認履歴を保持し、残条件を後続ゲートへ引継ぐ。AWS実行・契約変更・mainマージ・Issue Closeは別。
 
-## Phase 3 STEP 1〜5 改訂差分（2026-12-31 JST、Draft）
+## Phase 3 STEP 1〜5 改訂差分（2026-12-31 JST、STEP 6でApproved）
 
 Local/CIの採用方針：Python 3.14、Node.js 24 LTS、Next.js 16、React 19系、TypeScript strict、PostgreSQL 17。互換性をINF-001で確認、パッチ・イメージdigest・ロックを固定し、非互換なら責任者に再提案。Docker Composeでfrontend/backend/db、DBは内部ネットワーク、必要な開発ポートのみloopback、同一origin /api/v1/* をNext.jsから内部APIへパス保持で転送。Cookie/CSRFと認証を維持、秘密をクライアントに公開しない。Local/CIの設定・架空データを分離。AWSのALB、環境アカウント・権限・起動/停止の承認済み設計は変更しない。[Phase 3 開発基盤構築計画](../03_foundation/foundation-plan.md)参照。
+
+## Phase 3 STEP 6 最終レビュー修正（2026-12-31 JST）
+
+F01/F04/F06：Next.js GET /health、FastAPI GET /api/v1/health（DB接続確認/readiness込み）を対象に、正常はHTTP 200のみ、DB未接続等は非200を確認する。既承認ALBの間隔・閾値は変更せず、実ALBは後続。health成功は業務Smoke Testの代替ではない。設計OpenAPI 3.1/1.2.0（37操作）を正本とし、実装生成schemaを別保存、oasdiffの設計main対PRと実装済み操作の契約照合を分け、破壊的差分は変更管理、未実装操作はNot Run。検証済みschemaから型生成し、差分・再現性と失敗検出を確認する。 Local/CIはAWS非依存・架空データ・DB内部通信のみ。Next.js同一origin/APIパス保持を検証する。AWS実環境はPhase 2B別承認、GitHub保護設定もINF-016別承認。既存環境・アカウント設計を変えない。
