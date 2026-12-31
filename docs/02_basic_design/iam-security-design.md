@@ -3,7 +3,7 @@
 - 文書ID: BD-DOC-006
 - 文書名: IAM・Security Group設計書
 - Version: 0.12
-- Status: Approved（個別既承認維持、2026-12-30 STEP 10：TBD状態・期限の整合のみ。実試験・全体承認は別） ※ BD-024差分はレビュー候補（既承認基準・意思決定を維持、PR最終承認待ち）。
+- Status: Draft（BD-024改訂差分。方針A・F01〜F06の修正方針A承認済み、最終文書承認待ち。従前版 0.11 Approved の履歴・判断を維持）
 - タスクID: BD-006
 - 関連Issue: BD-006（[#23](https://github.com/YuyaK0409/Inventory-Management--System/issues/23)）
 - 根拠: [計画書](../00_project/project-plan.md) 1.2、[WBS](../00_project/wbs.md) 0.8、[リスク](../00_project/risk-register.md) 0.7、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[スコープ](../01_requirements/scope.md) 0.5（Approved）。関連設計の現行版は[基本設計レビュー記録](basic-design-review.md)の最新版一覧を正とする。
@@ -122,16 +122,16 @@ IAM Policy を絞っても、ホスト上の OS 権限やアプリコード経�
 
 ## 4. IAM全体構成図
 
-次図は提案である。矢印は認証と権限の関係を示す。
+次図は将来構成の提案である。矢印は認証と権限の関係を示す。人の3役割は論理区分で、実際のアカウント別Set/グループと初期割当は§5・環境設計を正とする。Production資源/Roleは初期未構築・人の割当なし。
 
 ```mermaid
 flowchart TB
   learner["学習者"]
   root["ルートユーザー。日常作業に使わない"]
   idc["IAM Identity Center"]
-  admin["Inventory-InfraAdmin"]
-  operator["Inventory-Operator"]
-  readonly["Inventory-ReadOnly"]
+  admin["InfraAdmin（論理役割）"]
+  operator["Operator（論理役割）"]
+  readonly["ReadOnly（論理役割）"]
 
   subgraph aws["AWS アカウント"]
     stgEc2["inventory-staging-ec2-role"]
@@ -184,24 +184,24 @@ flowchart TB
 
 - IAM Identity Center を使う。
 - 構築、運用、参照の権限を分離する。
-- Permission Set を用途ごとに設計する。
+- Permission Set をアカウント・用途ごとに設計する。
 - MFA を使う。
 - ルートユーザーは日常作業に使わない。
 - Management root MFA必須。メンバーrootは認証情報なし・集中管理、例外時のみ承認・時限付き回復・保護・監査・再保護。
 - 長期アクセスキーは原則発行しない。
 
-名称案:
+論理役割（従来の名称案は用途区分として維持）:
 
-| Permission Set | 用途 |
+| 論理役割 | 用途 |
 |---|---|
-| Inventory-InfraAdmin | 構築、削除、IAM 変更など、権限を強くする作業 |
-| Inventory-Operator | 起動、停止、Session Manager、ログ確認などの通常運用 |
-| Inventory-ReadOnly | 参照 |
+| InfraAdmin | 構築、削除、IAM 変更など、権限を強くする作業 |
+| Operator | 起動、停止、Session Manager、ログ確認などの通常運用 |
+| ReadOnly | 参照 |
 
-提案:
+決定済み（F02 A）：アカウント×役割ごとにPermission Setと専用グループを分離する（Inventory-Mgmt-ReadOnly、Inventory-Staging-Operator等）。名称・割当・初期Production全未割当は [BD-024準備計画 §3](aws-management-foundation-plan.md) と [環境設計 §7](environment-design.md) を正とする。
 
-- 日常作業は Inventory-Operator または Inventory-ReadOnly を使う。
-- Inventory-InfraAdmin は、構築、削除、権限変更が必要なときに限って使う。
+- 日常作業は割当先のOperator/ReadOnlyを使う。
+- InfraAdminは対象構築・削除・権限変更が必要な時だけ限定承認で使う。Managementのroot/OrganizationAccountAccessRoleは初期・復旧に限定し、日常使用しない。
 - MFA は Identity Center の認証設定で必須にする。方式の詳細は構築前に決める。
 - Permission Set を使う前提として、IAM Identity Center の組織インスタンスを使う。
 - 長期の IAM ユーザーアクセスキーは作らない。
@@ -353,9 +353,11 @@ Systems Manager について、AWS 管理ポリシー `AmazonSSMManagedInstanceC
 | 他環境の Role 引き受け | 許可しない | 許可しない |
 | `iam:PassRole` | 付けない | 付けない |
 
-`iam:PassRole` は、構築時に Instance Profile を EC2 へ渡す作業で必要になり得る。その場合も、渡せる Role を `inventory-staging-ec2-role` と `inventory-production-ec2-role` に限定し、Inventory-InfraAdmin にだけ付ける案とする。デプロイ Role には付けない。
+`iam:PassRole` は、構築時に Instance Profile を EC2 へ渡す作業で必要になり得る。その場合も、渡せる Role を `inventory-staging-ec2-role` と `inventory-production-ec2-role` に限定し、対象アカウントのInfraAdminにだけ付ける案とする。デプロイ Role には付けない。
 
 ### 8.4 Permission Set の権限案
+
+以下は論理役割の一般上限であり、一律の許可Policyではない。アカウント別Permission Set・グループごとに必要な操作のみ許可する。Management Operatorなし、Shared OperatorはECR一覧のみ、Mgmt ReadOnlyは組織/費用のみ。Productionは初期全未割当。具体Policy・ARN・タグ・依存APIと合成権限の否定試験は対象段階の実行前・構築後ゲートで分離。
 
 | 操作 | InfraAdmin | Operator | ReadOnly |
 |---|---|---|---|
@@ -367,7 +369,7 @@ Systems Manager について、AWS 管理ポリシー `AmazonSSMManagedInstanceC
 | EC2 / RDS の起動・停止 | 可 | 可 | 不可 |
 | ALB / NAT Gateway の作成・削除 | 可 | 不可 | 不可 |
 | IAM / Permission Set の変更 | 可 | 不可 | 不可 |
-| 秘密情報の値の参照 | 構築時に必要な場合だけ | 原則不可 | 不可 |
+| 秘密情報の値の参照 | 構築時に必要な場合だけ | 不可 | 不可 |
 | 長期アクセスキーの発行 | 不可 | 不可 | 不可 |
 
 秘密情報の値を日常運用で人が読む必要は、原則として置かない。アプリは、その環境の EC2 Role で取得する。
@@ -541,7 +543,7 @@ Systems Manager Run Command を使う場合の決定済み方針:
 - カスタム文書に、取得するイメージ、対象 Compose、再起動手順を固定する。
 - SSM Agent は高い OS 権限で動く。任意コマンドを許すと、デプロイ Role に無い操作もホスト上で実行できる。
 - `ssm:SendCommand` では、文書 ARN と対象インスタンス ARN の両方を限定する。
-- カスタム文書の作成・変更権限は、Inventory-InfraAdmin の構築作業に限る。
+- カスタム文書の作成・変更権限は、対象アカウントのInfraAdminの構築作業に限る。
 - デプロイ Role は、許可した文書と、その文書が受け取るパラメータだけを実行できる。任意パラメータでコマンドを差し替えられないようにする。
 
 ## 14. 秘密情報管理
@@ -665,7 +667,7 @@ Publicly Accessible は無効にする。インターネットから RDS へ直�
 
 提案:
 
-- 開発者側の Session Manager 利用は、Inventory-InfraAdmin と Inventory-Operator に限る。
+- 開発者側の Session Manager 利用は、許可された対象環境のInfraAdminとOperatorに限る。
 - 開発者の通常運用は Session Manager とし、任意文書の SendCommand は付けない。
 - SendCommand はデプロイ Role に限定し、対象インスタンスと許可文書だけにする。
 - InfraAdmin が構築時に SendCommand を使う場合も、対象インスタンスと許可文書を限定する。
@@ -696,6 +698,8 @@ Publicly Accessible は無効にする。インターネットから RDS へ直�
 
 ## 19. 権限一覧・アクセス制御マトリクス
 
+人の3列は論理役割の一般上限。アカウント別の割当・実Policyは§5、§8.4およびBD-024準備計画§3の制限を優先する。環境別サービスRoleは変更しない。
+
 | 操作 | InfraAdmin | Operator | ReadOnly | Staging EC2 | Production EC2 | Staging Deploy | Production Deploy |
 |---|---|---|---|---|---|---|---|
 | AWS リソースの参照 | 可 | 可 | 可 | 必要な範囲 | 必要な範囲 | 必要な範囲 | 必要な範囲 |
@@ -710,7 +714,7 @@ Publicly Accessible は無効にする。インターネットから RDS へ直�
 | ログ送信 | 不可 | 不可 | 不可 | Staging のみ | Production のみ | 不可 | 不可 |
 | SSM SendCommand | 構築時だけ。対象と許可文書に限る | 不可 | 不可 | 受信側 | 受信側 | Staging のみ | Production のみ |
 | SSM 文書の作成・変更 | 構築時だけ | 不可 | 不可 | 不可 | 不可 | 不可 | 不可 |
-| 他環境リソースの操作 | 構築時以外は避ける | 不可 | 不可 | 不可 | 不可 | 不可 | 不可 |
+| 他環境リソースの操作 | 当該アカウントの限定割当からは不可（別アカウントの個別承認/専用割当が必要） | 不可 | 不可 | 不可 | 不可 | 不可 | 不可 |
 
 Shared Services・運用Roleの追加権限マトリクス（既存権限一覧を補完、ARN・実検証は構築前）:
 
@@ -773,9 +777,10 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | 項目 | 確認内容 |
 |---|---|
 | MFA | 管理者のSSO認証でMFA必須、Management root MFA、メンバーroot認証情報なし・集中管理を確認。例外回復時はMFA保護・監査・再保護。実試験未実施 |
-| ログ参照 | Operator と ReadOnly はログを参照できる。ReadOnly は起動・停止ができない |
+| ログ参照 | 各アカウントで許可した範囲のみ。Shared OperatorはECR一覧のみ、Mgmt ReadOnlyは費用・組織のみ。ReadOnlyは起動・停止不可 |
 | ReadOnly | 起動・停止・Session Manager が拒否される |
-| Operator | IAM 変更と NAT Gateway 削除が拒否される |
+| Operator | IAM/Organizations変更・秘密値取得・削除・他環境操作が拒否される。Shared OperatorはECR一覧以外の変更・起動停止・Session Managerが拒否される |
+| アカウント別割当 | Mgmt Operatorなし、Production全未割当、専用グループ/Permission Setが他アカウントに割り当てられていない。許可/拒否と権限合成を確認 |
 | OIDC | 対象外リポジトリからの引き受けが失敗する。対象外 Environment、main 以外、CI/PR/Staging から Production Role への引き受けが失敗する。Environment が使えない場合はデプロイを保留し、代替Role・長期アクセスキーを使わない。実際の immutable `sub` は実環境で確認する |
 | 長期キー | GitHub Secrets に AWS アクセスキーが無い |
 | CI | AWS 停止中も CI が実行できる |
@@ -978,7 +983,7 @@ VPC Flow Logs と Reachability Analyzer は初期の障害調査・疎通検証�
 
 ## BD-022 STEP 8-E（2026-12-30）
 
-環境別csrf_secretの読取はFastAPIの対象Roleのみ。CLIは対象環境Inventory-InfraAdmin限定。OperatorのSSM接続はsudo/Docker/CLI/秘密アクセスと分離し、OS・DB実行権限と操作者監査を構築前に具体化、公開前に実証。
+環境別csrf_secretの読取はFastAPIの対象Roleのみ。CLIは対象環境のInfraAdmin限定。OperatorのSSM接続はsudo/Docker/CLI/秘密アクセスと分離し、OS・DB実行権限と操作者監査を構築前に具体化、公開前に実証。
 
 ## BD-022 STEP 9（2026-12-30）
 
@@ -990,3 +995,5 @@ VPC Flow Logs と Reachability Analyzer は初期の障害調査・疎通検証�
 
 ## BD-024 変更管理追補（0.12、レビュー候補）
 §8.4は役割の一般上限でありアカウント別割当・権限によってさらに絞る。Management Operatorなし、ReadOnlyは組織・費用参照のみ。Shared OperatorはECRイメージ一覧確認のみ。StagingのOperatorは対象資源の運用、ReadOnlyは参照のみ、両者の秘密値取得・IAM変更・削除・他環境アクセスは禁止。Productionの日常操作は初期未割当、必要時に別承認。具体のPolicy/ARN/タグ/依存API、シミュレーション・実権限テストは未検証。SSOログアウトのみで既発行Roleセッションが即時失効するとはみなさない。詳細は[BD-024](aws-management-foundation-plan.md)。管理者MFA・日常root禁止の要件は変更しない。
+
+最終横断レビューA：F02/F04の方針を本文に統合。既承認の役割区分・MFA・root集中管理を維持し、具体権限・実設定・セッション/拒否試験は未検証。

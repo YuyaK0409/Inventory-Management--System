@@ -1,9 +1,9 @@
 # ADR-009: Organizationsメンバーrootの集中管理
 
 - ID: ADR-009
-- Status: Proposed（方針Aは責任者承認済み、ADR文書の個別Acceptedは別途レビュー）
+- Status: Proposed（方針Aは責任者承認済み、最終横断レビュー決定7 A反映、ADR文書の個別Acceptedは責任者の別途正式承認待ち）
 - 作成日・方針決定日: 2026-12-31
-- 関連: BD-024 / [Issue #41](https://github.com/YuyaK0409/Inventory-Management--System/issues/41)、NFR-SEC-006、BD-006-TBD-004
+- 関連: BD-024 / [PR #86](https://github.com/YuyaK0409/Inventory-Management--System/pull/86) / [Issue #41](https://github.com/YuyaK0409/Inventory-Management--System/issues/41)、NFR-SEC-006、BD-006-TBD-004
 
 ## 背景・評価基準
 
@@ -25,3 +25,7 @@ Aは長期root資格情報を減らすが、Management保護と集中管理の�
 | 日付 | 内容 |
 |---|---|
 | 2026-12-31 | 方針Aを記録、ADR文書レビュー候補として作成 |
+
+| 2026-12-31 | PR #86 最終横断レビュー決定7 A：Proposed維持、関連設計差分Draft、既承認ADRは変更しない |
+
+G-M0〜G-M7の段階承認とG-Rpre/postを区別する。アカウント別Permission Setと専用グループ、初期Production未割当、既存・自動生成資産の保持は関連設計の管理条件。MFA・回復経路・監査の実証は未実施。責任者の変更文書最終承認時のみAcceptedへの更新を行う（AWS実行・契約変更とは別）。

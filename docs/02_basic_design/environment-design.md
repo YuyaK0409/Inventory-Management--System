@@ -3,7 +3,7 @@
 - 文書ID: BD-DOC-009
 - 文書名: 環境設計書
 - Version: 0.10
-- Status: Approved（個別既承認維持、2026-12-30 STEP 10：TBD状態・期限の整合のみ。実試験・全体承認は別） ※2026-12-31 BD-023 最終意思決定A：本差分正式承認済み（構築実行は別）。 ※ BD-024差分はレビュー候補（既承認基準・意思決定を維持、PR最終承認待ち）。
+- Status: Draft（BD-024改訂差分。方針A・F01〜F06の修正方針A承認済み、最終文書承認待ち。従前版 0.9 Approved の履歴・判断を維持）
 - タスクID: BD-009
 - 関連Issue: BD-009（[#26](https://github.com/YuyaK0409/Inventory-Management--System/issues/26)）
 - 根拠: [計画書](../00_project/project-plan.md) 1.2、[WBS](../00_project/wbs.md) 0.8、[リスク](../00_project/risk-register.md) 0.7、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[スコープ](../01_requirements/scope.md) 0.5（Approved）。関連設計の現行版は[基本設計レビュー記録](basic-design-review.md)の最新版一覧を正とする。
@@ -138,10 +138,10 @@ WBS の完了条件に加え、次を読めるようにする。
 
 | アカウント | 役割 | 置くもの | 置かないもの |
 |---|---|---|---|
-| Management | Organizations、一括請求、全体予算、SCP、Identity Center | 組織管理に必要な設定 | アプリ、VPC、EC2、RDS、ALB、ECR、業務データ |
+| Management | Organizations、一括請求、全体予算、SCP、Identity Center | 組織管理に必要な設定、既存・自動生成資産は棚卸し保持 | アプリ用VPC・EC2・RDS・ALB・ECR・業務データの新規配置 |
 | Shared Services | 共有リソース | ECR、登録用 Role、必要なら共有の監査保管 | Staging / Production の DB、Secrets、業務データ |
 | Staging | 検証環境 | Staging の VPC、EC2、RDS、ALB、Secrets、S3、ログ | Production の資源 |
-| Production | 疑似本番 | Production の VPC、EC2、RDS、ALB、Secrets、S3、ログ | Staging の資源 |
+| Production | 疑似本番 | 初期はアプリ資源なし、Default VPC等は棚卸し保持。将来別承認でProduction用VPC、EC2、RDS、ALB、Secrets、S3、ログ | Staging の資源 |
 
 採用理由:
 
@@ -198,22 +198,22 @@ Management を OU に入れないのは、管理アカウントへ SCP が効か
 - 構築、運用、参照の権限を分離する。BD-006 の方針を維持する。
 - 長期の IAM ユーザーアクセスキーを日常操作に使わない。
 
-Permission Set の名称案は BD-006 を引き継ぐ。
+論理役割はBD-006の3種類を維持し、F02 Aに従い実際のPermission Set・グループを権限の異なるアカウント別に分離する。具体設計名は下表の短縮名に接頭辞 Inventory- を付け、 [BD-024準備計画 §3](aws-management-foundation-plan.md) の専用グループ名に従う。
 
 | Permission Set | 用途 |
 |---|---|
-| Inventory-InfraAdmin | 構築、削除、IAM 変更など、権限を強くする作業 |
-| Inventory-Operator | 起動、停止、Session Manager、ログ確認などの通常運用 |
-| Inventory-ReadOnly | 参照 |
+| InfraAdmin（論理役割） | 構築、削除、IAM 変更など、権限を強くする作業 |
+| Operator（論理役割） | 起動、停止、Session Manager、ログ確認などの通常運用 |
+| ReadOnly（論理役割） | 参照 |
 
 アカウント別割り当ての案:
 
 | アカウント | InfraAdmin | Operator | ReadOnly |
 |---|---|---|---|
-| Management | 組織管理が必要なときだけ | 付けない | 費用と組織状態の参照に限る案 |
-| Shared Services | ECR と登録 Role の構築時 | イメージ一覧の確認に限る案 | 参照 |
-| Staging | 構築・削除時 | 起動・停止・確認 | 参照 |
-| Production | 構築・削除時 | 起動・停止・確認 | 参照 |
+| Management | Mgmt-InfraAdmin（組織管理時のみ） | 割当なし | Mgmt-ReadOnly（組織・費用のみ） |
+| Shared Services | Shared-InfraAdmin（構築時のみ） | Shared-Operator（ECR一覧のみ） | Shared-ReadOnly（許可参照） |
+| Staging | Staging-InfraAdmin（構築・削除時のみ） | Staging-Operator（対象運用） | Staging-ReadOnly（参照） |
+| Production | Prod-InfraAdmin（将来候補、初期未割当） | Prod-Operator（将来候補、初期未割当） | Prod-ReadOnly（将来候補、初期未割当） |
 
 実装時の検討事項:
 
@@ -228,27 +228,18 @@ Permission Set の名称案は BD-006 を引き継ぐ。
 flowchart LR
   user["開発者"]
   idc["IAM Identity Center<br/>Management Account"]
-  admin["Inventory-InfraAdmin"]
-  operator["Inventory-Operator"]
-  readonly["Inventory-ReadOnly"]
+  mg["Mgmt-InfraAdmin / Mgmt-ReadOnly"]
+  sh["Shared-InfraAdmin / Shared-Operator / Shared-ReadOnly"]
+  st["Staging-InfraAdmin / Staging-Operator / Staging-ReadOnly"]
+  mgmt["Management"]
   shared["Shared Services"]
   stg["Staging"]
-  prod["Production"]
-  mgmt["Management"]
+  prod["Production<br/>初期割当なし"]
   user --> idc
-  idc --> admin
-  idc --> operator
-  idc --> readonly
-  admin --> shared
-  admin --> stg
-  admin --> prod
-  admin --> mgmt
-  operator --> stg
-  operator --> prod
-  readonly --> shared
-  readonly --> stg
-  readonly --> prod
-  readonly --> mgmt
+  idc --> mg --> mgmt
+  idc --> sh --> shared
+  idc --> st --> stg
+  idc -. 将来別承認 .-> prod
 ```
 
 公式制約: アカウントインスタンスは Permission Set と、AWS アカウントへのサインインを提供しない。MFA は Identity Center の認証設定で行い、Permission Set 単位では強制できない。
@@ -742,10 +733,10 @@ flowchart TB
 実装時の検討事項:
 
 - 一括請求を使い、全体予算は Management で税込 5,000円として管理する。
-- Cost Explorer で、Management、Shared Services、Staging、Production の費用を分けて見る。
+- Cost Explorerは初回Budgetで有効化しない選択を確認し、不可なら停止。必要時（G-Rpre前）に自動設定・影響を確認し別承認で有効化、UIで各アカウント費用を参照する。有料API等は対象外。
 - 全体予算に加えアカウント別補助予算を設ける。BD-023 STEP4 Aにより暫定補助枠 Management200/Shared300/Staging3500/Production500円、別途組織予備500円を決定。BD-009-TBD-011 は暫定金額決定、正式再見積/実設定は構築前。
-- Budgets の設定通貨、税の含め方、通知先は実環境構築時に確認する。
-- 学習終了時の確認に加え、翌日以降に Cost Explorer で実績を再確認する。
+- M02aで全体1件、M03後M02bでLinked account別4件を管理アカウントに設定・全体枠再確認する。各月次固定予算の50/80/100%実績通知、税/通貨/クレジット・返金の扱い、受信者検証を対象前に確定。実閾値通知は自然発生時に確認し、未実証を追跡（試験のため課金しない）。手動月末見込み判定・既承認の停止方針は継続する。
+- 学習終了時の確認に加え、翌日以降に実績を再確認する（Cost Explorer有効化前はBills等の参照、有効化後はCost Explorer UIも利用）。
 - Organizations、一括請求、Identity Center の追加料金は見込まない。
 
 Shared Services の維持費:
@@ -794,7 +785,7 @@ BD-008 0.1 の 1環境参考値を使う試算。正式判定ではない。ECR 
 実装時の検討事項。実際の構築は承認後である。無断で AWS を起動しない。
 
 1. Management root MFA・契約/クレジットを確認。Paid移行・Organizations操作は別承認後にAll featuresと一括請求を用意する。
-2. 全体予算と通知を先行し、root集中管理を設定後、メンバーアカウントと OU を順次作る。
+2. 全体予算と通知を先行（CE非有効化）、root集中管理を設定後メンバーアカウントとOUを順次作り、補助予算4件と全体枠を確認する。
 3. Identity Center組織インスタンス、MFA、Permission Set割当と監査を検証する。詳細は [BD-024準備計画](aws-management-foundation-plan.md) M00〜M07。
 4. Shared Services に ECR と登録 Role を置く。
 5. Staging の VPC、SG、RDS、EC2、ALB、Secrets、S3、ログを作る。
@@ -983,4 +974,6 @@ BD-023 STEP 1〜6 責任者Aを反映（2026-12-31、STEP 7、責任者最終A�
 初回はStagingのみ、Production未構築。月20課金h、40hは再試算/承認。停止保持目安2,200円。不要ALB/NAT/EIPの承認範囲内削除・データ削除個別承認・保護世代維持、RDS停止から6日以内確認・7日自動起動対策を適用。旧両環境試算は履歴。
 
 ## BD-024 変更管理追補（0.10、レビュー候補）
-責任者A：4アカウント・3OUを維持。既存Management候補の東京Default VPCは既存資産として保持し、新規アプリ資源を置かない。初期Productionは空アカウントのみ、日常作業者の割当なし・必要時のみ別承認。Free plan維持、Paid移行/Organizations・AWS設定は別途実行承認。M00〜M07は[準備計画](aws-management-foundation-plan.md)を正とする。実構築・権限・課金・復旧・通知は未検証。
+責任者A：4アカウント・3OUを維持。既存Management候補の東京Default VPCは既存資産として保持し、新規アプリ資源を置かない。初期Productionはアプリ資源・人の割当なし（Default VPC等の自動生成資源は棚卸し保持、変更削除は別承認）。将来必要時のみ別承認。Free plan維持、Paid移行/Organizations・AWS設定は別途実行承認。M00〜M07は[準備計画](aws-management-foundation-plan.md)を正とする。実構築・権限・課金・復旧・通知は未検証。
+
+最終横断レビューA（F01〜F05）：M00→M01→M02a→M03→M02b→M04〜M07の段階ゲート、G-Rpre/G-Rpost分離を[準備計画](aws-management-foundation-plan.md)で定義。アカウント別Permission Set/グループと初期Production未割当を図表に統合。実設定・実試験は未実施。

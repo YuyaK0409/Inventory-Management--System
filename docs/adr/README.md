@@ -76,7 +76,7 @@ ADR-NNN-短い英語名.md
 
 | Status | 意味 |
 |---|---|
-| Proposed | 提案中。責任者の採用判断前 |
+| Proposed | 提案中。責任者の正式なADR承認前（採用方針が決定済みでも関連設計差分の最終承認待ちを含む） |
 | Accepted | 採用済み |
 | Rejected | 不採用 |
 | Deprecated | 廃止。置き換え先の ADR は無い |
@@ -137,7 +137,7 @@ README の一覧にも、ID、タイトル、Status、関連タスクを載せ�
 | ADR-006 | Backup & Restore と二系統バックアップ | Accepted | BD-018 | [ADR-006-backup-and-restore.md](ADR-006-backup-and-restore.md) |
 | ADR-007 | EC2 から独立したバックアップ監視 | Accepted | BD-019 | [ADR-007-independent-backup-monitoring.md](ADR-007-independent-backup-monitoring.md) |
 | ADR-008 | CI/CD 戦略 | Accepted | BD-020 | [ADR-008-ci-cd-strategy.md](ADR-008-ci-cd-strategy.md) |
-| ADR-009 | Organizationsメンバーrootの集中管理 | Proposed（方針A承認済み、ADR文書レビュー待ち） | BD-024 | [ADR-009](ADR-009-centralized-member-root-access.md) |
+| ADR-009 | Organizationsメンバーrootの集中管理 | Proposed（方針A・最終横断レビュー決定7 A、正式承認待ち） | BD-024 | [ADR-009](ADR-009-centralized-member-root-access.md) |
 
 ## 11. 変更履歴
 
@@ -167,3 +167,5 @@ ADR-001/002/003/004/006 は Proposed のまま、関連設計書の現行版を�
 ## BD-024（2026-12-31）
 
 ADR-009をProposedとして追加。責任者のroot管理方式Aを記録し、ADR文書の個別承認は別。ADR-001〜008のAccepted・歴史的承認記録を保持。
+
+PR #86のF06・決定7 A：関連設計差分Draft・ADR-009 Proposedを維持し、再検証後の責任者の明示最終承認時のみADR-009をAcceptedへ更新する。ADR-001〜008のAcceptedは維持。管理ルール案自体の承認、AWS実行承認、PRマージ、Issue Closeとは独立。

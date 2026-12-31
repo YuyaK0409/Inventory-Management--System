@@ -2,7 +2,7 @@
 
 - 文書ID: BD-DOC-023
 - Version: 1.1
-- Status: Approved（2026-12-31 JST、責任者最終意思決定A、計画・設計成果物正式承認。AWS構築・実試験は別承認） ※ BD-024差分はレビュー候補（既承認基準・意思決定を維持、PR最終承認待ち）。
+- Status: Draft（BD-024改訂差分。方針A・F01〜F06の修正方針A承認済み、最終文書承認待ち。従前版 1.0 Approved の履歴・判断を維持）
 - タスク: BD-023 / WBS 2.23 / [Issue #40](https://github.com/YuyaK0409/Inventory-Management--System/issues/40)
 - 日付: 2026-12-31 JST
 - 対象: 4アカウントの費用管理、初回Stagingのみ、架空データ・小規模検証アプリ。具体的な構築・AWS操作は禁止、実行は別途責任者承認。
@@ -229,4 +229,6 @@ STEP 6 責任者A：机上条件付き合格。S6-F01〜04を本PRで整合し�
 - 本承認はmainへのマージ、Issue Close、AWSリソース作成・起動・削除、実績/Projects更新の許可を含まない。Issue #40 / PR #85はOpenを維持。実行・工程移行は別途判断。
 
 ## 7. BD-024 変更管理追補（1.1、レビュー候補）
-§1・§6はBD-023正式承認時点の履歴。現行のBD-024改定案11.3h、Phase 2B 16.3h、Phase 5 32.8h、全体267.0h、当初257.9hを保持（[WBS](../00_project/wbs.md)）。[BD-024管理基盤準備](aws-management-foundation-plan.md) M00〜M07をR01として追加明確化。Free plan維持、Paid移行・Organizations・Budgetの追加権限や自動有効化は別承認。G02〜G08は未充足、STEP4 No-Go、STEP5未着手。BD-023の計算15/模擬51/手順8件は履歴の机上検証であり、再実行・実試験合格扱いしない。最新東京価格/具体TBD/実権限/通知/停止余力・復元保護は未検証。
+§1・§6はBD-023正式承認時点の履歴。現行のBD-024改定案11.3h、Phase 2B 16.3h、Phase 5 32.8h、全体267.0h、当初257.9hを保持（[WBS](../00_project/wbs.md)）。[BD-024管理基盤準備](aws-management-foundation-plan.md) M00〜M07をR01として追加明確化。Free plan維持、Paid移行・Organizations・Budgetの追加権限や自動有効化は別承認。G02〜G08は未充足、STEP4 No-Go、STEP5未着手。G-M0で契約と限定承認、M01〜M07各段階で前後の判定（M02a→M03→M02b）、G-M7で管理基盤完了、G-Rpreで具体資源の事前条件と対象実行承認、G-Rpostで構築後試験を確認する。管理基盤完成をその構築の事前条件にしない。BD-023の計算15/模擬51/手順8件は履歴の机上検証であり、再実行・実試験合格扱いしない。最新東京価格/具体TBD/実権限/通知/停止余力・復元保護は未検証。
+
+F01/F03 A：全体+補助4件、受信者設定/実通知確認の分離、初回Budget CE非有効化・必要時別承認は[BD-024準備計画](aws-management-foundation-plan.md)を正とする。BD-023の要求上限・停止条件・保護・実証未完了は変更しない。

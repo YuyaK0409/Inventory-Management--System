@@ -3,7 +3,7 @@
 - 文書ID: BD-DOC-022-REG
 - 文書名: 設計指摘登録簿
 - Version: 0.21
-- Status: Approved（2026-12-31、責任者最終意思決定A。基本設計全体の正式承認、残存事項は後続工程へ引継ぎ） ※2026-12-31 BD-023 最終意思決定A：本差分正式承認済み（構築実行は別）。 ※ BD-024差分はレビュー候補（既承認基準・意思決定を維持、PR最終承認待ち）。
+- Status: Draft（BD-024改訂差分。方針A・F01〜F06の修正方針A承認済み、最終文書承認待ち。従前版 0.20 Approved の履歴・判断を維持）
 - タスクID: BD-022 / [Issue #39](https://github.com/YuyaK0409/Inventory-Management--System/issues/39)
 - 作成日: 2026-12-30
 - 親文書: [基本設計レビュー記録](basic-design-review.md)
@@ -692,3 +692,18 @@ S6-F01：運用基準を関連文書に反映、F02：暫定価格・残存・�
 | G02〜G08 | 構築順序M00〜M07・実行別承認 | 契約/Organizations・権限/費用/具体TBD/復元安全余力・実行承認 |
 | WBS/Actual | 11.3h/16.3h/32.8h/267.0h改定案 | 最新Actual・正式再基準化・Projectsは未確認/未更新 |
 TBD・既存Issueの完了・期限は変更しない。STEP4 No-Go、STEP5未着手。
+
+## BD-024 PR #86 最終横断レビュー指摘（2026-12-31）
+
+対象HEAD `224b531d6c20fdbfb0cb52b4a513d1b17c952a7e`、[レビュー指摘](https://github.com/YuyaK0409/Inventory-Management--System/pull/86#issuecomment-8247553396)。責任者の1〜7 Aを反映。以下は設計差分の修正記録で、AWSの実設定・検証を完了したものではない。
+
+| ID | 重要度 | 決定番号（全A） | 指摘 | 修正内容 | 残条件（担当：責任者） |
+|---|---|---|---|---|---|
+| BD-024-F01 | Major | 1 | 管理基盤完成を開始条件とする循環 | G-M0→個別段階→G-M7→G-Rpre/G-Rpost、対象限定G08、事前条件と事後試験の分離 | 契約・個別承認、各段階の実証 |
+| BD-024-F02 | Major | 2 | 共通Permission Setでアカウント別制限を強制できない | アカウント別Set/専用グループ・3論理役割、Production全て初期未割当、Management Operatorなし | 具体Policy/ARN、割当と許可・拒否、復旧 |
+| BD-024-F03 | Major | 3・4 | 全体/補助Budget・通知・Cost Explorerの境界が曖昧 | 全体1＋補助4、50/80/100%、受信者確認と実通知を区別、CEと自動設定は別承認 | 税/為替/費用、通知先、CE副作用、実通知は自然発生時 |
+| BD-024-F04 | Minor | 5 | 初期資源と図の表示が不整合 | Default VPC等自動生成資産は参照棚卸し保持、新規アプリ資源なし、変更削除別承認 | 実資産・依存・費用の棚卸し |
+| BD-024-F05 | Minor | 6 | WBSとIssue・実績の区別不足 | 11.3h案、D00は計画、旧2.2hは文書承認まで維持、#41 Open・Actual未確認 | 最終承認後のIssue概要同期、責任者が次工程前/1月13日の早い方で確認 |
+| BD-024-F06 | Minor | 7 | ADR・変更文書の承認状態が曖昧 | ADR-009 Proposed、変更差分Draft、既承認ADR8件とBD-022/023履歴維持 | 再検証後に責任者が別途正式承認 |
+
+今回の修正は[管理基盤準備計画](aws-management-foundation-plan.md)・関連文書へ反映。残条件は対象ステージのゲートで確認する。既存TBD/Issueを完了扱いにせず期限を保持する。STEP4 No-Go、STEP5未着手、#41 Open、正式文書承認・ADR Accepted・mainマージ・AWS操作・契約変更は未実施。
