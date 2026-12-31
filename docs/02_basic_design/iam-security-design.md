@@ -3,7 +3,7 @@
 - 文書ID: BD-DOC-006
 - 文書名: IAM・Security Group設計書
 - Version: 0.12
-- Status: Draft（BD-024改訂差分。方針A・F01〜F06の修正方針A承認済み、最終文書承認待ち。従前版 0.11 Approved の履歴・判断を維持）
+- Status: Approved（BD-024変更文書、2026-12-31 JST・責任者最終意思決定A、従前版 0.11 Approved の履歴・判断を維持。AWS実行承認ではない）
 - タスクID: BD-006
 - 関連Issue: BD-006（[#23](https://github.com/YuyaK0409/Inventory-Management--System/issues/23)）
 - 根拠: [計画書](../00_project/project-plan.md) 1.2、[WBS](../00_project/wbs.md) 0.8、[リスク](../00_project/risk-register.md) 0.7、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[スコープ](../01_requirements/scope.md) 0.5（Approved）。関連設計の現行版は[基本設計レビュー記録](basic-design-review.md)の最新版一覧を正とする。
@@ -993,7 +993,9 @@ VPC Flow Logs と Reachability Analyzer は初期の障害調査・疎通検証�
 
 既承認方針・仕様は変更せず、終了済み基本設計工程を指すTBDの状態・具体値の期限を訂正。個別管理と残条件は[設計指摘登録簿 STEP 10](design-issue-register.md)を参照。
 
-## BD-024 変更管理追補（0.12、レビュー候補）
+## BD-024 変更管理追補（0.12、正式承認済み）
 §8.4は役割の一般上限でありアカウント別割当・権限によってさらに絞る。Management Operatorなし、ReadOnlyは組織・費用参照のみ。Shared OperatorはECRイメージ一覧確認のみ。StagingのOperatorは対象資源の運用、ReadOnlyは参照のみ、両者の秘密値取得・IAM変更・削除・他環境アクセスは禁止。Productionの日常操作は初期未割当、必要時に別承認。具体のPolicy/ARN/タグ/依存API、シミュレーション・実権限テストは未検証。SSOログアウトのみで既発行Roleセッションが即時失効するとはみなさない。詳細は[BD-024](aws-management-foundation-plan.md)。管理者MFA・日常root禁止の要件は変更しない。
 
 最終横断レビューA：F02/F04の方針を本文に統合。既承認の役割区分・MFA・root集中管理を維持し、具体権限・実設定・セッション/拒否試験は未検証。
+
+BD-024 最終A（2026-12-31 JST、責任者）：Version 0.12 の変更差分を正式承認。対象HEAD `73834987b481c25be53722e957f6e475149d945b`、PR #86、[正式承認記録](basic-design-review.md)。既承認履歴を保持し、残条件を後続ゲートへ引継ぐ。AWS実行・契約変更・mainマージ・Issue Closeは別。

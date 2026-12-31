@@ -2,9 +2,9 @@
 
 - 文書ID: BD-DOC-024-PREP
 - Version: 0.1
-- Status: Draft（責任者のA決定・最終横断レビュー7件Aを反映。最終文書承認待ち、AWS実行承認ではない）
+- Status: Approved（BD-024変更文書、2026-12-31 JST・責任者最終意思決定A。AWS実行承認ではない）
 - 対象: BD-024 / [Issue #41](https://github.com/YuyaK0409/Inventory-Management--System/issues/41) / 2026-12-31 JST
-- 根拠: [環境](environment-design.md)、[IAM](iam-security-design.md)、[費用](aws-cost-design.md)、[BD-023](aws-verification-plan.md)、[WBS](../00_project/wbs.md)、[RTM](requirements-traceability-matrix.md)、[ADR-009案](../adr/ADR-009-centralized-member-root-access.md)
+- 根拠: [環境](environment-design.md)、[IAM](iam-security-design.md)、[費用](aws-cost-design.md)、[BD-023](aws-verification-plan.md)、[WBS](../00_project/wbs.md)、[RTM](requirements-traceability-matrix.md)、[ADR-009](../adr/ADR-009-centralized-member-root-access.md)
 
 ## 1. 決定・事前確認
 
@@ -82,7 +82,7 @@ Organizations、IAM、Identity Center内蔵ディレクトリ、標準予算監�
 
 | ゲート | 前提・判定 | 次に許す範囲 | 現在 |
 |---|---|---|---|
-| G-M0 | G01既承認設計/文書、M00の契約条件・支払/税・既存資産/権限/MFA・管理基盤限定費用見込み・復旧経路・Paid移行承認、G08-M1限定実行承認 | M01のみ | No-Go（Paid移行・実行未承認、文書最終承認待ち） |
+| G-M0 | G01既承認設計/文書、M00の契約条件・支払/税・既存資産/権限/MFA・管理基盤限定費用見込み・復旧経路・Paid移行承認、G08-M1限定実行承認 | M01のみ | No-Go（文書Approved、Paid移行・実行未承認、M00残条件未充足） |
 | G-M1〜G-M6 | 直前の検証を記録し、個別対象・具体権限/費用・依存・復旧/中止条件・G08-M個別承認（M02a→M03→M02b→M04→M05→M06、M06は既定SCP確認のみ。カスタムは別承認） | 次の承認済み管理基盤段階のみ | 未着手 |
 | G-M7 | G02の4アカウント/OU/資産、MFA/SSO/権限・復旧、G03の契約・5予算/受信者設定・既存費用/見込み、監査証跡確認。実通知未発生は未実証として追跡し手動費用確認を継続 | 管理基盤の完了判定のみ | 未充足、G02/G03は未合格 |
 | G-Rpre | G-M7完了、G02/G03再確認（必要なCE有効化を別承認・設定）、G04最新東京単価・全費用/安全余力、G05対象TBD/Policy/依存、G06バックアップ/監視/安全停止の準備・検証計画、G07担当/時間・停止/削除条件と保護、G08-R対象限定実行承認 | 承認済みR02〜R10の次の対象操作のみ、条件変化で停止 | 未充足、R02以降No-Go |
@@ -92,7 +92,7 @@ G02/G03完成証跡はG-M7で判定するため、M01開始前に管理基盤完
 
 ## 6. 計画・証跡
 
-[WBS](../00_project/wbs.md)の11.3h（D00計画枠1.1h＋残作業計画枠10.2h）、Phase 2B 16.3h、Phase 5 32.8h、改定合計267.0h。当初基準257.9h、旧残計画37.2h維持。最新Actualは未確認。最終文書承認後にIssue #41概要を11.3hへ同期、2.2h/2.0hを履歴化。今回の準備計画レビューでは旧承認値を維持し、最新Actual・正式再基準化・Projects値は別管理（担当：責任者、2027-01-13または次の工程移行前の早い方）。
+[WBS](../00_project/wbs.md)の11.3h（D00計画枠1.1h＋残作業計画枠10.2h）、Phase 2B 16.3h、Phase 5 32.8h、改定合計267.0h。当初基準257.9h、旧残計画37.2h維持。最新Actualは未確認。責任者最終Aで11.3hを正式採用し、Issue #41概要へ同期（結果はPR記録参照）、2.2h/2.0hを履歴化。最新Actual・正式再基準化・Projects値は別管理（担当：責任者、2027-01-13または次の工程移行前の早い方）。
 
 段階別証跡は実開始/終了、対象、担当、承認者、費用予測・実績、参照/試験結果、未確認、回復と中断/次回条件を記録。機密・個人情報を記録しない。ユーザー画面による確認・机上・実行結果を分離。RTM既存84要件・214観点・73 Not Run/11 N/Aを維持。
 
@@ -113,3 +113,5 @@ G02/G03完成証跡はG-M7で判定するため、M01開始前に管理基盤完
 - [Default VPC](https://docs.aws.amazon.com/vpc/latest/userguide/default-vpc.html)
 
 変更管理PRの承認・マージ・AWS実行はそれぞれ別。今回の文書に実行済みAWS操作はない。
+
+BD-024 最終A（2026-12-31 JST、責任者）：Version 0.1 の変更差分を正式承認。対象HEAD `73834987b481c25be53722e957f6e475149d945b`、PR #86、[正式承認記録](basic-design-review.md)。既承認履歴を保持し、残条件を後続ゲートへ引継ぐ。AWS実行・契約変更・mainマージ・Issue Closeは別。

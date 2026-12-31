@@ -137,7 +137,7 @@ README の一覧にも、ID、タイトル、Status、関連タスクを載せ�
 | ADR-006 | Backup & Restore と二系統バックアップ | Accepted | BD-018 | [ADR-006-backup-and-restore.md](ADR-006-backup-and-restore.md) |
 | ADR-007 | EC2 から独立したバックアップ監視 | Accepted | BD-019 | [ADR-007-independent-backup-monitoring.md](ADR-007-independent-backup-monitoring.md) |
 | ADR-008 | CI/CD 戦略 | Accepted | BD-020 | [ADR-008-ci-cd-strategy.md](ADR-008-ci-cd-strategy.md) |
-| ADR-009 | Organizationsメンバーrootの集中管理 | Proposed（方針A・最終横断レビュー決定7 A、正式承認待ち） | BD-024 | [ADR-009](ADR-009-centralized-member-root-access.md) |
+| ADR-009 | Organizationsメンバーrootの集中管理 | Accepted（2026-12-31 責任者最終A） | BD-024 | [ADR-009](ADR-009-centralized-member-root-access.md) |
 
 ## 11. 変更履歴
 
@@ -169,3 +169,7 @@ ADR-001/002/003/004/006 は Proposed のまま、関連設計書の現行版を�
 ADR-009をProposedとして追加。責任者のroot管理方式Aを記録し、ADR文書の個別承認は別。ADR-001〜008のAccepted・歴史的承認記録を保持。
 
 PR #86のF06・決定7 A：関連設計差分Draft・ADR-009 Proposedを維持し、再検証後の責任者の明示最終承認時のみADR-009をAcceptedへ更新する。ADR-001〜008のAcceptedは維持。管理ルール案自体の承認、AWS実行承認、PRマージ、Issue Closeとは独立。
+
+### BD-024 最終承認（2026-12-31 JST）
+
+責任者最終AによりADR-009をAcceptedへ更新（対象HEAD `73834987b481c25be53722e957f6e475149d945b`、PR #86）。ADR-001〜008のAcceptedと旧履歴を維持、合計9件Accepted。関連文書11件の正式承認は[正式承認記録](../02_basic_design/basic-design-review.md)参照。管理ルール案自体の正式承認・AWS実行・契約変更・マージ・Issue Closeは別。上記Proposedの記録は承認前の履歴。
