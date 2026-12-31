@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-021-RTM
 - 文書名: 基本要件トレーサビリティマトリクス
-- Version: 1.2
-- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別） ※2026-12-31 BD-023 最終意思決定A：本差分正式承認済み（構築実行は別）。
+- Version: 1.3
+- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別） ※2026-12-31 BD-023 最終意思決定A：本差分正式承認済み（構築実行は別）。 ※ BD-024差分はレビュー候補（既承認基準・意思決定を維持、PR最終承認待ち）。
 - タスクID: BD-021 / [Issue #38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)
 - 作成日: 2026-12-29
 - 親文書: [テスト方針書](test-strategy.md)
@@ -120,7 +120,7 @@ A3 により、テスト実行結果、改善目標の達成状況、リリー�
 | NFR-SEC-003 | DB を直接公開しない | MVP必須 | 0.1 | ネットワーク 0.7 | N/A | N/A | 到達確認 | DB非公開・DBルート・SG・環境間直接到達拒否を確認 | BD-021-TV-010 | Staging、Production | 観点あり・未実装 | Not Run | なし |
 | NFR-SEC-004 | 認証と認可 | MVP必須 | 0.1 | BD-014 1.4 | SCR-AUTH-001 | 保護 API | 結合、E2E | 保護APIは未認証拒否。AdminとStaffの差・認証失効・CSRF・競合を確認。運用専用ヘルスGETは認証不要、業務データ不変。401 challenge、全応答request ID、改名の全セッション失効と試行制限引継ぎ。 | BD-014-TV-008、BD-014-TV-011、BD-012-TV-012、BD-017 観点 15、18、BR-T09、BR-T12、BD-014-TV-014、BD-014-TV-017、BD-014-TV-018、BD-014-TV-019、BD-014-TV-027、BD-014-TV-028、BD-014-TV-029、BD-014-TV-035、BD-014-TV-048、BD-014-TV-077、BD-014-TV-078、BD-014-TV-045、BD-014-TV-046、BD-014-TV-050、BD-014-TV-058、BD-014-TV-080、BD-014-TV-082、BD-014-TV-083、BD-014-TV-065、BD-014-TV-066、BD-014-TV-068、BD-014-TV-084、BD-014-TV-085、BD-014-TV-087、BD-014-TV-088、BD-014-TV-089、BD-014-TV-090、BD-014-TV-091、BD-014-TV-092、BD-014-TV-094、BD-012-TV-017 | Local、CI、Staging | 観点あり・未実装 | Not Run | なし |
 | NFR-SEC-005 | IAM 最小権限 | MVP必須 | 0.1 | IAM 0.10、CI/CD 1.6 | N/A | N/A | 設定確認 | 権限一覧・環境別Role、IMDSv2 hop limit 2の必要主体成功/不要主体拒否、通常Run As権限昇格拒否を確認 | CD-T07、CD-T20、CD-T22、CD-T33、CD-T34、CD-T40、BR-T08、BD-014-TV-093 | AWS | 観点あり・未実装 | Not Run | なし |
-| NFR-SEC-006 | 管理者 MFA | AWS利用開始前の必須 | 0.1 | IAM 0.10 | N/A | N/A | 設定確認 | MFA が有効である。方式の詳細は未決。AWS利用開始前にMFA確認。Phase 2Bも省略不可 | BD-021-TV-004 | AWS | 観点あり・未実装 | Not Run | BD-006-TBD-004 |
+| NFR-SEC-006 | 管理者 MFA | AWS利用開始前の必須 | 0.1 | IAM 0.12 / 環境 0.10 | N/A | N/A | 設定確認 | SSO管理者MFAとManagement root MFA、メンバーroot認証情報なし・集中管理（例外回復時MFA保護・監査・再保護）。具体方式・実設定は未確認。Phase 2Bも省略不可 | BD-021-TV-004 | AWS | 観点あり・未実装 | Not Run | BD-006-TBD-004 |
 | NFR-SEC-007 | 秘密情報を Git に置かない | MVP必須 | 0.1 | CI/CD 1.6 | N/A | N/A | CI | 検査の実行だけでは合格にしない。Git、ログ、Artifacts に秘密情報が含まれていないことを確認する。検出時は遮断し、BD-020 の無効化と再発行を適用する | CD-T11、ML-T02、BD-012-TV-012、BD-014-TV-059、BD-014-TV-064、BD-014-TV-070、BD-014-TV-086 | CI | 観点あり・未実装 | Not Run | なし |
 | NFR-SEC-008 | 長期 AWS キーを使わない | MVP必須 | 0.1 | CI/CD 1.6 | N/A | N/A | CI | Workflow に長期キーが無い | BD-021-TV-005、CD-T40 | CI | 観点あり・未実装 | Not Run | なし |
 | NFR-SEC-009 | 依存関係検査 | 検査実行とBD-020 A5の合格基準はMVP必須 | 0.1 | CI/CD 1.6 | N/A | N/A | CI | 検査が実行される。Critical と High は原則ブロック。両イメージ検査をリリース候補必須とし、Digestと証跡照合。CI依存関係検査とBuild後両イメージの検査を別子ケース、Digest/例外期限/証跡照合 | CD-T11、CD-T13、CD-T31、CD-T32 | CI | 観点あり・未実装 | Not Run | NFR-TBD-013、#77 |
@@ -221,3 +221,6 @@ S9-D01〜10：ADRの個別Acceptedは設計判断の確定でありテストPass
 
 BD-023 STEP 1〜6 責任者Aを反映（2026-12-31、STEP 7、責任者最終Aで正式承認）。既承認版・業務要件の承認履歴を維持し、BD-023差分を正式承認。詳細は [BD-023 検証手順と費用上限](aws-verification-plan.md)。通常4,500円到達時は追加裁量作業見合わせ、5,000円到達時は新規構築・通常起動No-Go。要求上限は税込5,000円以内のまま。Budgets通知は50/80/100%、90%は運用判定のみ。安全停止・保護費用は強制停止で切らない。最新東京公式単価の全件照合/実設定/実請求/実試験未完了、構築は別承認。
 机上レビューB/O/D/W 59件と費用計算15件は [BD-023](aws-verification-plan.md) に分離。関連BR-T05/15、ML-T08/10/18、CD-T24/26、BD-021-TV-007/008の後続実行結果をPassに変更しない。84要件・73 Not Run・11 N/A・既存観点ID維持。
+
+## BD-024 追補（1.3、レビュー候補）
+NFR-SEC-006／BD-021-TV-004の受入条件を[管理基盤準備](aws-management-foundation-plan.md)へ整合。管理者MFA必須条件を変更しない。BD-006-TBD-003/004の方針決定部分と実設定・具体方式を区別。84要件、214観点ID、73 Not Run／11 N/A、必須区分・全実行結果を変更しない。

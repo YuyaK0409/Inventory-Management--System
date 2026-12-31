@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-006
 - 文書名: IAM・Security Group設計書
-- Version: 0.11
-- Status: Approved（個別既承認維持、2026-12-30 STEP 10：TBD状態・期限の整合のみ。実試験・全体承認は別）
+- Version: 0.12
+- Status: Approved（個別既承認維持、2026-12-30 STEP 10：TBD状態・期限の整合のみ。実試験・全体承認は別） ※ BD-024差分はレビュー候補（既承認基準・意思決定を維持、PR最終承認待ち）。
 - タスクID: BD-006
 - 関連Issue: BD-006（[#23](https://github.com/YuyaK0409/Inventory-Management--System/issues/23)）
 - 根拠: [計画書](../00_project/project-plan.md) 1.2、[WBS](../00_project/wbs.md) 0.8、[リスク](../00_project/risk-register.md) 0.7、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[スコープ](../01_requirements/scope.md) 0.5（Approved）。関連設計の現行版は[基本設計レビュー記録](basic-design-review.md)の最新版一覧を正とする。
@@ -84,7 +84,7 @@ IAM は、誰が AWS リソースを操作してよいかを決める。Security
 
 - 最小権限とする。
 - 長期アクセスキーは原則発行しない。
-- ルートユーザーは日常作業に使わない。ルートユーザーにも MFA を付ける。
+- ルートユーザーは日常作業に使わない。Management root MFA必須、メンバーroot認証情報なし・集中管理を基本とする。
 - 構築、運用、参照の権限を分ける。
 - Staging と Production の権限を分ける。
 - AWS の起動と停止は、開発者が明示的に操作する。
@@ -187,7 +187,7 @@ flowchart TB
 - Permission Set を用途ごとに設計する。
 - MFA を使う。
 - ルートユーザーは日常作業に使わない。
-- ルートユーザーにも MFA を付ける。
+- Management root MFA必須。メンバーrootは認証情報なし・集中管理、例外時のみ承認・時限付き回復・保護・監査・再保護。
 - 長期アクセスキーは原則発行しない。
 
 名称案:
@@ -208,9 +208,9 @@ flowchart TB
 
 未決:
 
-- Organizations と Identity Center 組織インスタンス、内蔵ディレクトリは BD-009 で決定済み（BD-006-TBD-001 / 002）。
-- セッション時間。BD-006-TBD-003
-- MFA の方式詳細。NFR-SEC-006 は方式の詳細を基本設計としている。BD-006-TBD-004
+- Organizations と Identity Center 組織インスタンス、内蔵ディレクトリは BD-009 で決定済み（BD-006-TBD-001 / 002）。実設定は未実施。
+- Permission Set各1hは方針決定済み。設定・実セッション確認はBD-006-TBD-003。
+- MFA 必須・パスキー等優先は方針決定済み。登録方式・復旧・実設定はBD-006-TBD-004（NFR-SEC-006）。
 
 ## 6. IAM Role一覧
 
@@ -772,7 +772,7 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 
 | 項目 | 確認内容 |
 |---|---|
-| MFA | 管理者のサインインで MFA が求められる。ルートユーザーでも MFA が求められる |
+| MFA | 管理者のSSO認証でMFA必須、Management root MFA、メンバーroot認証情報なし・集中管理を確認。例外回復時はMFA保護・監査・再保護。実試験未実施 |
 | ログ参照 | Operator と ReadOnly はログを参照できる。ReadOnly は起動・停止ができない |
 | ReadOnly | 起動・停止・Session Manager が拒否される |
 | Operator | IAM 変更と NAT Gateway 削除が拒否される |
@@ -882,8 +882,8 @@ ECR からイメージを取得するとき、レジストリ本体に加えて�
 | NFR-TBD-017 | 保留した CD を起動のたびに再承認するか | プロジェクト責任者 | 決定済み BD-020：Staging再検証後再開、Production改めて手動判断 |
 | BD-006-TBD-001 | Organizations と Identity Center 組織インスタンス | プロジェクト責任者 | 決定済み BD-009 |
 | BD-006-TBD-002 | Identity Center 内蔵ディレクトリ | プロジェクト責任者 | 決定済み BD-009 |
-| BD-006-TBD-003 | Permission Set のセッション時間 | プロジェクト責任者 | 構築前 |
-| BD-006-TBD-004 | MFA の方式詳細。NFR-SEC-006 | プロジェクト責任者 | 構築前 |
+| BD-006-TBD-003 | Permission Set各1h決定済み、設定・実セッション確認 | プロジェクト責任者 | 構築前 |
+| BD-006-TBD-004 | MFA必須・パスキー等優先決定済み、具体登録方式・復旧・実設定/試験。NFR-SEC-006 | プロジェクト責任者 | 構築前 |
 | BD-006-TBD-005 | 一時認証情報の有効期限 | プロジェクト責任者 | 構築前 |
 | BD-006-TBD-006 | 秘密情報のローテーション | プロジェクト責任者 | 既決暗号化方針維持。具体ローテーション値・手順は構築前 |
 | BD-006-TBD-007 | Session Manager のログ保存と KMS | プロジェクト責任者 | BD-019方針を参照し、ログ保存先・KMS具体設定は構築前 |
@@ -987,3 +987,6 @@ VPC Flow Logs と Reachability Analyzer は初期の障害調査・疎通検証�
 ### STEP 10 関連改訂（0.11、2026-12-30）
 
 既承認方針・仕様は変更せず、終了済み基本設計工程を指すTBDの状態・具体値の期限を訂正。個別管理と残条件は[設計指摘登録簿 STEP 10](design-issue-register.md)を参照。
+
+## BD-024 変更管理追補（0.12、レビュー候補）
+§8.4は役割の一般上限でありアカウント別割当・権限によってさらに絞る。Management Operatorなし、ReadOnlyは組織・費用参照のみ。Shared OperatorはECRイメージ一覧確認のみ。StagingのOperatorは対象資源の運用、ReadOnlyは参照のみ、両者の秘密値取得・IAM変更・削除・他環境アクセスは禁止。Productionの日常操作は初期未割当、必要時に別承認。具体のPolicy/ARN/タグ/依存API、シミュレーション・実権限テストは未検証。SSOログアウトのみで既発行Roleセッションが即時失効するとはみなさない。詳細は[BD-024](aws-management-foundation-plan.md)。管理者MFA・日常root禁止の要件は変更しない。
