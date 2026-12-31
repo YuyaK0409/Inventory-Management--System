@@ -1,15 +1,15 @@
 # Phase 3 開発基盤・品質基盤構築計画
 
-- Version: 1.0
-- Status: Approved（Phase 3差分、2026-12-31 JST・責任者STEP 6全7件A、静的再検証済み。従前承認と履歴を維持。AWS実行/マージ/工程移行承認ではない）
+- Version: 1.1
+- Status: Approved（Phase 3差分、2026-12-31 JST・責任者STEP 6全7件A、静的再検証済み。従前承認と履歴を維持。AWS実行/マージ/工程移行承認ではない）。INF-001追記差分も2026-12-31 JST STEP 5全5件A・静的再検証合格でApproved。
 - 管理: #87、[WBS](../00_project/wbs.md)、[計画書](../00_project/project-plan.md)、[意思決定記録](phase3-decision-review.md)、[ADR-010](../adr/ADR-010-development-quality-foundation.md)
 
 ## 範囲・着手条件
 Phase 2B BD-024/#41・BD-025/#42はOpen/No-Go。AWS非依存のINF-001〜017を部分先行する。変更PR承認・マージ、INF登録と前提確認後に原則1件ずつFS・High優先で着手。Phase 3全体の正式完了とPhase 4移行にはPhase 2Bの再判定と責任者判断が必要。AWS作成・変更・削除、契約変更、AWS CD実行禁止。実際のAWS管理・費用・認証条件は既承認計画に従う。計画38.5h、週5h未満、予備追加なし。
 
 ## 開発環境と依存管理
-- INF-001でOS/Dockerの利用可否、Python 3.14/Node 24 LTS/Next 16/React 19系/PostgreSQL 17、FastAPI/Pydantic v2/SQLAlchemy 2.x/Alembicの具体版と互換性を確認。PostgreSQL 17.12は候補で、実利用可能・セキュリティと互換性を確認する。変更必要時は責任者判断。
-- uv.lock と package-lock.json を追跡し、uv sync --locked / npm ci で再現。コンテナタグ・digestを固定、latestの無条件使用なし。WindowsならDocker/WSL2可否を確認（OS未確認）。
+- INF-001はOS/Dockerの利用可否、承認済みPython 3.14/Node 24 LTS/Next 16/React 19系/PostgreSQL 17、FastAPI/Pydantic v2/SQLAlchemy 2.x/Alembicの具体版と互換性を確認する。2026-12-31の責任者STEP 4/5 Aに基づくApproved差分は[技術バージョン一覧](development-versions.md)・[構築手順](development-environment-setup.md)・[検証記録](inf-001-verification.md)を参照。PostgreSQL 17.12はバイナリ起動確認済み、DB接続・イメージセキュリティは後続。変更必要時は責任者判断。
+- uv.lock と package-lock.json を追跡し、uv sync --locked / npm ci で再現。コンテナタグ・digestを固定、latestの無条件使用なし。Windows/WSL2 Docker Desktopの実測、一時lockによるWindows/Linux依存再現・既知脆弱性検査をINF-001で確認済み（製品lock・製品検査は後続）。
 - backend/app, backend/tests, backend/migrations, frontend/src, frontend/tests, generated, docs, .github/workflows, compose.yaml, .env.example を基本とする。実秘密は登録禁止、サンプルのみ。DBは実PostgreSQL、必要時のみloopback接続。frontend/backend/dbのhealth/readiness、同一origin /api/v1/* をパス変換なしで内部へ転送。認証・Cookie/CSRF・サーバー実行時設定と分離維持。
 
 ## 品質・CI基盤
@@ -25,7 +25,7 @@ INF-017でローカルクリーン再現・正常/異常検査・CIゲート実�
 ## 未決・管理
 | 項目 | 担当 | 確認点 |
 |---|---|---|
-| 各パッチ・digest・互換性・実OS | 責任者/実装担当 | INF-001 |
+| 各パッチ・digest・互換性・実OS | 責任者/実装担当 | INF-001 STEP 4 A・実測済み、STEP 5成果物承認済み、完了処理は別。PostgreSQL実DB/OS-arch確認と製品検査はINF-005/015等 |
 | 具体テスト子ID・証跡配置 | 責任者/QA | INF-013 |
 | GitHub設定権限・費用・保護実証 | 責任者 | INF-016、設定前に別承認 |
 | 長期証跡設定・実AWS/CD | 責任者 | AWS構築前別承認 |
@@ -66,3 +66,9 @@ F06：CI Artifacts原則14日。INF-013で期限前の必要証跡の選別・�
 | INF-015 | 検査設定・SBOM/Provenance | 検査成功/失敗を確認、両イメージ・Digest紐付け、Critical/High拒否・例外記録 | 016 |
 | INF-016 | ci-gate/Ruleset確認・Attestation/ CD設計 | 必須success以外/未報告拒否と信頼/Digest検証、利用不可は未完記録、保護変更別承認、移行終了責任者判断 | 017 |
 | INF-017 | 基盤レビュー/証跡・引継ぎ | クリーン再現・全適用必須検査/証跡を確認、未完はBlock/引継ぎ。製品合格・Phase4正式移行は別 | 責任者の基盤候補判定 |
+
+## INF-001 STEP 4/5 差分（2026-12-31 JST・Approved）
+
+責任者STEP 4全4件A、STEP 5全5件A。採用版・構築手順・検証記録は上記3文書を正とする。修正・再検証後に成果物を正式承認、承認記録は検証記録を参照。既承認のPhase 3全体計画1.0・F01〜F06・FS/見積・RTM・AWS制約を維持。実測は一時環境に限定、正式lock/実アプリ/DB/CI/イメージ品質は後続タスクで判定。INF-001完了まではINF-002未着手。mainマージ、Issue Close、AWS操作・契約変更なし。
+
+改訂履歴：1.0（Phase 3 STEP 6承認）→1.1（INF-001 STEP 5差分正式承認。計画・工数・FS・既承認受入条件は維持）。
