@@ -7,9 +7,9 @@
 
 ## 2. ステータス
 
-Proposed
+Accepted
 
-関連設計書は `backup-recovery-design.md` Version 0.2、Status Draft である。設計書の最終承認前に Accepted にはしない。
+2026-12-30、責任者が BD-022 STEP 9 の A を選択し、現行の承認済み設計との静的照合に基づき本 ADR を個別承認した。以前の Proposed は履歴。基本設計全体の正式承認、実装・実試験とは別。
 
 ## 3. 作成日
 
@@ -17,7 +17,7 @@ Proposed
 
 ## 4. 意思決定日
 
-未記入
+2026-12-30（ADR 個別Accepted日。従前の方式選択日・文書承認日とは別）
 
 ## 5. 関連タスク・Issue
 
@@ -25,7 +25,7 @@ Proposed
 - Issue: BD-018（[#35](https://github.com/YuyaK0409/Inventory-Management--System/issues/35)）
 - Pull Request: BD-018 設計書（[#72](https://github.com/YuyaK0409/Inventory-Management--System/pull/72)）
 - 関連要件: NFR-REC-001〜006、NFR-AVL-005、NFR-OPS-001、NFR-OPS-007、NFR-OPS-011、NFR-SEC-002、NFR-SEC-005、NFR-CST-001
-- 変更管理: 関連文書への本文反映は BD-CHANGE-007 候補。起票は未実施
+- 変更管理（当初記録）: 関連文書への本文反映は BD-CHANGE-007 候補。起票は未実施
 
 ## 6. 背景・課題
 
@@ -52,12 +52,10 @@ RDS の自動バックアップと手動スナップショットは AWS 管理�
 
 ## 9. 採用した方針
 
-- DR 戦略は Backup & Restore とする
-- RDS 自動バックアップ 7日と PITR、手動スナップショットを使う
-- `pg_dump` Custom Format のフル論理バックアップを、環境別 S3 に置く
-- 通常世代は `daily/`、保護世代は `protected/` とする
-- 取得成功・ハッシュ確認と、実復元試験による復旧確認を区別する
-- 初期の復旧は手動 Runbook とする
+- Backup & Restore：RDS 自動バックアップ7日・PITR/手動スナップショットと、環境別 S3 の pg_dump Custom Format フル論理バックアップを区別する。daily/ と protected/、最後の正常保護世代を保持。
+- RPO24時間は通常稼働中の必須条件、RTO4時間は改善目標。稼働中20時間ごとに自動取得を予定し、限定再試行、停止前・重要変更前の成功確認、独立監視を行う。猶予・監視遅延込みで RPO 上限前通知。
+- 取得/保護/削除/復元権限を分離し、構築手順から DB ロール・GRANT を復元（pg_dumpall は補助）。復元後認証状態と権限を照合、全セッション失効、疑義があればアクセス保留、旧認証情報復活を防ぐ。
+- メンテナンス中の新規業務更新は503 MAINTENANCE_MODE。バックアップ成功と実復元成功は別。具体ロール、版、猶予・復元切替、保存設定は BD-018/019/020 の期限で責任者が確定。実復元は Phase 2B/5、未実施。
 
 ## 10. 採用理由
 
@@ -98,6 +96,18 @@ Backup & Restore は、単一サーバー、学習時のみ稼働、税込 5,000
 
 ## 15. 関連設計書
 
+| 文書 | STEP 9 現行版・状態 |
+|---|---|
+| [backup-recovery-design.md](../02_basic_design/backup-recovery-design.md) | 1.1 Approved |
+| [aws-service-selection.md](../02_basic_design/aws-service-selection.md) | 0.6 Approved |
+| [compute-storage-design.md](../02_basic_design/compute-storage-design.md) | 0.7 Approved |
+| [non-functional-requirements.md](../01_requirements/non-functional-requirements.md) | 1.0 Approved |
+| [ADR-001](ADR-001-inventory-movement-history.md) | Accepted |
+| [ADR-002](ADR-002-api-idempotency.md) | Accepted |
+| [ADR-004](ADR-004-postgresql-session-authentication.md) | Accepted |
+
+### 過去の参照版・関連性（当初の記録、最新の状態ではない）
+
 | 文書 | Version | Status | 扱い |
 |---|---|---|---|
 | [backup-recovery-design.md](../02_basic_design/backup-recovery-design.md) | 0.2 | Draft | 本 ADR の関連設計書 |
@@ -107,6 +117,7 @@ Backup & Restore は、単一サーバー、学習時のみ稼働、税込 5,000
 | [ADR-001](ADR-001-inventory-movement-history.md) | — | Proposed | 履歴保全 |
 | [ADR-002](ADR-002-api-idempotency.md) | — | Proposed | 復元後の冪等性 |
 | [ADR-004](ADR-004-postgresql-session-authentication.md) | — | Proposed | 復元後のセッション |
+
 
 ## 16. 後続タスクへの影響
 
@@ -132,3 +143,21 @@ Backup & Restore は、単一サーバー、学習時のみ稼働、税込 5,000
 | 日付 | 内容 |
 |---|---|
 | 2026-12-29 | 初版。Status は Proposed。関連設計書は BD-018 の backup-recovery-design.md 0.2 Draft |
+
+## BD-022 STEP 7-C 現行文書との照合（2026-12-30）
+
+バックアップ0.3・監視1.1-draft・CI/CD1.1-draft・RTM0.5を参照。7日保持と最後の正常保護世代、RPO24時間、独立監視20時間取得予定/1時間確認・停止前成功条件はBD-018/019の決定。#73/#75、実復元試験はPhase 2B/5。ADR個別採否は未実施。
+
+既存Status Proposed、未記入承認日を維持する。今回の記録は文書の正式承認・ADR Acceptedを意味しない。
+
+## BD-022 STEP 8-D 整合更新（2026-12-30）
+
+メンテナンスの新規業務更新拒否は503 MAINTENANCE_MODE（再開既知ならRetry-After）。具体切替/ドレイン方式と復元試験は後続。ADRはProposed維持。
+
+## BD-022 STEP 8-G（2026-12-30）
+
+BD-018 1.0 Approved（STEP 8-G）を参照。稼働中20h自動取得・限定再試行、停止前/変更前成功確認、権限分離、構築手順からDBロール再構築、復元後認証状態照合。ADR個別採否は別枠のためProposedを維持。
+
+## BD-022 STEP 9（2026-12-30）
+
+二系統バックアップ、20h予定／RPO24h、権限分離、保護世代、復元後の全セッション失効・照合と503契約を採用。#73/#75。 現行の仕様と版は[レビュー記録](../02_basic_design/basic-design-review.md)・[RTM](../02_basic_design/requirements-traceability-matrix.md)を参照。既存の比較・旧版/Proposed/起票前の記録は履歴。担当・期限は設計指摘登録簿と各承認済み設計のTBDを維持する。実装、実試験、全体正式承認は未実施。

@@ -2,14 +2,14 @@
 
 - 文書ID: BD-DOC-017
 - 文書名: 納品完了・超過入庫基本設計書
-- Version: 1.0
-- Status: Approved（2026-12-29。最終レビューの完了を受け、プロジェクト責任者が承認した）
+- Version: 1.1
+- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別）
 - タスクID: BD-017 / WBS 2.17 / [Issue #34](https://github.com/YuyaK0409/Inventory-Management--System/issues/34)
 - 作成日: 2026-12-29
 - 承認日: 2026-12-29
-- 基準: [計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.4、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[システム構成](system-architecture.md) 0.3、[DB設計](database-design.md) 1.0、[認証・認可](authentication-authorization-design.md) 1.0、[権限マトリクス](permission-matrix.md) 1.0、[発注の境界定義](purchase-order-boundary.md) 1.0（以上、承認済みまたは Approved）
-- 参照 Draft: [在庫設計](inventory-design.md) 0.2、[API設計](api-design.md) 0.1、[openapi.yaml](openapi.yaml) 0.1.0、[画面基本設計](screen-design.md) 0.2、[画面一覧](screen-list.md) 0.2、[画面遷移](screen-transition.md) 0.2
-- ADR: [ADR-005](../adr/ADR-005-over-receipt-rejection.md) は Accepted。[ADR-001](../adr/ADR-001-inventory-movement-history.md)、[ADR-002](../adr/ADR-002-api-idempotency.md)、[ADR-003](../adr/ADR-003-openapi-contract.md)、[ADR-004](../adr/ADR-004-postgresql-session-authentication.md) は Proposed
+- 基準: [計画書](../00_project/project-plan.md) 1.3、[WBS](../00_project/wbs.md) 0.9、[リスク登録簿](../00_project/risk-register.md) 0.7、[スコープ](../01_requirements/scope.md) 0.5、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[システム構成](system-architecture.md) 0.6、[DB設計](database-design.md) 1.2、[認証・認可](authentication-authorization-design.md) 1.4、[権限マトリクス](permission-matrix.md) 1.4、[発注の境界定義](purchase-order-boundary.md) 1.1（以上、承認済みまたは Approved）
+- 当初参照 Draft（履歴、現行承認状態は最新版一覧）: [在庫設計](inventory-design.md) 0.2、[API設計](api-design.md) 0.1、[openapi.yaml](openapi.yaml) 0.1.0、[画面基本設計](screen-design.md) 0.2、[画面一覧](screen-list.md) 0.2、[画面遷移](screen-transition.md) 0.2
+- ADR: [ADR-005](../adr/ADR-005-over-receipt-rejection.md) は Accepted。[ADR-001](../adr/ADR-001-inventory-movement-history.md)、[ADR-002](../adr/ADR-002-api-idempotency.md)、[ADR-003](../adr/ADR-003-openapi-contract.md)、[ADR-004](../adr/ADR-004-postgresql-session-authentication.md) は Accepted
 - 変更管理: [BD-CHANGE-006 / Issue #71](https://github.com/YuyaK0409/Inventory-Management--System/issues/71)。関連文書への本文反映は未完了
 
 本書は BD-017 の納品完了と超過入庫の基本設計である。WBS と Issue #34 の完了条件は、責任者が SCOPE-TBD-007 の採用または保留を記録することである。アプリケーション実装、DB Migration、AWS 操作は対象外である。
@@ -277,7 +277,7 @@ stateDiagram-v2
 | `inventory_movements` | 入庫成功時の履歴。記録方式は BD-011 |
 | `idempotency_keys` | API 設計 0.1 の追加案。DB 設計 1.0 には未反映。BD-012-TBD-005 |
 
-履歴の記録方式は BD-011 に従う。在庫設計 0.2 は Draft であり、ADR-001 は Proposed である。本書はその Draft を参照し、確定済みとは書かない。
+履歴の記録方式は BD-011 在庫1.0・DB1.2、ADR-001 Acceptedに従う。
 
 在庫設計 0.2 の案では、入庫成功時に `on_hand` と `available` の履歴を `reason = receipt` で登録し、`receipt_id` を設定する。`receipts` 1 行を 1 業務操作とする。BD-011-POL-001。失敗と ROLLBACK では履歴を残さない。
 
@@ -471,7 +471,7 @@ BD-017-D05 による。分離レベルは READ COMMITTED を基本とする。
 
 ## 12. 冪等性・リトライ・結果不明時の対応
 
-冪等性の正本候補は API 設計 0.1 第7節と第9節、ADR-002（Proposed）である。画面の再送は画面設計 0.2 第14節である。いずれも Draft または Proposed であり、本書の参照だけでは契約確定にしない。BD-018 の復旧設計書は、本時点では未作成である。
+冪等性の正本は API設計・OpenAPI、ADR-002 Accepted。画面の再送は承認済み画面設計、復元後の扱いはBD-018を正とする。
 
 ### 12.1 スコープと再送の扱い
 
@@ -759,7 +759,7 @@ BD-017-D08 の項目は、方向だけを残す。
 | BD-004-TBD-008 | 同上。システム構成本文は今回閉じない。反映は Issue #71 |
 | BD-012-TBD-005 | 冪等性テーブルの DB 反映。本書では解消しない |
 | BD-012-TBD-006 | ハッシュ正規化、期限削除、復元時の扱い。本書では解消しない |
-| BD-012-TBD-009 | 在庫設計 0.2 Draft と ADR-001 Proposed。本書では解消しない |
+| BD-012-TBD-009 | 在庫1.0 Approved・ADR-001 STEP 9 Accepted。実試験は別 |
 | NFR-TBD-016 | 同一入出庫の条件は BD-021。本書では解消しない |
 | BD-010-TBD-008 | 販売可能在庫の VIEW。本書では解消しない |
 | SCOPE-TBD-008 | 履歴の記録単位。BD-011 のまま。本書では解消しない |
@@ -839,3 +839,11 @@ WBS と Issue #34 の完了条件は、責任者が SCOPE-TBD-007 の採用ま�
 | 0.1 | 2026-12-29 | 初版 Draft。BD-017-D01〜D09、数量定義、納品完了、超過入庫、排他制御、冪等性、テスト観点、変更管理案を記載した |
 | 0.2 | 2026-12-29 | PR #70 の M-01、M-02、m-01〜m-03 を反映した。操作者 `users` 行ロック、結果不明時の再送禁止、同時入庫の期待結果、冪等性スコープ、手動運用対策、変更管理 Issue 案を更新した |
 | 1.0 | 2026-12-29 | 最終レビューの完了を受け、プロジェクト責任者が承認した。SCOPE-TBD-007 の採用決定、ADR-005、Issue #71 へのリンクを記録した。設計内容は 0.2 から変えていない。関連文書への本文反映は未完了 |
+
+## BD-022 STEP 8-D 整合更新（2026-12-30）
+
+承認済み1.0の納品・超過拒否の業務仕様は変更なし。現行DB 1.1、在庫1.0、API 1.0、OpenAPI 1.0.0に接続。入庫応答には発注明細IDに加えpurchase_order_id、received_byと現在のreceived_by_display_nameを返す（成功キー再送は保存結果）。発注登録もキー必須、1伝票の明細は1〜100件。認証→キー→発注ヘッダ→対象明細→在庫順、超過拒否と既存キー再送の優先順位は維持。参照整合のみ、旧版承認履歴を維持し、実装・結合試験は未実施。
+
+## BD-022 STEP 9（2026-12-30）
+
+既承認仕様の本文・要件ID・API契約・テスト実行状態は維持。ADR-001〜008は個別Accepted。過去のDraft/Proposedの記載、当初の版や起票前の記録は当時の履歴。現行参照は[基本設計レビュー記録](basic-design-review.md)、未決と実設定・実試験の区分は[設計指摘登録簿](design-issue-register.md)を正とする。

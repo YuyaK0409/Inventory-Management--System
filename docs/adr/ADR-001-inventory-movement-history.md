@@ -7,9 +7,9 @@
 
 ## 2. ステータス
 
-Proposed
+Accepted
 
-`inventory-design.md` は Version 0.2、Status は Draft である。Issue #28 は CLOSED、PR #59 は MERGED だが、設計書の Version 1.0 承認記録は確認できない。そのため本 ADR は Proposed とする。
+2026-12-30、責任者が BD-022 STEP 9 の A を選択し、現行の承認済み設計との静的照合に基づき本 ADR を個別承認した。以前の Proposed は履歴。基本設計全体の正式承認、実装・実試験とは別。
 
 ## 3. 作成日
 
@@ -17,7 +17,7 @@ Proposed
 
 ## 4. 意思決定日
 
-未記入。責任者による ADR 採用日、および BD-011 設計書の正式承認日は、本作成時点では確認できない。
+2026-12-30（ADR 個別Accepted日。従前の方式選択日・文書承認日とは別）
 
 ## 5. 関連タスク・Issue
 
@@ -25,7 +25,7 @@ Proposed
 - Issue: BD-011（[#28](https://github.com/YuyaK0409/Inventory-Management--System/issues/28)）。BD-012（[#29](https://github.com/YuyaK0409/Inventory-Management--System/issues/29)）。BD-021（[#38](https://github.com/YuyaK0409/Inventory-Management--System/issues/38)）
 - Pull Request: BD-011 設計書（[#59](https://github.com/YuyaK0409/Inventory-Management--System/pull/59)）。本 ADR の Pull Request は未作成
 - 関連要件: FR-010、EX-01、スコープ第4.5節、SCOPE-TBD-008、NFR-REL-001、NFR-SEC-010
-- 変更管理: `database-design.md` 1.0 への反映は未実施。変更管理 Issue の起票は別承認。候補名として設計書に BD-CHANGE-002 があるが、Issue としては存在しない
+- 変更管理（当初記録）: `database-design.md` 1.0 への反映は未実施。変更管理 Issue の起票は別承認。候補名として設計書に BD-CHANGE-002 があるが、Issue としては存在しない
 
 ## 6. 背景・課題
 
@@ -106,7 +106,7 @@ BD-010 1.0 第15節と NFR-REL-001 が既に置いている方針:
 
 ## 9. 採用した方針
 
-以下は `inventory-design.md` 0.2 の Decision 01〜06、BD-011-POL-001、BD-011-POL-002、および BD-010 1.0 の維持方針である。設計書が Draft であるため、本 ADR 上も Proposed の方針として記録する。
+在庫設計1.0、DB1.2の承認済み方針を採用する。STEP 9でADRを個別Acceptedとする。
 
 ### 9.1 記録単位
 
@@ -214,7 +214,7 @@ UUID 以外の Operation ID 形式、履歴専用の別データベース、ア�
 
 | リスク | 対策 |
 |---|---|
-| 設計書 Draft の方針を、承認済み仕様と誤読する | 本 ADR は Proposed。設計書 1.0 と ADR の Accepted は責任者判断後 |
+| 承認済み設計と実装・実試験を混同する | 在庫1.0・DB1.2を正本とし、実試験は別に記録 |
 | `database-design.md` 1.0 と BD-011 の履歴定義が食い違ったまま実装する | 変更管理の承認まで、DB 設計書 1.0 を承認済み仕様の正とする。反映は別作業 |
 | 履歴行の一部だけ登録される | 同一トランザクションと ROLLBACK。テストで BD-011-CHK-007 を確認する |
 | 同一操作・同一商品・同一数量区分の重複 | UNIQUE `(operation_id, product_id, quantity_type)` |
@@ -224,6 +224,19 @@ UUID 以外の Operation ID 形式、履歴専用の別データベース、ア�
 | Issue #28 の CLOSED を、設計承認と取り違える | 進捗と文書 Status を分けて扱う。最終レビュー時に揃える |
 
 ## 15. 関連設計書
+
+| 文書 | STEP 9 現行版・状態 |
+|---|---|
+| [在庫管理・在庫変更履歴基本設計書](../02_basic_design/inventory-design.md) | 1.0 Approved |
+| [データベース基本設計書](../02_basic_design/database-design.md) | 1.2 Approved |
+| [システム構成設計書](../02_basic_design/system-architecture.md) | 0.6 Approved |
+| [機能要件](../01_requirements/functional-requirements.md) | 0.7 Approved |
+| [非機能要件](../01_requirements/non-functional-requirements.md) | 1.0 Approved |
+| [スコープ](../01_requirements/scope.md) | 0.5 Approved |
+| [WBS](../00_project/wbs.md) | 0.9 Approved |
+| [プロジェクト計画書](../00_project/project-plan.md) | 1.3 Approved |
+
+### 過去の参照版・関連性（当初の記録、最新の状態ではない）
 
 | 資料 | Version / Status | 本 ADR での位置づけ |
 |---|---|---|
@@ -237,6 +250,7 @@ UUID 以外の Operation ID 形式、履歴専用の別データベース、ア�
 | [プロジェクト計画書](../00_project/project-plan.md) | 1.1 承認済み | ADR の置き場は `docs/adr/` |
 
 本 ADR の作成では、上記の既存文書は更新していない。
+
 
 ## 16. 後続タスクへの影響
 
@@ -274,3 +288,17 @@ WBS 0.5 に ADR 専用タスクは無い。本 ADR の作成は、BD-011 の判�
 | 日付 | 内容 |
 |---|---|
 | 2026-12-24 | 初版。BD-011 設計書 0.2 Draft の方針を Proposed として記録した。既存の承認済み設計書は更新していない |
+
+## BD-022 STEP 7-C 現行文書との照合（2026-12-30）
+
+数量区分ごとに変更された数量だけ履歴登録、業務データ・履歴の同一トランザクションと操作者ロック、再取消不変は在庫0.4・DB1.1-draft.3・RTM0.5参照。#83を管理先とし、文書承認後に個別採否判断。
+
+既存Status Proposed、未記入承認日を維持する。今回の記録は文書の正式承認・ADR Acceptedを意味しない。
+
+## BD-022 STEP 8-D 整合更新（2026-12-30）
+
+在庫設計1.0、DB1.1の履歴記録単位・8組合せCHECK、Operation ID、再取消不変を個別承認。ADR自体はProposedを維持。
+
+## BD-022 STEP 9（2026-12-30）
+
+在庫1.0・DB1.2の変更数量区分別履歴、8組合せCHECK、Operation ID（冪等性キーとは別）、操作者→冪等性→業務ロック（適用時）、在庫・履歴同一トランザクション、再取消不変を採用。具体DDL・競合試験は詳細設計/実装。#83。 現行の仕様と版は[レビュー記録](../02_basic_design/basic-design-review.md)・[RTM](../02_basic_design/requirements-traceability-matrix.md)を参照。既存の比較・旧版/Proposed/起票前の記録は履歴。担当・期限は設計指摘登録簿と各承認済み設計のTBDを維持する。実装、実試験、全体正式承認は未実施。

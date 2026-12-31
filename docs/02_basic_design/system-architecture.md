@@ -2,14 +2,14 @@
 
 - 文書ID: BD-DOC-004
 - 文書名: システム構成設計書
-- Version: 0.3
-- Status: 承認済み（2026-12-19）。未決は完了にしない。0.2 は RV-BD004-001〜RV-BD004-006 を反映した
+- Version: 0.7
+- Status: Approved（個別既承認維持、2026-12-30 STEP 10：TBD状態・期限の整合のみ。実試験・全体承認は別）
 - タスクID: BD-004
 - 関連Issue: BD-004（[#21](https://github.com/YuyaK0409/Inventory-Management--System/issues/21)）
-- 根拠: [プロジェクト計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.3、[AWSサービス選定書](aws-service-selection.md) 0.3 承認済み、[AWS基礎学習メモ](learning/aws-fundamentals.md)、[ネットワーク基礎学習メモ](learning/network-fundamentals.md)
+- 根拠: [計画書](../00_project/project-plan.md) 1.2、[WBS](../00_project/wbs.md) 0.8、[リスク](../00_project/risk-register.md) 0.7、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[スコープ](../01_requirements/scope.md) 0.5（Approved）。関連設計の現行版は[基本設計レビュー記録](basic-design-review.md)の最新版一覧を正とする。
 - 作成日: 2026-12-19
 
-本書は BD-004 の構成設計書である。WBS の完了条件は、単一障害点と、学習時のみ稼働が図で読めることである。成果物の中心は構成図である。2026-12-19 にプロジェクト責任者が承認した。未決は完了にしない。CIDR、ポートの正式値、Security Group、認証方式、テーブル定義、API 仕様は後続タスクで決める。AWSリソースの作成、アプリケーション、Docker、Terraform の実装は対象外である。
+本書は BD-004 の構成設計書である。WBS の完了条件は、単一障害点と、学習時のみ稼働が図で読めることである。成果物の中心は構成図である。2026-12-19 にプロジェクト責任者が承認した。未決は完了にしない。CIDR・ポート・SG・認証方式は後続設計で決定済み。テーブル定義・API契約の個別承認は後続。AWSリソースの作成、アプリケーション、Docker、Terraform の実装は対象外である。
 
 文中の区分は次のとおりとする。
 
@@ -78,7 +78,7 @@ AWS サービスは、[AWSサービス選定書](aws-service-selection.md) 0.3 �
 - ALB、Public NAT Gateway、S3、ECR、CloudWatch、CloudTrail、IAM、Session Manager、Secrets Manager、ACM
 - GitHub Actions、OIDC、Terraform。初回構築は手動
 
-### 3.3 既存文書との差分
+### 3.3 既存文書との差分（旧版作成時点の履歴。現行状態は最新版一覧）
 
 次の承認済み文書は、本書作成時点では更新していない。
 
@@ -132,9 +132,9 @@ RDS 用のサブネットを複数 AZ に用意しても、初期構成の RDS �
 - 外部公開時は HTTPS を使う
 - FastAPI から RDS への通信は、必要なポートに限定して許可する
 
-ブラウザから API を呼ぶ通信は、ALB の `/api/*` を経由する。Next.js のサーバー側から FastAPI を呼ぶ正式な経路は、BD-004-TBD-003 のまま未決である。
+ブラウザは同一オリジンの相対パス `/api/v1/*`、ALB は `/api/*` を FastAPI に振り分け、パス変換しない。必要な Next.js サーバー側通信は Docker Compose 内部ネットワークのサービス名（例 `http://backend:8000/api/v1`）を実行時設定で利用し、ALB を再経由しない。Cookie・CSRF・Origin/Referer・認証認可・no-store・Request ID の既決条件を維持し、認証情報は必要なものだけ伝達、ログに出さず、利用者別応答を共有キャッシュしない。具体的な呼出箇所・転送ヘッダー・設定名は実装前に確定（STEP 8-C A）。
 
-Next.js のポート 3000、FastAPI のポート 8000、PostgreSQL のポート 5432 は候補である。ポート番号、パスの変換有無、ALB のルール、Security Group の正式な値は後続の設計で確定する。
+ポートは Next.js 3000、FastAPI 8000、PostgreSQL 5432（BD-005/006）。ALBのパス変換なし。
 
 ## 5. 代替案・採用理由・不採用理由
 
@@ -199,17 +199,21 @@ flowchart TB
   subgraph send["送信通信"]
     nat["NAT Gateway"]
     igw["Internet Gateway"]
-    awsapi["S3 / ECR / CloudWatch / Secrets Manager / Systems Manager"]
+    awsapi["ECR API・Registry / CloudWatch / Secrets Manager / Systems Manager"]
+    s3ep["S3 Gateway Endpoint"]
+    s3["S3（自環境バケット・ECRイメージレイヤー）"]
   end
 
   user -->|画面またはブラウザからの /api| alb
   alb -->|画面| next
   alb -->|/api/*| api
-  next -.->|サーバー側からの API 呼び出し。経路は未決| api
+  next -.->|必要時 Docker 内部通信| api
   api --> db
   api --> nat
   nat --> igw
   igw --> awsapi
+  api --> s3ep
+  s3ep --> s3
 ```
 
 図の読み方は次のとおりである。
@@ -217,14 +221,14 @@ flowchart TB
 - 利用者からの受信は ALB で受ける。
 - `/api/*` は FastAPI、その他の画面は Next.js へ振り分ける。
 - ブラウザから API を呼ぶ通信は、ALB の `/api/*` を経由する。
-- Next.js のサーバー側から FastAPI を呼ぶ正式な経路は未決である。図の破線は、呼び出しがあることだけを示す。
+- Next.js サーバー側は必要時のみ Docker 内部ネットワークで FastAPI に接続する。
 - FastAPI だけが RDS に接続する。
-- EC2 からの外向き通信は、NAT Gateway と Internet Gateway を通る。受信の戻りと、外向き送信は別経路である。
+- EC2 から S3 と ECR イメージレイヤーへの通信は S3 Gateway Endpoint 経由、その他の AWS API（ECR API・Registry、CloudWatch、Secrets Manager、Systems Manager 等）は NAT Gateway と Internet Gateway 経由とする。受信の戻りと、外向き送信は別経路である。
 - Next.js と FastAPI を別コンテナにしても、同じ EC2 上にある。コンテナ分離はサーバー冗長化ではない。
 
 ## 8. 物理構成図
 
-AWS 上の置き場を示す。CIDR と AZ 名は BD-005 で決める。
+AWS上の置き場。Staging/Production別VPC（CIDRはBD-005/009）、実AZ対応は構築前。
 
 ```mermaid
 flowchart TB
@@ -239,33 +243,38 @@ flowchart TB
 
     subgraph appAz["Private Application Subnet"]
       subgraph ec2["EC2 1台。単一障害点"]
-        next["Next.js :3000 候補"]
-        api["FastAPI :8000 候補"]
+        next["Next.js :3000"]
+        api["FastAPI :8000"]
       end
     end
 
+    s3ep["S3 Gateway Endpoint（Private App ルートテーブル）"]
     subgraph dbAz["Private DB Subnets（2 AZ 以上）"]
-      rds["RDS PostgreSQL Single-AZ。非公開。:5432 候補"]
+      rds["RDS PostgreSQL Single-AZ。非公開。:5432"]
     end
   end
 
-  awsapi["S3 / ECR / CloudWatch / Secrets Manager / Systems Manager"]
+  awsapi["ECR API・Registry / CloudWatch / Secrets Manager / Systems Manager"]
+  s3["S3（自環境バケット・ECRイメージレイヤー）"]
 
   user -->|HTTPS| igw
   igw --> alb
   alb -->|画面| next
   alb -->|/api/*| api
+  next -.->|必要時 Docker 内部通信| api
   api -->|必要なポートだけ| rds
   api -->|外向き HTTPS 等| nat
   next -->|外向きが必要な場合| nat
   nat --> igw
   igw --> awsapi
+  api --> s3ep
+  s3ep --> s3
 ```
 
 図の読み方は次のとおりである。
 
 - 利用者の通信は、Internet Gateway → ALB → EC2 → RDS の順である。
-- EC2 から外部の AWS サービスへの通信は、NAT Gateway → Internet Gateway を経由する。
+- EC2 から S3 と ECR イメージレイヤーへは S3 Gateway Endpoint（Private App のルートテーブルに関連付け）を経由する。ECR API・Registry 等、その他外向き通信は NAT Gateway → Internet Gateway を経由する。
 - ALB から Internet Gateway へ戻る矢印は置かない。
 - DB 用サブネットを 2 AZ 以上用意しても、RDS は Single-AZ であり、待機系はない。
 - EC2 が止まると、その上の Next.js と FastAPI は両方止まる。
@@ -295,7 +304,7 @@ flowchart TB
 
 | モジュール | 責任範囲 | MVP の根拠 | 主な依存 |
 |---|---|---|---|
-| 認証 | ログイン、ログアウト。方式は未決 | FR-018 | ユーザー・権限管理が持つ利用者情報を参照する |
+| 認証 | ログイン、ログアウト。PostgreSQLセッション認証 | FR-018 | ユーザー・権限管理が持つ利用者情報を参照する |
 | ユーザー・権限管理 | 利用者の登録・変更、Admin と Staff の区分 | FR-019、FR-020 | なし。利用者情報の正を持つ |
 | 商品管理 | SKU の登録、検索、変更 | FR-001、FR-014 | なし。在庫、受注、発注の前提 |
 | 仕入先管理 | 仕入先の登録と参照。変更・無効化は MVP 外 | FR-002 | 発注管理から参照される |
@@ -306,12 +315,12 @@ flowchart TB
 
 境界は次のとおりである。
 
-- ユーザー・権限管理が利用者情報の正を持つ。認証はログイン時にその情報を参照する。ユーザー・権限管理は認証モジュールへ依存しない。認証方式は BD-013 のまま未決である。
+- ユーザー・権限管理が利用者情報の正を持つ。認証はログイン時にその情報を参照する。ユーザー・権限管理は認証モジュールへ依存しない。認証方式は BD-013/014 決定済み：FastAPI＋PostgreSQLセッション、Admin/Staff固定RBAC。
 - 受注登録だけでは在庫を動かさない。引当は受注管理が在庫モジュールへ依頼する。
 - 入庫は発注を前提にするが、数量更新の正は在庫モジュールが持つ。
 - 在庫数量を変える成功操作の履歴は、在庫・入出庫管理が1回だけ登録する。受注管理と発注管理は、同じ操作の履歴を重ねて登録しない。
 - 引当前の取消のように数量が変わらない操作は、FR-010 の増減理由にしない。
-- 履歴を1件にまとめるか数量ごとに分けるかは SCOPE-TBD-008 のままとする。
+- 変更された数量区分ごとに1レコード保存する（BD-011、SCOPE-TBD-008 決定済み）。Operation ID で関連履歴をまとめる。
 - モジュールは、他モジュールの内部データへ直接書き込まない。
 - 具体的なクラス設計、テーブル定義、API 仕様は後続タスクで決める。
 
@@ -345,9 +354,10 @@ flowchart TB
 | ALB → FastAPI | ブラウザからの `/api/*` | 決定済み。ポートは候補 |
 | FastAPI → ALB → 利用者 | ブラウザ向け API の応答 | 決定済み。シーケンス図で戻り経路を示す |
 | Next.js → ALB → 利用者 | 画面の応答 | 決定済み。シーケンス図で戻り経路を示す |
-| Next.js サーバー側 → FastAPI | REST API + JSON。ALB を再経由するかは未決 | BD-004-TBD-003 |
+| Next.js サーバー側 → FastAPI | REST API + JSON。Docker内部ネットワーク、ALB再経由なし | BD-004-TBD-003 |
 | FastAPI → RDS | 必要なポートだけ | 決定済み。5432 は候補 |
-| EC2 → NAT Gateway → Internet Gateway → AWS API | S3、ECR、CloudWatch、Secrets Manager、Session Manager 等 | BD-003 の承認済み選定 |
+| EC2 → NAT Gateway → Internet Gateway → AWS API | ECR API・Registry、CloudWatch、Secrets Manager、Session Manager 等 | BD-005/007 の承認済み方針 |
+| EC2 → S3 Gateway Endpoint → S3 | 自環境バケット・ECRイメージレイヤー | BD-005/007 の承認済み方針。許可バケットを限定 |
 | 学習者 → Session Manager | EC2 の管理アクセス。SSH 公開はしない | BD-003 の承認済み選定 |
 
 受信の制限と、必要な送信の許可は分ける。正式な Security Group は BD-006 で書く。
@@ -381,7 +391,7 @@ sequenceDiagram
   DB-->>Users: 利用者情報
   Users-->>Auth: 利用者情報
   Auth-->>API: 認証結果
-  API-->>ALB: 結果。方式の詳細は未決
+  API-->>ALB: 結果。成功時はセッションCookie（BD-014）、失敗時は既決エラー
   ALB-->>User: 結果
 ```
 
@@ -444,7 +454,7 @@ sequenceDiagram
   alt 販売可能在庫が足り、更新が成功する
     Inv->>DB: 引当在庫と販売可能在庫を更新
     Orders->>DB: 受注状態を引当済へ更新
-    Inv->>Hist: 成功時の履歴記録を1回依頼
+    Inv->>Hist: 変更数量区分ごとの履歴記録を依頼。Operation ID で関連付け
     Hist->>DB: 履歴保存
     DB-->>Inv: 同じ業務操作として確定
     Inv-->>Orders: 引当成功
@@ -464,7 +474,7 @@ sequenceDiagram
   end
 ```
 
-販売可能在庫が足りないときは、FR-009 のとおり確定は成立せず、三つの数量は変わらない。受注状態と履歴も変えない。同時実行の制御方式は未決である。
+販売可能在庫が足りないときは、FR-009 のとおり確定は成立せず、三つの数量は変わらない。受注状態と履歴も変えない。同時実行はBD-010/011/012の排他制御・ロック順序に従う。
 
 ### 12.4 入庫登録
 
@@ -484,17 +494,21 @@ sequenceDiagram
   API->>PO: 対象発注の確認
   PO->>DB: 発注の参照
   DB-->>PO: 発注
-  API->>Inv: 実納品数で入庫
+  API->>Inv: 実納品数で入庫要求。全明細残数・状態・冪等性を確認
 
   alt 入庫が成功する
     Inv->>DB: 実在庫と販売可能在庫を更新
-    Inv->>PO: 累計入庫に応じた納品状態の更新依頼
+    Inv->>PO: 全発注明細の各累計入庫に応じた納品状態の更新依頼
     PO->>DB: 納品前または納品済みを更新
-    Inv->>Hist: 成功時の履歴記録を1回依頼
+    Inv->>Hist: 変更数量区分ごとの履歴記録を依頼。Operation ID で関連付け
     Hist->>DB: 履歴保存
     DB-->>API: 同じ業務操作として確定
     API-->>ALB: 入庫結果
     ALB-->>User: 入庫結果
+  else 超過入庫または納品済みへの新規入庫
+    Inv-->>API: 要求全体拒否。数量・状態・履歴不変
+    API-->>ALB: 不成立
+    ALB-->>User: 不成立
   else 途中失敗
     Inv->>DB: この操作の変更を取り消し、処理前へ戻す
     API-->>ALB: 失敗
@@ -502,7 +516,7 @@ sequenceDiagram
   end
 ```
 
-発注数を超える入庫の扱いは SCOPE-TBD-007 のまま未決である。図では、その可否を確定しない。
+各発注明細の残数超過・納品済みへの新規入庫は要求全体を拒否し、全明細の累計入庫が各発注数量と一致した場合のみ納品済み。既成功同一キーの再送は冪等性規則に従う（BD-017）。
 
 ## 13. データ整合性に関する方針
 
@@ -510,7 +524,7 @@ sequenceDiagram
 
 - 入庫、引当、出庫、未出庫の取消は、途中失敗で一部だけ反映されない。NFR-REL-001
 - 同時操作で在庫数量が崩れない。販売可能在庫数をゼロ未満にしない。NFR-REL-002
-- 同一の入庫または出庫を二度、数量へ反映しない。同一条件は BD-021。NFR-REL-003
+- 同一の入庫または出庫を二度、数量へ反映しない。同一利用者・同一操作・同一Idempotency Key は BD-021 で決定済み。NFR-REL-003
 - 取消の再実行で数量を変えない規則は EX-01 であり、同一入出庫の条件には含めない
 
 在庫管理では、次への対策が必要である。
@@ -525,13 +539,13 @@ sequenceDiagram
 |---|---|---|
 | 受注登録（FR-015） | 受注の保存だけ。在庫数量、受注の引当済、履歴は変えない | 受注を残さない |
 | 在庫引当（FR-007） | 引当在庫・販売可能在庫、受注状態の引当済、履歴 | 在庫不足では数量、受注状態、履歴を変えない。途中失敗では処理前へ戻す |
-| 入庫（FR-005、FR-004） | 実在庫・販売可能在庫、発注の納品状態、履歴 | 途中失敗では処理前へ戻す。超過入庫の可否は SCOPE-TBD-007 |
+| 入庫（FR-005、FR-004） | 実在庫・販売可能在庫、発注の納品状態、履歴 | 途中失敗では処理前へ戻す。超過入庫は要求全体拒否（SCOPE-TBD-007決定済み） |
 
-履歴は、在庫数量が変わった成功操作について、在庫・入出庫管理が1回だけ登録する。受注管理と発注管理は、同じ操作の履歴を重ねて登録しない。
+履歴は、成功操作で変更された数量区分ごとに在庫・入出庫管理が1レコードを同一トランザクションで登録し、Operation IDで関連付ける。受注管理と発注管理は、同じ操作の履歴を重ねて登録しない。
 
-具体的なトランザクション制御、ロック方式、リトライ方式、SQL は後続の設計事項とする。
+承認済み方針はBD-010/011/012/021。操作者ロック・権限再確認、既決ロック順序、冪等性を維持し、SQL・実装検証は後続。
 
-数量の三区分は、機能要件上の AI 提案であり、顧客が確定した定義ではない。構成設計では、その三区分を検証できる更新責任を在庫モジュールに置く案とする。
+数量の三区分は承認済み機能要件の定義である。構成設計では、その三区分を検証できる更新責任を在庫モジュールに置く案とする。
 
 ## 14. 障害時の影響範囲・単一障害点
 
@@ -607,19 +621,19 @@ BD-003 の承認済み選定と、承認済みの CI/CD 方針に合わせる。
 
 | ID | 内容 | 担当 | 決定予定 |
 |---|---|---|---|
-| BD-004-TBD-001 | ポート 3000、8000、5432 を正式値にするか | プロジェクト責任者 | BD-006、BD-007 |
-| BD-004-TBD-002 | ALB のパス変換有無とルール | プロジェクト責任者 | BD-006 |
-| BD-004-TBD-003 | Next.js のサーバー側から FastAPI を呼ぶとき、ALB を再経由するか | プロジェクト責任者 | BD-006、BD-012 |
-| BD-004-TBD-004 | 認証方式、トークン管理、詳細な認可。NFR-TBD-010、OPEN-17 | プロジェクト責任者 | BD-013、BD-006 |
+| BD-004-TBD-001 | ポート 3000、8000、5432 を正式値にするか | プロジェクト責任者 | 決定済み BD-005/006：3000、8000、5432。実設定は構築前 |
+| BD-004-TBD-002 | ALB のパス変換有無とルール | プロジェクト責任者 | 決定済み STEP 8-C A：ALB /api/* 振分・パス変換なし |
+| BD-004-TBD-003 | Next.js のサーバー側から FastAPI を呼ぶとき、ALB を再経由するか | プロジェクト責任者 | 決定済み STEP 8-C A：ブラウザ相対パス・Next.jsサーバーはDocker内部。詳細は実装前 |
+| BD-004-TBD-004 | 認証方式、トークン管理、詳細な認可。NFR-TBD-010、OPEN-17 | プロジェクト責任者 | 決定済み BD-013/014：PostgreSQLセッション、固定RBAC。契約レビュー済み STEP 8-D/E・ADR-004 Accepted。実装・実試験は後続 |
 | BD-004-TBD-005 | モジュール境界の最終採用 | プロジェクト責任者 | 解消。2026-12-19 に第10節を承認 |
-| BD-004-TBD-006 | トランザクション制御、ロック、リトライの方式 | プロジェクト責任者 | BD-010、BD-012、BD-021 |
-| BD-004-TBD-007 | 履歴を1件にまとめるか数量ごとに分けるか。SCOPE-TBD-008 | プロジェクト責任者 | BD-011 |
-| BD-004-TBD-008 | 発注数を超える入庫。SCOPE-TBD-007 | プロジェクト責任者 | BD-017 |
-| BD-004-TBD-009 | Staging と Production の分け方 | プロジェクト責任者 | BD-009 |
-| BD-004-TBD-010 | コンテナの起動・停止手順 | プロジェクト責任者 | BD-009、運用設計 |
+| BD-004-TBD-006 | トランザクション制御、ロック、リトライの方式 | プロジェクト責任者 | 決定済み方針 BD-010/011/012/021、DB/API正本はSTEP 8-D/E個別承認済み。SQL詳細は実装前 |
+| BD-004-TBD-007 | 履歴は変更数量区分ごとに1レコード（SCOPE-TBD-008） | プロジェクト責任者 | 決定済み BD-011 |
+| BD-004-TBD-008 | 発注残数を超える入庫は要求全体を拒否（SCOPE-TBD-007） | プロジェクト責任者 | 決定済み BD-017 |
+| BD-004-TBD-009 | Staging と Production は別 AWS アカウント・VPC | プロジェクト責任者 | 決定済み BD-009：4アカウント・別VPC |
+| BD-004-TBD-010 | コンテナの起動・停止手順 | プロジェクト責任者 | 方針決定済み BD-009/020・Runbook。具体手順はBD-023で確認、BD-024構築前 |
 | BD-004-TBD-011 | BD-004 承認前に、AWSサービス選定書を責任者が確定し Status を更新する | プロジェクト責任者 | 解消。選定書 0.3 を承認済みとして参照 |
-| BD-003-TBD-005 | CIDR、AZ、Security Group の正式値 | プロジェクト責任者 | BD-005、BD-006 |
-| NFR-TBD-017 | 保留した CD を起動のたびに再承認するか | プロジェクト責任者 | 基本設計 |
+| BD-003-TBD-005 | CIDR、AZ、Security Group の正式値 | プロジェクト責任者 | CIDR・SG・ポート決定済み BD-005/006/009。実AZ名・設定・検証は構築前 |
+| NFR-TBD-017 | 保留した CD を起動のたびに再承認するか | プロジェクト責任者 | 決定済み BD-020：Staging再検証後再開、Production改めて手動判断 |
 
 後続タスクは次のとおりである。
 
@@ -649,7 +663,7 @@ BD-003 の承認済み選定と、承認済みの CI/CD 方針に合わせる。
 | ALB のサブネット | https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html |
 | RDS を VPC で使う | https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_VPC.WorkingWithRDSInstanceinaVPC.html |
 
-プロジェクトの数値と条件は、非機能要件 0.5、スコープ 0.4、計画書 1.1 を正とする。公式ページの一般説明で、未決の CIDR、認証方式、業務ルールを埋めない。
+プロジェクトの現行数値と条件は非機能要件1.0、スコープ0.5、計画書1.2を正とする。旧版参照・参考価格は当時の履歴であり、現行採否は本文および最新版一覧による。
 
 ## 20. 変更履歴
 
@@ -658,3 +672,43 @@ BD-003 の承認済み選定と、承認済みの CI/CD 方針に合わせる。
 | 0.1 | 2026-12-19 | BD-004 の初版 Draft。構成図、責任範囲、モジュール案、障害時の影響、未決事項を記録した。既存の承認済み文書は変更していない |
 | 0.2 | 2026-12-19 | RV-BD004-001〜RV-BD004-006 を反映した。選定書の参照、トランザクション境界、通信経路、モジュール依存、モノリスの説明、RPO の扱いを更新した。既存の承認済み文書と選定書本文は変更していない |
 | 0.3 | 2026-12-19 | プロジェクト責任者が承認した。選定書 0.3 承認済みを参照し、BD-004-TBD-011 を解消した。第10節のモジュール境界を承認し、BD-004-TBD-005 を解消した。構成、技術選定、残る未決事項は変えていない |
+
+## BD-022 関連変更の記録（2026-12-30）
+
+BD-009 を環境分離の正本とする。Local は Docker Compose、AWS は下図の分離構成。Staging CIDR 10.10.0.0/16、Production CIDR 10.20.0.0/16。環境ごとに ALB、NAT Gateway、EC2、RDS、S3、Secrets Manager、IAM Role を分離し、Shared ECR の検証済み Digest を利用する。同時稼働は連携・リリース・復旧検証等に限り事前費用確認と本人承認を必要とする。
+
+```mermaid
+flowchart TD
+  O[Organizations] --> M[Management / Identity Center]
+  O --> S[Infrastructure OU / Shared Services / ECR]
+  O --> T[NonProduction OU / Staging / VPC 10.10.0.0/16]
+  O --> P[Production OU / Production / VPC 10.20.0.0/16]
+  S -->|Digest| T
+  S -->|検証済み Digest| P
+  S -->|リリース証跡| T
+  S -->|リリース証跡| P
+  T --> TM[環境別 Scheduler / Lambda / SNS / Parameter Store]
+  P --> PM[環境別 Scheduler / Lambda / SNS / Parameter Store]
+```
+
+認証は FastAPI + PostgreSQL セッション（Cognito・Redis なし）、Admin/Staff 固定 RBAC。
+
+関連 Issue: #84、#83、#66。この変更は既決定事項の本文反映であり、新しい業務要件の承認、実装・実環境の検証、Issue の完了を意味しない。以前の版の履歴・参考試算は当時の記録として維持する。
+
+## BD-022 STEP 7-B 改訂（0.5）
+
+S3経路を本文・構成図・通信表で統一。具体ARN、実環境到達性確認は構築前。
+
+## BD-022 STEP 8-C 個別承認（0.6、2026-12-30）
+
+責任者のA決定により 0.5 から 0.6 へ改訂し個別Approved。開始HEAD `ef7424bd10ed97d587bc9f6c688417fb239af714`。承認済みの方針と構築前の具体値・実検証を区別する。過去版の変更記録・参考値は履歴。基本設計全体の承認、AWS操作、実装試験、Issue Close、mainマージは未実施。
+
+ブラウザは同一オリジンの相対パス `/api/v1/*`、ALB は `/api/*` を FastAPI に振り分け、パス変換しない。必要な Next.js サーバー側通信は Docker Compose 内部ネットワークのサービス名（例 `http://backend:8000/api/v1`）を実行時設定で利用し、ALB を再経由しない。Cookie・CSRF・Origin/Referer・認証認可・no-store・Request ID の既決条件を維持し、認証情報は必要なものだけ伝達、ログに出さず、利用者別応答を共有キャッシュしない。具体的な呼出箇所・転送ヘッダー・設定名は実装前に確定（STEP 8-C A）。
+
+Route 53 の環境別ホスト名から各 ALB へ Alias レコードを設定し、ACM の DNS 検証を採用する。ALB 再作成時に対象環境の Alias を更新し、証明書・ターゲット・HTTPS 疎通を確認する。ドメイン名・登録先・費用・ホストゾーンの具体値は外部公開前、料金は BD-023、責任者が決定する。未検証では外部業務公開しない（STEP 8-C A）。
+
+監視は環境別のVPC外Lambda・Scheduler・SNS・Parameter Store・S3取得記録と実状態突合（BD-019）。Shared ServicesはECR、リリース証跡S3を管理し、候補・Staging検証・Production実行の記録Roleを分離する。
+
+### STEP 10 関連改訂（0.7、2026-12-30）
+
+既承認方針・仕様は変更せず、終了済み基本設計工程を指すTBDの状態・具体値の期限を訂正。個別管理と残条件は[設計指摘登録簿 STEP 10](design-issue-register.md)を参照。

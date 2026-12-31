@@ -9,7 +9,7 @@
 
 Accepted
 
-2026-12-29 に、プロジェクト責任者が BD-017 の最終レビュー完了とあわせて本 ADR を承認した。関連設計書は `delivery-receipt-design.md` Version 1.0、Status Approved である。
+2026-12-29の責任者承認・意思決定日を維持する。2026-12-30 STEP 9 A で現行関連文書との照合・参照改訂を行った。実装・実試験は未実施。
 
 ## 3. 作成日
 
@@ -25,7 +25,7 @@ Accepted
 - Issue: BD-017（[#34](https://github.com/YuyaK0409/Inventory-Management--System/issues/34)）。変更管理 BD-CHANGE-006（[#71](https://github.com/YuyaK0409/Inventory-Management--System/issues/71)）
 - Pull Request: BD-017 設計書（[#70](https://github.com/YuyaK0409/Inventory-Management--System/pull/70)）。本 ADR の Pull Request は未作成
 - 関連要件: FR-004、FR-005、FR-010、EX-03、NFR-REL-001、NFR-REL-002、NFR-REL-003、SCOPE-TBD-007
-- 変更管理: スコープ 0.4、機能要件 0.5 など関連文書への本文反映は #71 で扱い、本 ADR 承認時点では未完了である
+- 変更管理（当初記録）: スコープ 0.4、機能要件 0.5 など関連文書への本文反映は #71 で扱い、本 ADR 承認時点では未完了である
 
 ## 6. 背景・課題
 
@@ -110,6 +110,22 @@ Accepted
 
 ## 15. 関連設計書
 
+| 文書 | STEP 9 現行版・状態 |
+|---|---|
+| [delivery-receipt-design.md](../02_basic_design/delivery-receipt-design.md) | 1.1 Approved |
+| [database-design.md](../02_basic_design/database-design.md) | 1.2 Approved |
+| [authentication-authorization-design.md](../02_basic_design/authentication-authorization-design.md) | 1.4 Approved |
+| [purchase-order-boundary.md](../02_basic_design/purchase-order-boundary.md) | 1.1 Approved |
+| [inventory-design.md](../02_basic_design/inventory-design.md) | 1.0 Approved |
+| [api-design.md](../02_basic_design/api-design.md) | 1.3 Approved |
+| [openapi.yaml](../02_basic_design/openapi.yaml) | 1.2.0 Approved |
+| [scope.md](../01_requirements/scope.md) | 0.5 Approved |
+| [functional-requirements.md](../01_requirements/functional-requirements.md) | 0.7 Approved |
+| [ADR-001](ADR-001-inventory-movement-history.md) | Accepted |
+| [ADR-002](ADR-002-api-idempotency.md) | Accepted |
+
+### 過去の参照版・関連性（当初の記録、最新の状態ではない）
+
 | 文書 | Version | Status | 本 ADR との関係 |
 |---|---|---|---|
 | [delivery-receipt-design.md](../02_basic_design/delivery-receipt-design.md) | 1.0 | Approved（2026-12-29） | 本判断の正本 |
@@ -123,6 +139,7 @@ Accepted
 | [functional-requirements.md](../01_requirements/functional-requirements.md) | 0.5 | 承認済み | FR-005 の本文は未更新。更新は #71 |
 | [ADR-001](ADR-001-inventory-movement-history.md) | — | Proposed | 超過拒否なら履歴数量の前提は変わらない |
 | [ADR-002](ADR-002-api-idempotency.md) | — | Proposed | 入庫の冪等性 |
+
 
 ## 16. 後続タスクへの影響
 
@@ -148,3 +165,7 @@ Accepted
 | 日付 | 内容 |
 |---|---|
 | 2026-12-29 | 初版。BD-017 最終レビュー完了に伴い Accepted とした。関連設計書は delivery-receipt-design.md 1.0 Approved。関連文書への本文反映は #71 で未完了 |
+
+## BD-022 STEP 9（2026-12-30）
+
+既承認2026-12-29の判断・日付を維持。超過入庫全体拒否、納品済み新規入庫拒否、履歴不変・MVP境界を確認。#71。 現行の仕様と版は[レビュー記録](../02_basic_design/basic-design-review.md)・[RTM](../02_basic_design/requirements-traceability-matrix.md)を参照。既存の比較・旧版/Proposed/起票前の記録は履歴。担当・期限は設計指摘登録簿と各承認済み設計のTBDを維持する。実装、実試験、全体正式承認は未実施。

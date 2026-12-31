@@ -1,8 +1,8 @@
 # BD-014 権限マトリクス
 
 - 文書ID: BD-DOC-014-PM
-- Version: 1.0
-- Status: Approved（2026-12-26。親文書と同時に確定）
+- Version: 1.4
+- Status: Approved（2026-12-30、BD-022 STEP 8-F 責任者A・設計静的再検証。実装・実試験・全体承認は別）
 - 作成日: 2026-12-26
 - 親文書: [認証・認可基本設計書](authentication-authorization-design.md)
 - 対象 Issue: [BD-014 #31](https://github.com/YuyaK0409/Inventory-Management--System/issues/31)
@@ -36,7 +36,7 @@ CLI による初期 Admin 作成と緊急復旧は、本マトリクスの HTTP 
 | `changeOwnPassword` | POST `/api/v1/auth/password` | 401 | 許可 | 許可 | 401 | 許可 | FR-018 |
 | `resetUserPassword` | POST `/api/v1/users/{id}/password-reset` | 401 | 403 | 許可 | 401 | 403 | FR-019 |
 
-`getMe`、`getCsrf`、`changeOwnPassword`、`resetUserPassword` は OpenAPI 0.1.0 に未記載であり、変更管理で契約へ反映する。
+`getMe`、`getCsrf`、`changeOwnPassword`、`resetUserPassword` は OpenAPI 0.2.0 に追加した（#66）。フィールド名やセキュリティ・エラー応答の契約レビューと実装テストは未実施。
 
 ログインは、Cookie のブラウザ識別子と CSRF Token の両方が有効なときだけ進む。失敗後は新しいログイン前 Token が必要である。
 
@@ -86,6 +86,14 @@ Admin と Staff は、Must の業務操作を同じ権限で実行できる。�
 
 状態変更の業務 API は、権限に加えて CSRF Token と Origin を検証する。Admin であっても、在庫不足、状態不正、履歴保護は迂回できない。
 
+## 3.1 運用ヘルスチェック（非業務）
+
+| operationId | メソッド・パス | 未ログイン | Staff | Admin | 無効ユーザー | パスワード変更必須 | 要件 |
+|---|---|---|---|---|---|---|---|
+| `getHealth` | GET `/api/v1/health` | 認証不要 | 認証不要 | 認証不要 | 認証不要 | 認証不要 | NFR-AVL-001、NFR-OPS-006、NFR-SEC-004 |
+
+認証・RBACの対象外の読取専用運用確認。セッション、CSRF、Cookie、業務情報・更新を扱わない。保護APIの認可条件は変更しない。
+
 ## 4. 対象外
 
 次は初期契約に含めない。
@@ -106,3 +114,15 @@ Admin と Staff は、Must の業務操作を同じ権限で実行できる。�
 | 2026-12-26 | 0.2 Draft | 保護 API の 401 / 403 の読み方を追記した。operation の権限自体は変えていない |
 | 2026-12-26 | 0.3 Draft | 業務更新時のロック後再確認と、CLI が HTTP 権限表の対象外であることを追記した。operation の権限自体は変えていない |
 | 2026-12-26 | 1.0 Approved | CLI 実行権限と SSM 接続権限を区別した。operation の権限自体は変えていない |
+
+## BD-022 STEP 8-D 整合更新（2026-12-30）
+
+37操作の権限と既決RBACを維持。updateUserはAdminのみ、ログインID変更時は全セッション失効・試行制限引継ぎ・監査。業務履歴の表示名は該当業務APIから取得しStaffへのユーザー管理API開放なし。401 challenge/no-store/X-Request-IDはAPI設計1.0に従う。当時のDraft記録。STEP 8-Eで正式承認。
+
+## BD-022 STEP 8-E（2026-12-30）
+
+37操作・Admin/Staffの許可範囲は不変。未認証getCsrfはIP別60回/5分、超過429 Retry-After。失効Cookieは401。resetUserPasswordは最後の有効Adminに対して409 LAST_ADMIN_PROTECTED、Staff403・未知対象404。再有効化は既存の変更必須状態・期限を保持。HTTP権限と対象環境InfraAdmin専用CLIを分離する。API1.1/OpenAPI1.1.0を参照。
+
+## BD-022 STEP 8-F（2026-12-30）
+
+37操作とRBAC変更なし。getCsrfは有効な未ログインなら匿名発行、失効Cookie確定401で削除Set-Cookie、障害時削除なし。本人の管理操作によるセッション失効時の画面遷移は画面設計1.0。最後の有効Adminの管理リセット409は維持。

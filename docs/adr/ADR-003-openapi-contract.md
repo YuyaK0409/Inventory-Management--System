@@ -7,9 +7,9 @@
 
 ## 2. ステータス
 
-Proposed
+Accepted
 
-本 ADR は責任者レビュー前である。Issue #29 の Close と PR #62 のマージだけでは Accepted にしない。`api-design.md` と `openapi.yaml` は Draft である。
+2026-12-30、責任者が BD-022 STEP 9 の A を選択し、現行の承認済み設計との静的照合に基づき本 ADR を個別承認した。以前の Proposed は履歴。基本設計全体の正式承認、実装・実試験とは別。
 
 ## 3. 作成日
 
@@ -17,7 +17,7 @@ Proposed
 
 ## 4. 意思決定日
 
-未記入（ADRとしての承認日が未確定）。
+2026-12-30（ADR 個別Accepted日。従前の方式選択日・文書承認日とは別）
 
 ## 5. 関連タスク・Issue
 
@@ -41,28 +41,9 @@ STEP 8で比較: Design FirstとCode Firstの併用、Design Firstのみ、Code 
 
 ## 9. 採用した方針
 
-本 ADR の Status は Proposed である。以下は、設計書が記録している区分であり、ADR の Accepted を意味しない。
-
-### 9.1 設計書が STEP 8 の方針として記録している事項
-
-`api-design.md` 0.1 第2節は、次を STEP 8 の回答で採用した方針と書いている。責任者による ADR 承認記録は、本更新時点では確認できない。
-
-- BD-012-D12: Design First と Code First を併用する
-- BD-012-D13: OpenAPI から TypeScript 型定義を生成する
-- BD-012-D14: CI で単体・結合・契約・互換性テストを行う
-- 設計と実装の差分は変更管理し、生成物で設計仕様を無断上書きしない、という設計書の記述
-
-### 9.2 未承認の詳細提案
-
-次は `api-design.md` 0.1 第12節と `openapi.yaml` の Draft である。確定仕様としては扱わない。
-
-- OpenAPI 3.1.0 を候補とし、版を固定する案
-- 生成物の配置例 `generated/openapi.json`
-- 型生成元を検証済み実装 OpenAPI へ一本化する案
-- oasdiff 等による互換性チェック
-- Swagger UI / OpenAPI の公開範囲
-- ツール版、生成パス、互換性ゲート、ブランチ保護。確定時期は BD-020 / Phase 3
-- 認証確定後の契約更新。BD-013 / BD-014
+- BD-012-D12〜14：Design First と Code First の併用、OpenAPI から TypeScript 型生成、CI の単体・結合・契約・互換性検査。生成物で承認された設計を無断上書きしない。
+- OpenAPI 3.1.0、契約版1.2.0、37操作を現行正本とする。ID文字列、明細上限100、X-Request-ID、認証 Session challenge、Cookie/CSRF/no-store、getCsrf の失効 Cookie 処理を既存契約どおり維持する。
+- 実装 OpenAPI を設計契約と比較し、検証済み契約から型生成、破壊的差分は変更管理。AWS停止中も CI を実行する。生成パス・ツール版・具体ブランチ保護・公開設定は Phase 3、責任者、BD-012-TBD-008。実装・CI 試験は未実施。
 
 ## 10. 採用理由
 
@@ -88,9 +69,18 @@ API変更に対する影響を早く発見し、同一仕様から型を生成�
 
 ## 15. 関連設計書
 
+| 文書 | STEP 9 現行版・状態 |
+|---|---|
+| [API設計](../02_basic_design/api-design.md) | 1.3 Approved |
+| [OpenAPI契約案](../02_basic_design/openapi.yaml) | 1.2.0 Approved |
+| [システム構成](../02_basic_design/system-architecture.md) | 0.6 Approved |
+
+### 過去の参照版・関連性（当初の記録、最新の状態ではない）
+
 - [API設計](../02_basic_design/api-design.md) 0.1 Draft
 - [OpenAPI契約案](../02_basic_design/openapi.yaml)
 - [システム構成](../02_basic_design/system-architecture.md) 0.3 承認済み
+
 
 ## 16. 後続タスクへの影響
 
@@ -106,3 +96,17 @@ BD-013/014の認証、BD-020のCI/CD、BD-021テスト設計、Phase 3のツー�
 |---|---|
 | 2026-12-25 | 初版、Proposed |
 | 2026-12-25 | 関連 PR #62 を追記した。STEP 8 方針と Draft 詳細を分けた。Status は Proposed のまま |
+
+## BD-022 STEP 7-C 現行文書との照合（2026-12-30）
+
+API0.5・OpenAPI0.2.2・CI/CD1.1-draft・テスト方針0.4・RTM0.5が現行差分。型生成・契約比較方針を参照し、ツール版と実装はPhase 3で確認。契約文書とADRの個別承認は未実施。
+
+既存Status Proposed、未記入承認日を維持する。今回の記録は文書の正式承認・ADR Acceptedを意味しない。
+
+## BD-022 STEP 8-D 整合更新（2026-12-30）
+
+API1.0とOpenAPI1.0.0が個別Approved。37操作維持、ID文字列、明細100、X-Request-ID、Session challenge、表示名と入庫発注ID。契約と生成物・互換性検査は実装前/CI。ADRはProposed維持。
+
+## BD-022 STEP 9（2026-12-30）
+
+OpenAPI1.2.0の37操作、CI型生成・契約差分・互換性検査、実装前ツール版を整理。#77/#80。 現行の仕様と版は[レビュー記録](../02_basic_design/basic-design-review.md)・[RTM](../02_basic_design/requirements-traceability-matrix.md)を参照。既存の比較・旧版/Proposed/起票前の記録は履歴。担当・期限は設計指摘登録簿と各承認済み設計のTBDを維持する。実装、実試験、全体正式承認は未実施。

@@ -2,14 +2,14 @@
 
 - 文書ID: BD-DOC-020
 - 文書名: CI/CD基本設計書
-- Version: 1.0
-- Status: Approved（2026-12-29。最終レビューの完了を受け、プロジェクト責任者が承認した）
+- Version: 1.6
+- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別）
 - タスクID: BD-020 / WBS 2.20 / [Issue #37](https://github.com/YuyaK0409/Inventory-Management--System/issues/37)
 - Pull Request: [#76](https://github.com/YuyaK0409/Inventory-Management--System/pull/76)
 - 作成日: 2026-12-29
-- 基準: [計画書](../00_project/project-plan.md) 1.1、[WBS](../00_project/wbs.md) 0.5、[リスク登録簿](../00_project/risk-register.md) 0.4、[スコープ](../01_requirements/scope.md) 0.4、[機能要件](../01_requirements/functional-requirements.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 0.5、[要件レビュー](../01_requirements/requirements-review.md) 0.4、[AWSサービス選定](aws-service-selection.md) 0.3、[システム構成](system-architecture.md) 0.3、[DB設計](database-design.md) 1.0、[認証・認可](authentication-authorization-design.md) 1.0、[納品完了・超過入庫](delivery-receipt-design.md) 1.0、[監視・ログ](monitoring-logging-design.md) 1.0（以上、承認済みまたは Approved）
-- 参照 Draft: [ネットワーク](network-design.md) 0.2、[IAM・SG](iam-security-design.md) 0.3、[計算・ストレージ](compute-storage-design.md) 0.3、[コスト](aws-cost-design.md) 0.1、[環境](environment-design.md) 0.1、[在庫](inventory-design.md) 0.2、[API](api-design.md) 0.1、[OpenAPI](openapi.yaml)、[バックアップ・復旧](backup-recovery-design.md) 0.2
-- ADR: [ADR-001](../adr/ADR-001-inventory-movement-history.md)、[ADR-002](../adr/ADR-002-api-idempotency.md)、[ADR-003](../adr/ADR-003-openapi-contract.md)、[ADR-004](../adr/ADR-004-postgresql-session-authentication.md)、[ADR-006](../adr/ADR-006-backup-and-restore.md) は Proposed。[ADR-005](../adr/ADR-005-over-receipt-rejection.md)、[ADR-007](../adr/ADR-007-independent-backup-monitoring.md)、[ADR-008](../adr/ADR-008-ci-cd-strategy.md) は Accepted
+- 基準: [計画書](../00_project/project-plan.md) 1.3、[WBS](../00_project/wbs.md) 0.9、[リスク登録簿](../00_project/risk-register.md) 0.7、[スコープ](../01_requirements/scope.md) 0.5、[機能要件](../01_requirements/functional-requirements.md) 0.7、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[要件レビュー](../01_requirements/requirements-review.md) 0.4、[AWSサービス選定](aws-service-selection.md) 0.6、[システム構成](system-architecture.md) 0.6、[DB設計](database-design.md) 1.2、[認証・認可](authentication-authorization-design.md) 1.4、[納品完了・超過入庫](delivery-receipt-design.md) 1.1、[監視・ログ](monitoring-logging-design.md) 1.6（以上、承認済みまたは Approved）
+- 当初参照 Draft（履歴、現行承認状態は最新版一覧）: [ネットワーク](network-design.md) 0.2、[IAM・SG](iam-security-design.md) 0.3、[計算・ストレージ](compute-storage-design.md) 0.3、[コスト](aws-cost-design.md) 0.1、[環境](environment-design.md) 0.1、[在庫](inventory-design.md) 0.2、[API](api-design.md) 0.1、[OpenAPI](openapi.yaml)、[バックアップ・復旧](backup-recovery-design.md) 0.2
+- ADR: [ADR-001](../adr/ADR-001-inventory-movement-history.md)、[ADR-002](../adr/ADR-002-api-idempotency.md)、[ADR-003](../adr/ADR-003-openapi-contract.md)、[ADR-004](../adr/ADR-004-postgresql-session-authentication.md)、[ADR-006](../adr/ADR-006-backup-and-restore.md) は Accepted。[ADR-005](../adr/ADR-005-over-receipt-rejection.md)、[ADR-007](../adr/ADR-007-independent-backup-monitoring.md)、[ADR-008](../adr/ADR-008-ci-cd-strategy.md) は Accepted
 - Runbook: [CI/CD Runbook](ci-cd-runbook.md)
 - 変更管理: 関連文書の本文更新は未実施。BD-CHANGE-009（[#77](https://github.com/YuyaK0409/Inventory-Management--System/issues/77)）で管理する。第30節。既存の OPEN は [#54](https://github.com/YuyaK0409/Inventory-Management--System/issues/54)、[#66](https://github.com/YuyaK0409/Inventory-Management--System/issues/66)、[#71](https://github.com/YuyaK0409/Inventory-Management--System/issues/71)、[#73](https://github.com/YuyaK0409/Inventory-Management--System/issues/73)、[#75](https://github.com/YuyaK0409/Inventory-Management--System/issues/75)
 
@@ -32,6 +32,8 @@
 | 0.1 | 2026-12-29 | BD-020 の初版 Draft。意思決定 18 項目、Workflow、品質ゲート、OIDC と権限、停止中の保留と再開、マイグレーション、DevSecOps、検証計画、未決事項、変更管理候補を記載した |
 | 0.2 | 2026-12-29 | 初回レビューを反映した。M-001 品質ゲート自体のスキップ防止、M-002 CI と Build の実行順序、M-003 リリース記録の真正性、M-004 AWS 停止・再開の判定条件、M-005 マイグレーション前のバックアップ、M-006 Concurrency と実処理の排他制御。m-001 必須検査と候補の区別、m-002 ECR 保護対象、m-003 後続工程への引継ぎ。追加意思決定 A1〜A9 の反映。検証ケース CD-T16〜T35 の追加 |
 | 1.0 | 2026-12-29 | 最終レビュー完了（Critical 0件、Major 0件、残存 Minor 3件。初回意思決定 18 項目、追加意思決定 9 項目、前回 Major 6 件の解消を確認済み）。m-004 ECR Lifecycle Policy、m-005 Build 手動実行時の連携、m-006 Production 再開時の手動判断。BD-CHANGE-009（#77）へのリンクを追加。未決事項と検証計画は後続工程への引継事項として維持。責任者承認により Approved |
+| 1.4 | 2026-12-30 | BD-022 STEP 8-G：G-10〜15、必須品質ゲート・再開条件。責任者Aにより個別承認 |
+| 1.5 | 2026-12-30 | STEP 8-H 関連改訂：必須証跡の永続保存・候補ごと/影響範囲別の再検証を品質3文書1.0に整合 |
 
 ## 2. 目的・対象範囲
 
@@ -49,9 +51,9 @@
 |---|---|---|
 | NFR-CICD-001 | AWS 停止中も CI を実行できる | MVP必須 |
 | NFR-CICD-002 | Staging は自動、Production は手動承認 | MVP必須 |
-| NFR-CICD-003 | 停止中の CD は保留し、承認された起動の後に実行する | MVP必須。再承認の要否は NFR-TBD-017 |
+| NFR-CICD-003 | 停止中の CD は保留し、承認された起動の後に実行する | MVP必須。NFR-TBD-017は決定済み（Staging再検証後再開、Production改めて手動判断） |
 | NFR-CICD-004 | 承認なしに課金リソースを起動しない | MVP必須 |
-| NFR-CICD-005 | カバレッジ 80% | MVPでは改善目標。分母は NFR-TBD-008 |
+| NFR-CICD-005 | カバレッジ 80% | MVPではLine Coverage改善目標、Branchも計測。分母はNFR-TBD-008決定済み（Backend業務ロジック、生成コード・Migration・テスト除外） |
 | NFR-CICD-006 | Lint、型チェック、自動テストを PR の必須確認にする | MVP必須 |
 | NFR-CICD-007 | 環境の論理分離 | MVP必須 |
 | NFR-CICD-008 | 初回は手動構築、その後 IaC 化 | インフラ改善 |
@@ -455,7 +457,7 @@ D5 により、Unit、Integration、Contract、E2E を採用する。
 | pytest | Backend の Unit と Integration | 計画書 1.1 では暫定。本書で採用案 |
 | Vitest、React Testing Library | Frontend の Unit | 計画書 1.1 では暫定。本書で採用案 |
 | Playwright | E2E | 計画書 1.1 では暫定。本書で採用案 |
-| k6 | 性能テスト | 一次開発後半の候補 |
+| k6 | 性能テスト | MVP初回リリース前の正常負荷試験必須、改善目標・追加性能試験は後半 |
 | Ruff、mypy | Backend の Lint と型チェック | 候補 |
 | ESLint、TypeScript Compiler | Frontend の Lint と型チェック | 候補 |
 | PostgreSQL Service Container | 実 DB での結合テスト | 候補 |
@@ -474,10 +476,12 @@ D5 により、Unit、Integration、Contract、E2E を採用する。
 | マイグレーション検証 | 必須 |
 | 秘密情報検査 | 必須 |
 | 依存関係の脆弱性検査 | 必須。Critical と High は原則ブロック。A5 |
-| イメージの脆弱性検査 | 必須の候補。A5 と同じ基準 |
+| イメージの脆弱性検査 | Frontend/Backend両方のリリース候補に必須。A5と同じ基準 |
 | Staging の Smoke と E2E | 必須 |
 | Line Coverage 80% | 改善目標 |
-| 性能テスト | 後半 |
+| 性能テスト | MVP初回リリース前のNFR-PER-001必須（性能影響時も再検証）。追加性能試験は後半 |
+
+STEP 8-G A：認証92件は全て必須。CIで実行可能な認証・認可、実DB結合、API契約、画面関連テストを必須のci-gateに接続し、実ALB/HTTPS/SSMはStaging公開ゲート。主要業務画面・PC/タブレット・異常系の業務E2EはStaging必須。実環境検証をMock成功で代替しない（STEP 8-E/F）。Frontend/Backend両イメージをBuild後に検査し、Critical/High原則ブロック、期限付き責任者承認例外のみ、検査失敗・未実施は不合格、Digestと結果を照合する。
 
 `ci-gate` の設計:
 
@@ -496,8 +500,8 @@ D5 により、Unit、Integration、Contract、E2E を採用する。
 | PR 時 | Lint、型チェック、Unit、Integration、Contract、マイグレーション検証、セキュリティ検査、CI で実行できる監視関連テスト |
 | `main` へのマージ後 | CI の再実行、ビルド、イメージスキャン |
 | コンテナビルド後 | イメージの起動確認、イメージスキャン |
-| Staging デプロイ後 | Smoke、Health Check、E2E、重要テストの Staging 実行 |
-| Production デプロイ前 | リリース記録の照合、バックアップ成功確認 |
+| Staging デプロイ後 | Smoke、Health Check、必須業務E2E、重要テスト、初回MVP必須負荷試験（性能影響時再検証） |
+| Production デプロイ前 | リリース記録・両Digest照合、Go/No-Goチェックリスト全項目の該当条件・証跡確認、スキーマ変更時の直前バックアップ、責任者手動判断 |
 | Production デプロイ後 | Smoke、Health Check |
 | 初回環境構築時 | AWS 実環境が必要な監視テスト、復元試験、権限の確認 |
 | 重要変更時 | AWS 実環境が必要な監視テスト、復元試験、ロールバック演習 |
@@ -531,7 +535,7 @@ D6 により、Backend 業務ロジックの Line Coverage 80% を改善目標�
 - Branch Coverage も計測する。
 - 80% 未達だけを理由にマージを止めない。
 - 計測結果は PR と `main` で記録する。
-- 計測対象の詳細は NFR-TBD-008 のまま未決であり、BD-021 で確定する。
+- 計測対象はNFR-TBD-008、BD-021-D02で決定済み。Backend業務ロジック、生成コード・Migration・テストコードを除外。計測設定の詳細はPhase 3。
 
 ## 13. Docker Build・ECR・Digest 管理
 
@@ -596,7 +600,7 @@ A6 により、次のイメージを削除対象から保護する。
 - イメージは `main` のコミットごとに 1回だけビルドする。
 - Staging と Production は同じ Digest を使う。
 - Frontend と Backend の Digest を 1つの組み合わせとして扱う。片方だけ差し替えない。
-- 環境差は実行時設定で吸収する。方式は BD-009-TBD-012 のまま未決である。
+- ブラウザは同一オリジンの相対パス `/api/v1/*`、ALB は `/api/*` を FastAPI に振り分け、パス変換しない。必要な Next.js サーバー側通信は Docker Compose 内部ネットワークのサービス名（例 `http://backend:8000/api/v1`）を実行時設定で利用し、ALB を再経由しない。Cookie・CSRF・Origin/Referer・認証認可・no-store・Request ID の既決条件を維持し、認証情報は必要なものだけ伝達、ログに出さず、利用者別応答を共有キャッシュしない。具体的な呼出箇所・転送ヘッダー・設定名は実装前に確定（STEP 8-C A）。
 - 環境ごとに再ビルドしない。
 
 ## 15. AWS OIDC・IAM Role・権限境界
@@ -685,7 +689,7 @@ flowchart TB
 - `sub` は immutable 形式の接頭辞と Environment で制限する。
 - 2026-12-29 に GitHub API で確認した接頭辞は `repo:YuyaK0409@172795355/Inventory-Management--System@1493544680` であり、`use_immutable_subject` は true である。
 - 完全な `sub` は、構築時に実際の Workflow でトークンの内容を確認してから Trust Policy に設定する。
-- 2026-12-29 時点でリポジトリは Public であり、Environment を利用できる。IAM 設計 0.3 の Private という記載との差は変更管理とする。
+- 2026-12-29 時点でリポジトリは Public で Environment を利用できる。Environment 利用不可時は影響するデプロイを保留し、代替方式を設計・使用しない（BD-022 STEP 7-B A）。利用可能に戻った後、環境・Role・main・検証済み Digest を再確認し、Staging は再検証後に再開、Production は改めて手動判断し A4 の6条件を維持する。
 - Shared Services の Role を Staging と Production の Environment から引き受ける場合の `sub` は、構築時に確認する。
 
 ### 15.4 手動実行と承認
@@ -782,6 +786,8 @@ sequenceDiagram
 ```
 
 - 記録の存在だけでは配布しない。信頼できる実行元、Staging の検証結果、Frontend と Backend の Digest の一致を確認するまで配布しない。
+- Production配布前は[テスト方針書](test-strategy.md) 第10.1節のGo/No-Go全該当条件を満たすこと。初回MVP負荷試験（10人/10分/1〜3秒、予期しない5xx 0件、在庫不整合0件）、認証・画面品質、復元、両イメージ検査、セキュリティ、予算、AWS構成・運用の必須条件と証跡を確認する。未実施・不合格・証跡不足はNo-Go。改善目標のみの未達は別。A4の6条件・Environment利用不能時保留・手動判断を維持する。
+
 - 判定が保留なら、保留として記録する。
 
 ## 18. AWS 停止中の保留・再開
@@ -930,7 +936,7 @@ flowchart TB
 | 将来 | Expand and Contract を将来方針とする |
 
 - 初期の手動バックアップを、Workflow の中で無期限に待たない。バックアップが未取得なら、メンテナンス状態を維持したまま処理を中断し、記録を残す。
-- バックアップ取得後に再開する場合は、書き込み停止の状態、バックアップの取得時刻、DB Revision を再確認する。
+- バックアップ取得後または中断後に再開する場合は、対象環境・Release ID・検証済み両Digest・DB Revision・業務更新停止とdrain・今回変更直前の成功バックアップ（世代ID/取得時点/結果、必要なVersion ID）・SSM Command IDと実処理終了・環境/DB排他を全て再確認する。不明・不一致なら保留し自動再実行しない。Productionは再度手動判断。
 - スキーマ変更が無い場合は、変更前の DB Revision が期待値と一致することを確認し、バックアップとマイグレーションを省略してデプロイする案とする。
 - Staging では E2E まで実施し、成功した候補だけを Production の対象とする。
 
@@ -954,8 +960,8 @@ Recreate では切り替え時に短い停止が発生する。メンテナン�
 | Smoke Test | ログイン、主要画面、主要 API の読み取り |
 | 実行時期 | Staging と Production のデプロイ後、ロールバック後 |
 
-- ヘルスチェックのパスと成功条件は BD-005-TBD-003 のまま未決である。
-- API 設計 0.1 と OpenAPI にヘルスチェック用エンドポイントは無い。追加は変更管理とする。
+- Next.js GET /health（3000）、FastAPI GET /api/v1/health（8000）、HTTP 200 のみ成功、間隔60秒、タイムアウト5秒、3回連続失敗で異常、異常から2回連続成功で正常復帰（BD-005-TBD-003 / BD-022 STEP 7-B A）。
+- FastAPI の GET /api/v1/health は OpenAPI 0.2.2 に反映。Next.js の /health は画面側。両ターゲットの正常を確認し、FastAPI はDB接続確認込み。Health Check は Smoke Test の代替ではない。
 - Smoke Test では業務データを変更しない。
 - 旧アプリの障害復旧では、旧アプリの Health Check 成功を前提にしない。
 
@@ -997,7 +1003,7 @@ D14 と A5 により、基本的な検査を CI に組み込む。
 | Gitleaks などの秘密情報検査 | 必須 | CI で履歴と差分を検査 |
 | pip-audit、npm audit | 必須 | 依存関係。ツールは候補 |
 | Trivy による依存関係検査 | 必須の候補 | |
-| Trivy によるイメージ検査 | 必須の候補 | ビルド後 |
+| イメージ検査（Trivy等、Phase 3でツール確定） | 必須 | ビルド後 |
 | CodeQL | 改善 | Public リポジトリで利用可能 |
 | Dependabot | 改善 | 依存関係の更新提案 |
 | Dependency Review | 改善 | PR での依存関係の確認 |
@@ -1014,7 +1020,7 @@ D14 と A5 により、基本的な検査を CI に組み込む。
 - 期限を過ぎた例外は無効とし、再びブロックする。
 - 検査自体の失敗や未実施は成功扱いにしない。
 - 漏えいした認証情報は例外承認の対象にせず、無効化と再発行で対応する。
-- 要件本文の NFR-TBD-013 への反映は変更管理とする。
+- 要件本文の NFR-TBD-013 へ反映・個別承認済み。実装・例外様式は#77/Phase 3で確認する。
 
 その他:
 
@@ -1084,13 +1090,15 @@ D16 と A2 により、GitHub、ECR、CloudWatch、Shared S3 を使い分ける�
 |---|---|---|
 | Workflow のログ | GitHub Actions | GitHub の既定 |
 | テスト結果、カバレッジ、Playwright の証跡 | GitHub Artifacts | 14日を候補 |
-| リリース記録 | Shared Services の S3 | 実装前に決める |
+| リリース記録・必須テスト合格の根拠・受入/復元記録 | Shared Services の S3 | 実装/構築前に責任者が期間・費用・設定を決める |
 | イメージ | ECR | 保護対象と直近 3世代 |
 | アプリとデプロイのログ | CloudWatch Logs | 14日 |
 | 認証・認可監査ログ | PostgreSQL | 90日 |
 
 - 証跡と記録に秘密情報と個人情報を含めない。
 - Artifacts の保存は、プランの無料枠と保存期間を確認して決める。
+
+STEP 8-H A：品質3文書1.0の証跡管理に従い、短期Artifactの期限切れ前に必須合格の根拠（子ID/条件/実結果/Run ID/Commit SHA/Release ID/該当Digest等）を永続記録する。期限切れリンクや証跡不足をGoにしない。記録主体分離・追記/改変防止・秘密非出力を維持。候補ごと必須のCIとStaging Smoke/E2Eは省略せず、他の証跡再利用は関連仕様・成果物・構成・条件不変かつ有効な場合のみ。影響不明なら再検証。
 
 ## 27. DORA 指標・継続的改善
 
@@ -1147,9 +1155,9 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 | CD-T10 | 非互換 DB への旧アプリ配布 | 配布されない | Phase 5 | NFR-REC-007 |
 | CD-T11 | セキュリティ検査の失敗 | 品質ゲートが動作する | Phase 3 | NFR-SEC-007、009 |
 | CD-T12 | 必須 Job の未実行 | 成功扱いにならない | Phase 3 | NFR-CICD-006 |
-| CD-T13 | スキャン自体の失敗 | 成功扱いにならない | Phase 3 | NFR-SEC-009 |
+| CD-T13 | スキャン自体の失敗・未実施（依存関係/両イメージ） | 成功扱いにせず候補を配布しない | Phase 3 | NFR-SEC-009 |
 | CD-T14 | ロールバック | 直前の正常な組み合わせへ戻る | Phase 5 | NFR-REC-007 |
-| CD-T15 | 再開時の再検証 | Digest と検証結果を再確認する | Phase 5 | NFR-CICD-003 |
+| CD-T15 | 再開時の再検証 | 対象環境、Release ID、両Digest、検証結果、Revision、drain、直前バックアップ、SSM終了と排他を該当時再確認。不明なら保留 | Phase 5 | NFR-CICD-003 |
 | CD-T16 | 必須 Job の Skipped と Cancelled | `ci-gate` が失敗する | Phase 3 | NFR-CICD-006 |
 | CD-T17 | `ci-gate` 自体の未実行 | マージできない | Phase 3 | NFR-CICD-006 |
 | CD-T18 | CI 完了前の Build 要求 | Build が実行されない | Phase 3 | NFR-CICD-006 |
@@ -1165,7 +1173,7 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 | CD-T28 | SSM 側の処理結果が不明 | 次の更新処理が始まらない | Phase 5 | NFR-CICD-002 |
 | CD-T29 | デプロイ中の別デプロイ要求 | 実行中の処理が中断されない | Phase 5 | NFR-CICD-002 |
 | CD-T30 | 保護対象 ECR イメージ | Preview と検証の前は自動削除を有効化しない。有効化後も保護対象は削除されない | Phase 5 | NFR-REC-007 |
-| CD-T31 | Critical または High の脆弱性 | ブロックされる | Phase 3 | NFR-SEC-009 |
+| CD-T31 | Critical または High の脆弱性（依存関係/両イメージ） | 原則ブロック、例外は期限付き承認とDigestの照合 | Phase 3 | NFR-SEC-009 |
 | CD-T32 | 期限切れの脆弱性例外 | 再びブロックされる | Phase 3 | NFR-SEC-009 |
 | CD-T33 | 本番リリース前の Attestation 検証失敗 | 配布が拒否される | Phase 5、本番初回リリース前 | NFR-SEC-005 |
 | CD-T34 | Production Deploy Role の有効化条件 | 6条件の確認前は通常運用で使えない | Phase 5 | NFR-SEC-005 |
@@ -1174,6 +1182,8 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 | CD-T37 | 手動 Build による品質ゲート回避 | 拒否される | Phase 3 | NFR-CICD-006 |
 | CD-T38 | 検証済み手動 Build の Staging 引き継ぎ | Digest と成果物の照合後に Staging へ進める | Phase 5 | NFR-CICD-002 |
 | CD-T39 | Production 再開で再検証前または判断前の配布 | 配布されない | Phase 5 | NFR-CICD-002、003 |
+| CD-T40 | Environment 利用不可のデプロイ | 保留。mainのみのsub、他Role・長期キーで迂回せず、成功扱いしない。利用再開後は再検証、Productionは再判断 | Phase 3、Phase 5 | NFR-SEC-005、NFR-CICD-003 |
+| CD-T41 | ヘルスチェック失敗時のデプロイ | Next.js /health と FastAPI /api/v1/health が200かつターゲット正常でなければ配布成功扱いしない。DB障害も検出しSmoke Testを別途実施 | Phase 5 | NFR-CICD-002、NFR-AVL-001 |
 
 ## 30. リスク・未決事項・変更管理
 
@@ -1194,18 +1204,18 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 
 | ID | 内容 | 判定 | 決定予定 |
 |---|---|---|---|
-| NFR-TBD-008 | カバレッジ 80% の分母 | 未決 | BD-021 |
-| NFR-TBD-013 | 脆弱性検査の合格基準 | 解消可能。A5 で決定。本文反映は未実施 | BD-022 まで |
-| NFR-TBD-017 | 保留した CD の再承認 | 解消可能。A1 で決定。本文反映は未実施 | BD-022 まで |
-| BD-005-TBD-003 | ヘルスチェックのパスと成功条件 | 未決 | 構築前 |
-| BD-006-TBD-009 | GitHub 契約プランと Production の承認方式 | 解消可能。D9 と A4 で決定 | BD-022 まで |
-| BD-009-TBD-004 | ACM の証明書検証方法 | 未決 | BD-020 では扱わない |
-| BD-009-TBD-007 | GitHub 契約プランと承認機能 | 部分解消。Public で Environment と Required reviewers を利用可能 | BD-022 まで |
-| BD-009-TBD-009 | 保留した CD の再承認 | NFR-TBD-017 と同じ | BD-022 まで |
-| BD-009-TBD-012 | Next.js の実行時設定 | 未決 | 実装前 |
+| NFR-TBD-008 | カバレッジ 80% の分母 | 決定済みBD-021-D02、NFR1.0反映 | Phase 3実計測 |
+| NFR-TBD-013 | 脆弱性検査の合格基準 | A5で決定・NFR1.0反映済み | Phase 3実装・検証 |
+| NFR-TBD-017 | 保留した CD の再承認 | A1で決定・NFR1.0反映済み | Phase 3/5実装・検証 |
+| BD-005-TBD-003 | ヘルスチェック設定 | 決定済み BD-022 STEP 7-B A | Phase 5 実設定・試験 |
+| BD-006-TBD-009 | GitHub 契約プランと Production の承認方式 | 方針決定済み A4/STEP 7-B：Environment利用不可なら保留 | Phase 3/5で実設定確認 |
+| BD-009-TBD-004 | ACM の証明書検証方法 | 決定済み STEP 8-C A | 実設定は外部公開前 |
+| BD-009-TBD-007 | GitHub 契約プランと承認機能 | 方針決定済み、利用可否は実設定確認 | Phase 3/5、利用不可なら保留 |
+| BD-009-TBD-009 | 保留した CD の再承認 | NFR-TBD-017決定済み：Staging再検証、Production再判断 | Phase 3/5実装・検証 |
+| BD-009-TBD-012 | Next.js の実行時設定 | 決定済み STEP 8-C A | 相対API・サーバー実行時設定、具体値は実装前 |
 | BD-009-TBD-013 | マイグレーションの実行タイミングと失敗時復旧 | 部分解消。手順は本書。復旧の詳細は未決 | 詳細設計 |
 
-解消可能と判定したものも、記載元の本文反映は未実施である。
+既決方針の記載元はSTEP 9で照合。未実施の実設定・試験は別とする。
 
 ### 30.3 追加意思決定で解消した方針と残る実装値
 
@@ -1215,7 +1225,7 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 |---|---|---|---|---|---|
 | BD-020-TBD-001 | A1 | 再開 Workflow の入力項目 | Phase 3 | #37 | 再開手順の確認 |
 | BD-020-TBD-002 | A2 | バケット名、キー設計、保持期間、Bucket Policy | Phase 3 | #37 | 記録の改変防止の確認 |
-| BD-020-TBD-003 | A3 | 重要変更の判定基準 | BD-021 | #38 | なし |
+| BD-020-TBD-003 | A3 | BD-021-D03決定済み：DB構造、認証認可、バックアップ、デプロイ、監視の主要変更 | Phase 3/5実装時確認 | #38 | なし |
 | BD-020-TBD-004 | A4 | 検証時に使う限定 Role | Phase 5 | #37 | 6条件の確認 |
 | BD-020-TBD-005 | A5 | 例外の記録様式 | Phase 3 | #37 | なし |
 | BD-020-TBD-006 | A6 | Lifecycle Policy の条件、保護タグ | Phase 5 | #37 | Preview と実際の検証。確認前は自動削除を有効化しない |
@@ -1239,7 +1249,7 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 | ブランチ命名規則の正式値 | Phase 3 | Phase 3 の CI 実装 | なし |
 | Timeout と Retry の正式値 | Phase 3 | Phase 3 の CI 実装 | なし |
 | カバレッジの計測対象 | BD-021 | #38 | なし |
-| ヘルスチェックのパスと成功条件 | 構築前 | BD-005-TBD-003 | Smoke 手順の確認 |
+| ヘルスチェックの実設定・疎通 | Phase 5 | BD-005-TBD-003 決定済み | Smoke 手順の確認 |
 
 ### 30.4 既存設計との差分
 
@@ -1250,7 +1260,7 @@ D17 により、DORA の 5 指標を使い、2週間ごとに計画と実績を�
 | IAM 0.3 | Production Role の有効化条件 |
 | 環境 0.1 | Environment が使えない場合の代替記載 |
 | 環境 0.1 | NFR-TBD-017、BD-009-TBD-007、009 |
-| API 0.1、OpenAPI | ヘルスチェック用エンドポイントが無い |
+| API 0.1、旧OpenAPI | ヘルスチェック用エンドポイントが無かった（BD-022で0.2.2へ反映） |
 | 監視 1.0 | 監視テストの実施頻度 |
 | バックアップ 0.2 | マイグレーション前のバックアップ確認 |
 | DB 1.0 | マイグレーションの実行タイミングと専用 Role |
@@ -1325,7 +1335,7 @@ WBS 0.5 の目的と完了条件は変えない。
 | 承認者 | プロジェクト責任者 |
 | 承認日 | 2026-12-29 |
 
-本書は Approved である。残存する未決事項と検証計画は後続工程へ引き継ぐ。CI/CD の実装、AWS 構築、検証は未実施である。設計書の Approved は、実装や AWS 上の動作検証が完了したことを意味しない。
+旧版1.0の承認履歴を維持し、現行1.5はSTEP 8-G個別承認を維持しSTEP 8-H関連改訂済み。残存する未決事項と検証計画は後続工程へ引き継ぐ。CI/CD の実装、AWS 構築、検証は未実施である。設計書の Approved は、実装や AWS 上の動作検証が完了したことを意味しない。
 
 ## 33. 公式参考資料
 
@@ -1346,3 +1356,37 @@ WBS 0.5 の目的と完了条件は変えない。
 | ECR tag immutability | https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-tag-mutability.html |
 
 確認日は 2026-12-29 である。構築前に再確認する。
+
+## BD-022 STEP 7-B（1.1-draft）
+
+責任者決定Aを反映。1.0の承認履歴、A4の6条件・既存のテスト観点を保持する。Workflow実装、AWSの設定やデプロイは未実施。
+
+## BD-022 STEP 8-B 要件照合（1.2-draft）
+
+非機能要件1.0・スコープ0.5の個別承認後のCI・CD・セキュリティ基準を参照。NFR-PER-001の初回MVP必須負荷試験の正常動作で予期しないHTTP 5xx 0件をテスト方針とRTMで判定する。改善目標と実行結果は区別。パイプライン・実行工程・環境の既決条件は変更しない。
+
+現行参照版は[基本設計レビュー記録の文書一覧](basic-design-review.md)を正とする。旧版の参照・承認履歴は当時の記録。本文の追加差分は個別承認待ち（Draft）。
+
+## BD-022 STEP 8-C（1.3-draft）
+
+ブラウザは同一オリジンの相対パス `/api/v1/*`、ALB は `/api/*` を FastAPI に振り分け、パス変換しない。必要な Next.js サーバー側通信は Docker Compose 内部ネットワークのサービス名（例 `http://backend:8000/api/v1`）を実行時設定で利用し、ALB を再経由しない。Cookie・CSRF・Origin/Referer・認証認可・no-store・Request ID の既決条件を維持し、認証情報は必要なものだけ伝達、ログに出さず、利用者別応答を共有キャッシュしない。具体的な呼出箇所・転送ヘッダー・設定名は実装前に確定（STEP 8-C A）。
+
+Route 53 の環境別ホスト名から各 ALB へ Alias レコードを設定し、ACM の DNS 検証を採用する。ALB 再作成時に対象環境の Alias を更新し、証明書・ターゲット・HTTPS 疎通を確認する。ドメイン名・登録先・費用・ホストゾーンの具体値は外部公開前、料金は BD-023、責任者が決定する。未検証では外部業務公開しない（STEP 8-C A）。
+
+IMDSv2 必須、HttpTokens=required、hop limit 2（BD-006-TBD-014、STEP 8-C A）。ホストの SSM・ECR・ログ等を維持し、AWS 認証情報が不要なコンテナ（Next.js 等）から IMDS への到達をホスト側制御で遮断する設計・否定試験を構築前に確定。必要主体の取得成功、不要主体の取得拒否、IMDSv1拒否、再起動後も制御維持を検証し、失敗時は公開・配布を保留。単一ホストの Role 共有・管理者や侵害された許可主体からの間接権限は残存リスクであり、完全分離ではない。
+
+Session Manager 通常運用は Run As による限定 OS ユーザー（sudo・Docker ソケット・秘密参照・制御変更不可）。構築・緊急復旧時のみ InfraAdmin が管理者権限を使用し、対象・理由・証跡を記録。ユーザーが存在しない場合は拒否し、通常運用の ssm-user fallback は許容しない。Run As タグ/設定・権限昇格拒否・復旧経路を構築前に確認（BD-006-TBD-013、STEP 8-C A）。
+
+同一Digest・A4・Environment利用不可時保留・承認済みSSM文書の限定は変更しない。構築・公開・配布前に既存の品質ゲート内で設定・否定試験を確認し、失敗時は保留する。
+
+## BD-022 STEP 8-G（2026-12-30）
+
+G-10〜15、D03/D11/D12/D13 A反映。CI適用範囲の認証92件と画面必須、Staging E2E/正常負荷・Go/No-Go全該当項目・両イメージ検査・再開時の状態照合を必須化。CD-T13/15/26/31/32/39/41と既存認証・画面・負荷・復元観点に関連付ける。A4・OIDC・同一Digest・保留・無断起動禁止を維持。検査ツール/SSM Document/排他/具体タイムアウトは責任者が既存期限までに決定。現行参照版は[レビュー記録](basic-design-review.md)、旧版は歴史的承認記録。実Workflow・AWS試験未実施。
+
+## BD-022 STEP 8-H（2026-12-30）
+
+品質3文書1.0の関連改訂1.5。旧1.4承認履歴保持。D06〜D10の証跡保存・再利用・判定を統合。CI/CDの既決OIDC、Environment保留、A4、同一Digest、課金資源自動起動禁止は変更なし。実Workflow/AWS試験未実施。
+
+## BD-022 STEP 9（2026-12-30）
+
+既承認仕様の本文・要件ID・API契約・テスト実行状態は維持。ADR-001〜008は個別Accepted。過去のDraft/Proposedの記載、当初の版や起票前の記録は当時の履歴。現行参照は[基本設計レビュー記録](basic-design-review.md)、未決と実設定・実試験の区分は[設計指摘登録簿](design-issue-register.md)を正とする。
