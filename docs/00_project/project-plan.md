@@ -368,3 +368,7 @@ STEP 4/5：[Phase 3 開発基盤構築計画](../03_foundation/foundation-plan.m
 ## Phase 3 STEP 6 最終レビュー修正（2026-12-31 JST）
 
 F01/F02/F07：#87・PR #88 のPhase 3差分。AWS非依存部分先行はPR正式承認・別途マージ・17件登録・着手条件確認後のみ。Phase 2B #41/#42はOpen/No-Go。Phase 3基盤候補とPhase 2B完了を別管理し、両方の完了確認・責任者判断がPhase 4移行条件。CI未構築の移行期間に限り、対象をAWS非依存の計画・基盤構築PRに限定し、各PRの対象SHA・適用可能なローカル検証（文書なら静的検証、コードならLint・型・テスト・ビルド等）・結果・未実施理由・解消予定タスク・レビュー指摘解消を記録し、責任者の個別マージ承認を必須とする。実行可能な検査の失敗や証跡不足はマージ不可。未構築はNot Runであり、CI成功やリリースGoを意味しない。main直接Push禁止。INF-014〜016で必要Job/ci-gate・セキュリティ・Rulesetを整備し、全必須チェックの成功/失敗/未実行の制御を実証後、責任者が移行終了を明示する。以降は例外なしに通常ゲートを適用し、故障・権限不足・プラン制限を理由に移行期間へ逆戻りしない。 最新版・承認記録は[意思決定記録](../03_foundation/phase3-decision-review.md)をPhase 3差分の正本とする。
+
+## INF-001 具体版・実測参照（2026-12-31 JST・Draft差分）
+
+責任者STEP 4全4件A、技術系列と計画1.7の既承認範囲を維持。具体パッチ・ローカル実環境・digestは[INF-001 技術バージョン一覧](../03_foundation/development-versions.md)、[構築手順](../03_foundation/development-environment-setup.md)、[検証記録](../03_foundation/inf-001-verification.md)に集約し、STEP 5責任者最終レビューで成果物を承認する。正式製品lock・実装/DB/CI/イメージ検証は後続。計画見積・実績・FS・MVP・既承認品質基準、AWS実行・契約・Phase 4移行条件は変更しない。
