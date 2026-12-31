@@ -2,8 +2,8 @@
 
 - 文書ID: BD-DOC-019
 - 文書名: 監視・ログ基本設計書
-- Version: 1.6
-- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別）
+- Version: 1.7
+- Status: Approved（既承認維持、2026-12-30 STEP 9 関連改訂：ADR/TBD/参照の整合のみ。実試験・基本設計全体承認は別） ※BD-023差分はPRレビュー待ち。
 - タスクID: BD-019 / WBS 2.19 / [Issue #36](https://github.com/YuyaK0409/Inventory-Management--System/issues/36)
 - 作成日: 2026-12-29
 - 基準: [計画書](../00_project/project-plan.md) 1.3、[WBS](../00_project/wbs.md) 0.9、[リスク登録簿](../00_project/risk-register.md) 0.7、[スコープ](../01_requirements/scope.md) 0.5、[非機能要件](../01_requirements/non-functional-requirements.md) 1.0、[要件レビュー](../01_requirements/requirements-review.md) 0.4、[AWSサービス選定](aws-service-selection.md) 0.6、[システム構成](system-architecture.md) 0.6、[DB設計](database-design.md) 1.2、[認証・認可](authentication-authorization-design.md) 1.4、[納品完了・超過入庫](delivery-receipt-design.md) 1.1（以上、承認済みまたは Approved）
@@ -1416,7 +1416,7 @@ flowchart LR
 
 ### 20.1 費用要素
 
-東京リージョンの単価である。CloudWatch はコスト設計 0.1、その他は 2026-12-29 に確認した価格表による。
+旧東京参考単価（比較履歴）。CloudWatch はコスト設計 0.1、その他は 2026-12-29 時点の記録。現行の暫定組織試算はBD-023を正とし、全件公式東京再照合は構築前。
 
 | 要素 | 単価 | 備考 |
 |---|---|---|
@@ -1762,3 +1762,8 @@ G-06〜09、D02/D05/D06/D09/D10 A反映。全5xx件数を維持、原因別分�
 ## BD-022 STEP 9（2026-12-30）
 
 既承認仕様の本文・要件ID・API契約・テスト実行状態は維持。ADR-001〜008は個別Accepted。過去のDraft/Proposedの記載、当初の版や起票前の記録は当時の履歴。現行参照は[基本設計レビュー記録](basic-design-review.md)、未決と実設定・実試験の区分は[設計指摘登録簿](design-issue-register.md)を正とする。
+
+## BD-023 STEP 7（1.7）
+
+BD-023 STEP 1〜6 責任者Aを反映（2026-12-31、STEP 7 PRレビュー待ち）。既承認版・業務要件の承認履歴は維持し、今回の差分の最終承認は別。詳細は [BD-023 検証手順と費用上限](aws-verification-plan.md)。通常4,500円到達時は追加裁量作業見合わせ、5,000円到達時は新規構築・通常起動No-Go。要求上限は税込5,000円以内のまま。Budgets通知は50/80/100%、90%は運用判定のみ。安全停止・保護費用は強制停止で切らない。最新東京公式単価の全件照合/実設定/実請求/実試験未完了、構築は別承認。
+§20の旧試算は履歴。開始/終了・稼働中1hごと/費用増操作前に費用確認。独立監視1h・MON-003必須/005/006・CloudTrail/Budgets維持、MON-002/004は実停止確認条件のみ抑制。遷移猶予/停止忘れ/実設定は構築前TBD。RDS6日以内確認・自動再起動検知時書込み閉鎖・再停止判断。
