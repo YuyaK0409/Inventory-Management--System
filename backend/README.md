@@ -1,6 +1,6 @@
 # Backend
 
-INF-003のFastAPI初期基盤に、INF-005でPostgreSQL接続とAlembic初期履歴を追加します（最終実DB再検証合格・F02対象成果物正式承認済み、2027-01-01 JST）。業務API・認証・業務テーブル・正式CIは未構築です。INF-006のCompose/DockerfileはDraft・STEP 5修正後のWindows実Docker再検証待ちです。
+INF-003のFastAPI初期基盤に、INF-005でPostgreSQL接続とAlembic初期履歴を追加します（最終実DB再検証合格・F02対象成果物正式承認済み、2027-01-01 JST）。業務API・認証・業務テーブル・正式CIは未構築です。INF-006のCompose/DockerfileはSTEP 5修正後のWindows実Docker再検証合格・正式承認済み（PR #111、マージ待ち）です。
 
 ## 起動・停止
 
@@ -86,6 +86,6 @@ if ($LASTEXITCODE -ne 0) { throw 'INF-005 real DB smoke failed' }
 
 [INF-005検証記録](../docs/03_foundation/inf-005-verification.md)
 
-## INF-006 ローカルCompose（Draft）
+## INF-006 ローカルCompose（Approved）
 
 コンテナ内のみ8000へbind、ホストに公開しません。DB正常時のみreadiness 200。明示的なAlembic upgradeはbackendサービス内で実行し、自動migrationしません。Compose起動停止・ローカル専用設定と実測手順は[INF-006検証記録](../docs/03_foundation/inf-006-verification.md)を参照。

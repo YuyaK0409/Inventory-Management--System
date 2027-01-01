@@ -1,6 +1,6 @@
 # INF-006 Docker・Docker Compose基盤 検証記録
 
-- Version: 0.2 / Status: Draft（STEP 5修正・最終再検証待ち）
+- Version: 1.0 / Status: Approved（STEP 6最終再検証合格・正式承認済み）
 - Date: 2027-01-01 JST
 - 管理: Issue #94 / WBS 3.6 / F02・F04・F05
 - 基準main: `ab8c6bf84ad7e6c9009f6b19cf1c1f94d2ce6d21`
@@ -38,7 +38,7 @@ git status --short
 
 ## 通常の開発起動（ローカルのみ）
 
-STEP 5最終再検証・正式承認後に利用する。専用スクリプトで各実行時にWindowsのローカルnamed pipe、Docker/Compose環境変数による上書き、秘密ファイルの単一キー・64桁hexを検査する。新規cloneでは初回のみinitを実行し、既存.envは上書きしない。同じclone・同じ.envを維持する（cloneの絶対パス由来の固有project名）。旧手順の汎用inventory-local projectと既存Volumeは採用・削除しない。
+STEP 6最終再検証・正式承認済みのローカル専用手順。専用スクリプトで各実行時にWindowsのローカルnamed pipe、Docker/Compose環境変数による上書き、秘密ファイルの単一キー・64桁hexを検査する。新規cloneでは初回のみinitを実行し、既存.envは上書きしない。同じclone・同じ.envを維持する（cloneの絶対パス由来の固有project名）。旧手順の汎用inventory-local projectと既存Volumeは採用・削除しない。
 
 ```powershell
 # 新規cloneの初回のみ
@@ -91,7 +91,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Stop failed' }
 | R03 | 実network membership・internal属性・projectラベル・非root UID、host公開ポートを検査 |
 | R04 | cleanup失敗で主例外を隠さず、down失敗時もcontainer/networkを独立確認。volume保持・削除禁止。強制終了やDocker不応答時の残存はproject名/labelで確認し別途対応 |
 | R05 | README・検証記録・PR/Issueを整合、修正前と修正後の証跡を分離し、残存事項を引継ぎ |
-| R06 | 変更後の静的・回帰・実Compose再検証がすべて合格後に正式承認。現時点はDraft |
+| R06 | 変更後の静的・回帰・実Compose再検証がすべて合格後に正式承認。STEP 5時点はDraft（STEP 6で正式承認） |
 
 実Docker再検証はSTEP 4と同じスクリプトで、直接FastAPI readiness、proxy source相関、backend停止/回復、実network/UID、最終残存検査も追加で確認する。タイムアウトを含むHTTPは5秒未満とし、合格が揃うまでは正式承認しない。
 
@@ -101,7 +101,28 @@ if ($LASTEXITCODE -ne 0) { throw 'Stop failed' }
 - Node 24.24.0/npm 11.21.3、npm ci、typecheck、production build成功。proxy回帰3/3（upstream/fallback UUID相関、接続拒否、実loopback timeout約4.51秒）。Next単体本番起動後Smoke 3/3、終了確認。起動前の単体Smokeは接続拒否で失敗したため、正しい起動手順で再実施して合格。
 - pip-audit 2.10.1 strict、npm audit high、既知脆弱性0。既知のESM直接TS importとnpm環境警告は継続管理。
 - backend/uv.lock、frontend/package-lock.jsonのSHA256はSTEP 3と同一。Compose構成・Dockerfile・OpenAPI正本は変更しない。
-- 実Dockerは作業環境にCLI/Engineなし。修正後のWindows実Compose再検証は未実施（必須）。正式承認保留、Draftを維持。
+- 実Dockerは作業環境にCLI/Engineなし。STEP 5時点では修正後のWindows実Compose再検証は未実施（必須）。STEP 6の責任者PC証跡で解消。
+
+## STEP 6 Windows最終再検証・正式承認
+
+責任者提供PowerShell出力（2027-01-01 JST）。検証対象HEAD `463ae8af3e7a1ab9a903bbb3fc5d87cbfe3ee8b2`。専用branchのfast-forward更新、両lock SHA256一致、実行前後の作業ツリーに変更なし、最終PASS、終了コード0を確認。実装はこの検証対象から変更しない。
+
+| 検証 | 実測結果 | 判定 |
+|---|---|---|
+| ローカル設定・Compose構成・3サービス起動 | guard/config/build/health・runtime版一致 | Pass |
+| 実ネットワーク・非root・公開範囲 | network分離、UID、DB/API非公開、frontend loopbackのみ（再起動後も確認） | Pass |
+| 正常時 | 直接FastAPI 200: 0.020s、frontend 200: 0.014s、proxy upstream 200: 0.035s | Pass |
+| DB停止 | 直接FastAPI 503: 3.995s、frontend 200: 0.005s、proxy upstream 503: 3.864s | Pass |
+| DB復旧 | 直接FastAPI 200: 0.019s、proxy upstream 200: 0.015s | Pass |
+| backend停止 | frontend 200: 0.005s、proxy fallback 503: 3.994s | Pass |
+| backend復旧・down/up | proxy upstream 200: 0.015s、再起動後200: 0.030s | Pass |
+| Migration・終了 | 明示migration、revision保持、試験projectのcontainer/network削除、volume保持、使い捨て秘密破棄 | Pass |
+
+HTTP全12回が5秒未満（最大3.995秒）。proxyのsource相関・応答契約検査を含む全スモーク項目合格。試験専用volumeは削除せず保持（修正前の試験volumeも別途承認なしに削除しない）。
+
+### 正式承認
+
+STEP 5の責任者意思決定6件Aに基づき、Linuxの静的・回帰検査および責任者PCでの修正後実Docker必須再検証合格をもって、INF-006対象（F02/F04/F05のローカルCompose基盤範囲）を2027-01-01 JSTに正式承認する。実装・依存lock・設計正本は変更せず、承認コミットはREADME3件と本記録だけを更新する。製品RTM合格・業務実装・AWS稼働・Phase 4移行の承認ではない。PR #111のmainマージ、Issue #94 Close、Projects完了・実績工数入力、AWS操作および契約変更は別途指示まで行わない。
 
 ## 残存・引継ぎ
 

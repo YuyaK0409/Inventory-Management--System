@@ -1,6 +1,6 @@
 # Frontend
 
-INF-004で Next.js / App Router / TypeScript strict の初期開発基盤を構築します。業務画面・認証・業務API通信・正式CIは未構築です。INF-006のDockerと実DB readiness転送はDraft・STEP 5修正後の実Docker再検証待ちです。
+INF-004で Next.js / App Router / TypeScript strict の初期開発基盤を構築します。業務画面・認証・業務API通信・正式CIは未構築です。INF-006のDockerと実DB readiness転送はSTEP 5修正後の実Docker再検証合格・正式承認済み（PR #111、マージ待ち）です。
 
 ## 起動・停止
 
@@ -99,6 +99,6 @@ Ready と loopback:3000 を確認し、開発時と同様にブラウザ目視�
 
 [開発ルール](../docs/03_foundation/development-rules.md) / [INF-004検証記録](../docs/03_foundation/inf-004-verification.md)
 
-## INF-006 ローカルCompose（Draft）
+## INF-006 ローカルCompose（Approved）
 
 BACKEND_INTERNAL_ORIGINはサーバー実行時の設定（Compose内はhttp://backend:8000）。ビルド時のNEXT_PUBLIC_変数は使用しない。スタンドアロンの従来のSmoke Testは接続先未設定503が期待値、proxy合成試験は `node --test tests/health-proxy.test.mjs`。実DB・Compose検証は[INF-006検証記録](../docs/03_foundation/inf-006-verification.md)を参照。
