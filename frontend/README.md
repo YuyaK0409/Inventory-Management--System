@@ -1,6 +1,6 @@
 # Frontend
 
-INF-004で Next.js / App Router / TypeScript strict の初期開発基盤を構築します。業務画面・認証・API通信・実DB・Docker・正式CIは未構築です。
+INF-004で Next.js / App Router / TypeScript strict の初期開発基盤を構築します。業務画面・認証・業務API通信・正式CIは未構築です。INF-006のDockerと実DB readiness転送はDraft・実Docker検証待ちです。
 
 ## 起動・停止
 
@@ -93,8 +93,12 @@ Ready と loopback:3000 を確認し、開発時と同様にブラウザ目視�
 - tests/smoke.test.mjs：Node標準テストランナーによる起動中のHTTP Smoke。正式テスト基盤はINF-009/012で導入。
 - package.json と package-lock.json：正式な固定依存。依存の変更は互換性・監査・再試験を伴う変更管理に従う。next-env.d.ts と .next はNext.jsによる生成物。next-env.d.ts は環境に応じて再生成されるため frontend/.gitignore で除外し、typecheck は next typegen で型を生成してから実行する。ビルド生成物も除外する。
 - Next.jsによる追加AGENTS.md生成・エージェント向け更新案内は無効化し、リポジトリルートの承認済みAGENTS.mdと依存変更管理を維持する。npm auditは無効化しない。
-- ブラウザAPIは同一オリジンの相対パス /api/v1/* を維持する。ルーティング/実行時内部通信・環境変数・Cookie/CSRF実検証はINF-006/007。初期基盤ではAPIを偽装せず /api/v1/health は404。FastAPIのDB readiness契約は変更しない。
+- ブラウザAPIは同一オリジンの相対パス /api/v1/* を維持する。ルーティング/実行時内部通信・環境変数・Cookie/CSRF実検証はINF-006/007。INF-006では実装済みGET /api/v1/healthに限定して同一パスで内部へ転送し、接続先未設定・異常時は503（空本文・no-store・UUID・Cookieなし）。業務APIは実装しない。FastAPIのDB readiness契約は変更しない。
 
 正式Lint・コンポーネントテストはINF-009、API契約/型生成はINF-011、E2EはINF-012、CI・正式セキュリティ検査はINF-014/015/016。未実施はNot Runとし、製品品質やAWSデプロイの承認とはしません。
 
 [開発ルール](../docs/03_foundation/development-rules.md) / [INF-004検証記録](../docs/03_foundation/inf-004-verification.md)
+
+## INF-006 ローカルCompose（Draft）
+
+BACKEND_INTERNAL_ORIGINはサーバー実行時の設定（Compose内はhttp://backend:8000）。ビルド時のNEXT_PUBLIC_変数は使用しない。スタンドアロンの従来のSmoke Testは接続先未設定503が期待値、proxy合成試験は `node --test tests/health-proxy.test.mjs`。実DB・Compose検証は[INF-006検証記録](../docs/03_foundation/inf-006-verification.md)を参照。

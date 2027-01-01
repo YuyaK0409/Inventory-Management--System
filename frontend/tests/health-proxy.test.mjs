@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { test } from "node:test";
+import { GET } from "../src/app/api/v1/health/route.ts";
+
+// Synthetic upstream only; the real PostgreSQL + Compose check is separate.
+test("runtime health proxy preserves the real upstream path and contract, fails closed", async () => {
+  const id = "f8a1a715-30b6-4ae8-a3c1-55d630af24de";
+  let status = 200;
+  let body = "";
+  let cookie = false;
+  const targets = [];
+  const server = createServer((req, res) => {
+    targets.push(req.url);
+    res.writeHead(status, {
+      "Cache-Control": "no-store",
+      "X-Request-ID": id,
+      ...(cookie ? { "Set-Cookie": "test=1" } : {}),
+    });
+    res.end(body);
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const before = process.env.BACKEND_INTERNAL_ORIGIN;
+  try {
+    process.env.BACKEND_INTERNAL_ORIGIN = `http://127.0.0.1:${server.address().port}`;
+    for (const code of [200, 503]) {
+      status = code;
+      const response = await GET();
+      assert.equal(response.status, code);
+      assert.equal(response.headers.get("x-request-id"), id);
+      assert.equal(response.headers.get("cache-control"), "no-store");
+      assert.equal(response.headers.get("set-cookie"), null);
+      assert.equal(await response.text(), "");
+    }
+    status = 200;
+    body = "unexpected";
+    assert.equal((await GET()).status, 503);
+    body = "";
+    cookie = true;
+    assert.equal((await GET()).status, 503);
+    cookie = false;
+    status = 302;
+    assert.equal((await GET()).status, 503);
+    process.env.BACKEND_INTERNAL_ORIGIN = "http://example.invalid:8000";
+    assert.equal((await GET()).status, 503);
+    assert.deepEqual(targets, Array(5).fill("/api/v1/health"));
+    delete process.env.BACKEND_INTERNAL_ORIGIN;
+    assert.equal((await GET()).status, 503);
+  } finally {
+    if (before === undefined) delete process.env.BACKEND_INTERNAL_ORIGIN;
+    else process.env.BACKEND_INTERNAL_ORIGIN = before;
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
