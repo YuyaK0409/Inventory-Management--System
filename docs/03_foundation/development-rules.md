@@ -1,7 +1,7 @@
 # リポジトリ構成・開発ルール
 
 - Version: 0.2
-- Status: Draft（STEP 5全5件A、修正・再検証中）
+- Status: Approved（2027-01-01 JST・STEP 5全5件A、修正後再検証合格）
 - Date: 2027-01-01 JST
 - 管理: Issue #90 / INF-002 / WBS 3.2
 - 参照: [基盤構築計画](foundation-plan.md)、[ADR-010](../adr/ADR-010-development-quality-foundation.md)、[計画書](../00_project/project-plan.md)、[AGENTS.md](../../AGENTS.md)、[INF-002検証記録](inf-002-verification.md)
@@ -40,9 +40,9 @@ UTF-8、LF、末尾改行、空白インデント（Python 4、その他原則2�
 
 ## 5. 制約・判断
 
-Phase 3のAWS非依存部分先行のみ。AWS作成・変更・削除、契約変更、AWS CD、GitHub保護設定の変更は別途承認。INF-002はアプリの起動やCI成功、製品の承認を意味しない。既承認要件、RTM、WBS、ADR-010の決定を変更しない。本書承認はSTEP 5再検証後に記録する。
+Phase 3のAWS非依存部分先行のみ。AWS作成・変更・削除、契約変更、AWS CD、GitHub保護設定の変更は別途承認。INF-002はアプリの起動やCI成功、製品の承認を意味しない。既承認要件、RTM、WBS、ADR-010の決定を変更しない。本書およびINF-002の整備差分はSTEP 5の責任者承認と再検証合格により正式承認済み。マージとIssue Closeは別承認。
 
 ## 改訂履歴
 
 - 0.1（2026-12-31）：STEP 2全6件A、初期整備Draft。
-- 0.2（2027-01-01）：STEP 5全5件A、R01〜R04対応。検証・承認は検証記録を参照。
+- 0.2（2027-01-01）：STEP 5全5件A、R01〜R04対応。修正・再検証合格、正式承認済み。対象SHAは検証記録を参照。
