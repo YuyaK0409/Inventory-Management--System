@@ -107,12 +107,14 @@ def test_schema_health_contract(application: FastAPI) -> None:
         assert all(header["required"] for header in response["headers"].values())
 
 
-def test_unexpected_error_has_safe_problem(application: FastAPI) -> None:
+def test_unexpected_error_has_safe_problem(
+    application: FastAPI, caplog: pytest.LogCaptureFixture
+) -> None:
     @application.get("/test-error", include_in_schema=False)
     async def error() -> None:
         raise RuntimeError("simulated private diagnostic")
 
-    with TestClient(application, raise_server_exceptions=False) as test_client:
+    with TestClient(application) as test_client:
         response = test_client.get("/test-error")
     assert response.status_code == 500
     assert response.headers["content-type"] == "application/problem+json"
@@ -120,3 +122,6 @@ def test_unexpected_error_has_safe_problem(application: FastAPI) -> None:
     assert response.json()["request_id"] == response.headers["X-Request-ID"]
     assert UUID(response.headers["X-Request-ID"]).version == 4
     assert "simulated private diagnostic" not in response.text
+    assert "simulated private diagnostic" not in caplog.text
+    assert response.headers["X-Request-ID"] in caplog.text
+    assert response.headers["Cache-Control"] == "no-store"

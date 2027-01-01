@@ -45,3 +45,60 @@ V05内訳：未構成503、正常代替200、異常代替503、例外503、短�
 | 本番公開・AWS・契約変更・CD | 対象外 | 別承認 |
 
 F02限定移行期間：適用可能検証の失敗・必須未実施・証跡不足・レビュー未解消はマージ不可。未検証をPassにしない。責任者レビュー・成果物正式承認・mainマージ・Issue Closeは未実施。WBS・RTM・既承認ADR/設計正本は変更しない。
+
+## STEP 4 Windows実測・レビュー（2027-01-01 JST）
+
+対象HEAD `3d64d35e147f6528bf552fa623db58f4ecb481e0`。責任者提供のPowerShell出力と確認回答に基づく。Windows/x86_64、uv 0.14.0 / Python 3.14.11、専用clone。
+
+| ID | Windows実測 | 判定 |
+|---|---|---|
+| W01 | 対象ブランチ/HEAD一致、git status空、Python位置・版一致 | Pass |
+| W02 | uv sync --locked 37解決/36 install、lock --check、生成・同期前後のSHA256全値一致 | Pass |
+| W03 | Uvicorn loopback:8000起動、/docs・/openapi.json 200、責任者Swagger UI視認・停止確認済み | Pass |
+| W04 | GET health 503、空本文（Content-Length 0）、no-store、UUID、Set-Cookieなし | Pass（未構成時応答のみ） |
+| W05 | Ruff違反0、format9/9、mypy9/9、pytest9/9・0.65s、警告1件 | Pass（フォルダ外実行エラーはbackend移動後に解消） |
+| W06 | pip-audit 2.10.1 --strict、既知脆弱性0・終了0、compileall終了0 | Pass |
+| W07 | 最終lock --check成功、HEAD同一、git status空、ハッシュ表示は省略。初期・同期後の全SHA256がLinuxと一致 | Pass（最終表示の全値は未提示） |
+
+Cursor/EditorConfigの動作自体は未確認。Git改行・正規lockとCursor機能検証は別。R01再現：隔離Linux実Uvicornで架空診断文字列を未処理例外として注入し、HTTP500本文非出力Pass、サーバーログ非出力Fail。実秘密なし。R02: Linux/Windows双方のHTTPX/TestClient非推奨警告。R03: 起動・作業ディレクトリ・失敗停止・証跡明確化。R04: DB未構成503、正規設計と生成schema分離、未実施を後続へ引継ぎ。レビュー詳細は[PR #108 STEP 4](https://github.com/YuyaK0409/Inventory-Management--System/pull/108#issuecomment-8272310886)。
+
+## STEP 5 修正・再検証（2027-01-01 JST）
+
+責任者全5件A：①例外ログを安全化、②現行HTTPX/TestClient維持・警告非抑制でINF-008へ、③Windows実測と手順統合、④残存事項を既存後続へ、⑤修正再検証合格なら成果物・具体版の正式承認。責任者がSwagger UI画面表示・開発サーバー停止を確認済みと回答。
+
+| 指摘 | 修正 |
+|---|---|
+| R01 | 純ASGIのHTTP境界でRequest IDを生成し応答前の未処理例外を捕捉。固定Problem 500・相関ID・no-storeだけ返し、元例外をUvicornに再送出せず安全な固定ログ。応答開始後は二重応答せず、原例外連鎖を非表示にして安全な例外で中断。非HTTP・キャンセルは握りつぶさない。試験専用ルートで実Uvicornのレスポンス・ログを回帰検証。通常のHTTPエラー/health契約を維持。 |
+| R02 | 依存固定を保持。警告1件を残し、正式品質基盤INF-008で互換性・対応を再判断。 |
+| R03 | READMEにrepo/backend位置、対象SHA確認、コマンド終了コードで停止、lock全値表示、開発限定・停止確認、Windows/ Linux実績・未確認の区別。 |
+| R04 | DB/Compose/正式品質/契約/セキュリティ/CIを後続へ引継ぎ。設計OpenAPI、RTM、WBS、ADR-010変更なし。 |
+
+隔離 Linux/x86_64、uv 0.14.0 / CPython 3.14.11、修正後の新規venvで以下を実測。対象リモートSHAはPR再検証記録を正とする。
+
+| ID | 検証 | 実結果 |
+|---|---|---|
+| S01 | uv sync --locked --python 3.14.11 / uv lock --check | Pass、37解決/34 install、lock SHA256元値と一致 |
+| S02 | uv run --locked ruff check app tests / ruff format --check app tests | Pass、10/10整形 |
+| S03 | uv run --locked mypy app tests | Pass、10 source files |
+| S04 | uv run --locked python -m pytest -q | Pass、11件。既存9件（500/ログ検査強化）＋実Uvicorn回帰1件＋応答開始後ASGI試験1件。警告1件（HTTPX/TestClient） |
+| S05 | uv run --locked python -m compileall -q app tests | Pass |
+| S06 | 実Uvicornの試験用500ルート・架空診断値 | Pass、固定500/相関ID/no-store、本文および実プロセスログに架空診断値なし、安全な相関ログあり |
+| S07 | 応答開始後の試験ASGIエラー | Pass、二重HTTP開始なし、元例外文字列なし、安全な中断と相関ログ |
+| S08 | 実Uvicorn loopback起動、health503/空本文/no-store/UUID/Cookieなし、docs/OpenAPI JSON 200＋UUID、停止 | Pass |
+| S09 | pip-audit 2.10.1 --strict（新規venvのruntime/dev） | Pass、既知脆弱性0・終了0 |
+| S10 | uv.lock全SHA256・差分範囲・関連文書・リモートblob照合 | lock SHA256 `2e7b709584cb2d5d71802430f8b57ef39e1aabbdafed8ca339484270329c9dc0` 不変。差分・照合結果はPR記録を参照。 |
+
+Windowsの実測はSTEP 4の修正前HEAD。修正後のコードと追加2テストはLinuxで再検証し、Windowsでの再実行はNot Run（責任者PCで次回実行、INF-008への引継ぎ）。実DB接続なし。S06/S07は初期HTTP境界のみで、アクセスログの包括的なマスキング・非HTTP・本番ストリーミング/業務例外は後続。各後続工程で未実施を合格扱いしない。CI未構築F02限定であり、本番品質ゲート終了・リリースGoではない。
+
+### 残存事項・解消工程（STEP 5）
+
+| 項目 | 状態・対応 |
+|---|---|
+| Windows Swagger UI・停止 | STEP 4対象HEADで責任者確認済み |
+| 修正後Windowsの再実行、Cursor/EditorConfig実動作 | Not Run、責任者PC次回・INF-008（Windows初期版のlock・実行結果はPass） |
+| HTTPX/TestClient警告 | Linux/Windows初期版およびLinux修正版で1件、現行版維持、警告非抑制。INF-008に対応判断を引継ぎ |
+| DB実接続・接続失敗・実タイムアウト・5秒未満 | Not Run、INF-005/006 |
+| 開発環境・docs制御・Compose・環境変数 | Not Run、INF-006/007 |
+| 正式テスト品質、実DB結合、契約・生成型 | Not Run、INF-008/010/011 |
+| 証跡管理・CI・正式スキャン・ゲート | Not Run、INF-013/014/015/016 |
+| 包括的業務エラー・ログマスキング/監視/実認証・AWS・CD | 後続実装・別承認 |
