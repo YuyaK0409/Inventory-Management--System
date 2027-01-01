@@ -6,7 +6,9 @@ INF-004で Next.js / App Router / TypeScript strict の初期開発基盤を構�
 
 Windows PowerShell / Cursorで、対象ブランチを取得したリポジトリルートから実行します。既存の作業は上書きせず、必要なら一時cloneを利用してください。
 
-INF-001採用版の Node.js 24.24.0 と npm 11.21.3 を使用し、対象SHAと版を確認します。コマンドが失敗した場合は後続を実行せず、原因を報告します。
+INF-001採用版の Node.js 24.24.0 と npm 11.21.3 を使用し、PRまたは承認記録に記載された対象HEADの40桁SHAを事前に取得します。対象が異なる場合、コマンドが失敗した場合は後続を実行せず、原因を報告します。
+
+### 1. 対象・依存・型・監査の確認
 
 ```powershell
 function Invoke-CheckedNative {
@@ -15,24 +17,74 @@ function Invoke-CheckedNative {
     if ($LASTEXITCODE -ne 0) { throw "$Program failed: $LASTEXITCODE" }
 }
 
+function Assert-Port3000Free {
+    $listeners = @(Get-NetTCPConnection -State Listen -ErrorAction Stop |
+        Where-Object LocalPort -eq 3000)
+    if ($listeners.Count -ne 0) { throw 'Port 3000 is in use; investigate without stopping unrelated processes' }
+}
+
 & {
-    Invoke-CheckedNative 'git' @('rev-parse','HEAD')
+    $expectedHead = Read-Host 'PR / approved record target HEAD (40 hex characters)'
+    if ($expectedHead -notmatch '^[0-9a-fA-F]{40}$') { throw 'Invalid expected HEAD' }
+    $head = git rev-parse HEAD
+    if ($LASTEXITCODE -ne 0 -or $head -ne $expectedHead) { throw 'HEAD mismatch' }
+    $changes = git status --short
+    if ($LASTEXITCODE -ne 0 -or $changes) { throw 'Git working tree is not clean' }
     Set-Location -LiteralPath frontend -ErrorAction Stop
     Get-Item package.json, package-lock.json -ErrorAction Stop | Out-Null
     if ((node --version) -ne 'v24.24.0' -or $LASTEXITCODE -ne 0) { throw 'Node version mismatch' }
     if ((npm.cmd --version) -ne '11.21.3' -or $LASTEXITCODE -ne 0) { throw 'npm version mismatch' }
+    $expectedLock = '842907ecda00909ae353239306516586868e2b6c0d4aac79656ae477d8f40fd3'
     $before = (Get-FileHash package-lock.json -Algorithm SHA256).Hash
+    if ($before -ne $expectedLock) { throw 'Lockfile hash mismatch' }
     Invoke-CheckedNative 'npm.cmd' @('ci')
+    Invoke-CheckedNative 'npm.cmd' @('ls','--depth=0')
     Invoke-CheckedNative 'npm.cmd' @('run','typecheck')
-    Invoke-CheckedNative 'npm.cmd' @('run','build')
     Invoke-CheckedNative 'npm.cmd' @('audit','--audit-level=high')
     if ($before -ne (Get-FileHash package-lock.json -Algorithm SHA256).Hash) { throw 'Lockfile changed' }
+    Assert-Port3000Free
 }
 ```
 
-同じ frontend ディレクトリで `npm.cmd run dev` を実行し、ブラウザで http://127.0.0.1:3000/ を確認します（業務機能は未提供）。別PowerShellの同じ frontend で `npm.cmd run test:smoke` を実行してください。終了コード0を確認し、起動側で Ctrl+C、終了後にポート3000が当該プロセスで待受していないことを確認します。
+### 2. 開発モード
 
-開発サーバー停止後、`npm.cmd run build` が成功したことを確認して `npm.cmd run start` で本番ビルドのローカル起動を行い、同じ Smoke を再実行して停止します。ポート競合時は既存プロセスを勝手に停止せず、原因を確認してください。
+- 同じ frontend ディレクトリで `Assert-Port3000Free` の成功を確認し、`npm.cmd run dev` を実行。Ready と loopback:3000 の表示を確認する。起動失敗・別ポートの場合はテストを進めない。
+- ブラウザで http://127.0.0.1:3000/ の見出し・業務機能未提供の本文を確認。別PowerShellで**同じcloneのfrontend**へ移動し、`npm.cmd run test:smoke` を実行。3件合格・終了コード0を確認する。
+- 起動側で Ctrl+C（バッチの終了確認が表示されれば終了を選択）。PowerShellに戻り `Assert-Port3000Free` を実行。待受が残る場合は原因を調べ、無関係なプロセスは停止しない。
+
+### 3. 本番ビルドとローカル本番モード
+
+開発停止・ポート解放を確認してから、改めて本番ビルドを行う。
+
+```powershell
+& {
+    Assert-Port3000Free
+    Invoke-CheckedNative 'npm.cmd' @('run','build')
+    Assert-Port3000Free
+    npm.cmd run start
+    if ($LASTEXITCODE -ne 0) { throw 'Production server exited with an error' }
+}
+```
+
+Ready と loopback:3000 を確認し、開発時と同様にブラウザ目視と別PowerShellでのSmoke 3件・終了コード0を確認。Ctrl+Cで停止しポート解放を確認する。中断終了コードは停止操作として記録し、意図しない起動エラーと区別する。最終確認：
+
+```powershell
+& {
+    Assert-Port3000Free
+    Invoke-CheckedNative 'npm.cmd' @('audit','--audit-level=high')
+    if ((Get-FileHash package-lock.json -Algorithm SHA256).Hash -ne '842907ecda00909ae353239306516586868e2b6c0d4aac79656ae477d8f40fd3') { throw 'Lockfile changed' }
+    $expectedHead = Read-Host 'Same target HEAD (40 hex characters)'
+    if ($expectedHead -notmatch '^[0-9a-fA-F]{40}$') { throw 'Invalid expected HEAD' }
+    $head = git rev-parse HEAD
+    if ($LASTEXITCODE -ne 0 -or $head -ne $expectedHead) { throw 'HEAD mismatch' }
+    Write-Output "HEAD: $head"
+    $changes = git status --short
+    if ($LASTEXITCODE -ne 0 -or $changes) { throw 'Git working tree is not clean' }
+    Write-Output 'PASS'
+}
+```
+
+最終HEADを事前の対象SHAと照合する。証跡は環境・対象SHA・期待/実結果・各モードの起動停止/画面確認・未実施理由を残す。公開記録には秘密・個人パス・生ログを転記しない。
 
 ## 構成・契約
 

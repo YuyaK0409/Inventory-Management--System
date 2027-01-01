@@ -72,3 +72,16 @@ INF-001の0.2 Approved基準は不変。INF-003 STEP 5責任者全5件Aにより
 | HTTPテスト | HTTPX | 0.29.0 |
 
 `backend/uv.lock` SHA256 `2e7b709584cb2d5d71802430f8b57ef39e1aabbdafed8ca339484270329c9dc0`。Python 3.14.11/uv 0.14.0およびINF-001の既承認直接依存は維持。Windows修正前実測、Linux修正後クリーン再検証・pip-audit成功。HTTPX/TestClient非推奨警告は抑制せずINF-008へ引継ぎ。修正後Windows再実行・正式品質ルール・実DB/製品/CI・イメージ検査は未実施。版変更は変更管理、正式承認は製品全体・AWS利用・リリース承認ではない。
+
+## INF-004 追加フロントエンド具体版（2027-01-01 JST・STEP 5再検証済み、正式承認記録待ち）
+
+INF-001の0.2 Approved基準・INF-003追加版は不変。INF-004 STEP 5責任者全5件A、追加直接依存を固定。検証記録：[INF-004](inf-004-verification.md)／PR #109。
+
+| 分類 | 技術 | 固定版 |
+|---|---|---|
+| 型検査 | TypeScript | 5.9.3 |
+| 型定義 | @types/node | 24.19.5 |
+| 型定義 | @types/react | 19.3.0 |
+| 型定義 | @types/react-dom | 19.3.0 |
+
+Node 24.24.0/npm 11.21.3/Next.js 16.5.3/React・React DOM 19.3.0を維持。正式 `frontend/package-lock.json` SHA256 `842907ecda00909ae353239306516586868e2b6c0d4aac79656ae477d8f40fd3`。Windows修正前の実測とLinux修正後クリーン再検証・npm audit（既知脆弱性0）合格。修正後Windows/Cursor実設定はNot Run。追加AGENTS生成/エージェント向け更新案内を無効化し、ルートAGENTSと版変更管理を維持、監査は無効化しない。正式品質/契約/CI/製品・イメージ検査は後続。変更は承認・監査・再試験を伴う。製品全体・AWS利用・リリース承認ではない。

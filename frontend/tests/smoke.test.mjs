@@ -15,9 +15,19 @@ test("frontend health is HTTP 200 with no body or session cookie", async () => {
 });
 
 test("root renders the foundation screen", async () => {
-  const response = await fetch(baseUrl + "/", { signal: AbortSignal.timeout(15000) });
+  const response = await fetch(baseUrl + "/", {
+    redirect: "manual",
+    signal: AbortSignal.timeout(15000),
+  });
   assert.equal(response.status, 200);
-  assert.match(await response.text(), /在庫・受発注管理システム/);
+  assert.match(response.headers.get("content-type") ?? "", /^text\/html(?:;|$)/i);
+
+  // Check the server-rendered main content, not the document title.
+  const html = await response.text();
+  const main = html.match(/<main(?:\s[^>]*)?>([\s\S]*?)<\/main>/i);
+  assert.ok(main, "main content is missing");
+  assert.match(main[1], /<h1>在庫・受発注管理システム<\/h1>/);
+  assert.match(main[1], /<p>開発基盤の確認画面です。業務機能はまだ利用できません。<\/p>/);
 });
 
 test("backend readiness is not simulated by the frontend", async () => {
