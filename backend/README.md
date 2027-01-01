@@ -1,6 +1,6 @@
 # Backend
 
-INF-003のFastAPI初期基盤に、INF-005でPostgreSQL接続とAlembic初期履歴を追加します（検証中）。業務API・認証・業務テーブル・Compose・正式CIは未構築です。
+INF-003のFastAPI初期基盤に、INF-005でPostgreSQL接続とAlembic初期履歴を追加します（初期実DB検証済み・修正後再検証待ち）。業務API・認証・業務テーブル・Compose・正式CIは未構築です。
 
 ## 起動・停止
 
@@ -66,9 +66,9 @@ Linuxでは監査パスを `.venv/lib/python3.14/site-packages` とします。�
 
 参照：[開発ルール](../docs/03_foundation/development-rules.md)、[技術バージョン一覧](../docs/03_foundation/development-versions.md)、[INF-003検証記録](../docs/03_foundation/inf-003-verification.md)。
 
-## INF-005 PostgreSQL/Alembic（検証中）
+## INF-005 PostgreSQL/Alembic（最終レビュー修正後の実DB再検証待ち）
 
-- `DATABASE_URL` と `MIGRATION_DATABASE_URL` は別のプロセス環境変数。形式は `postgresql+psycopg://<user>:<password>@<host>:<port>/<database>`（構文例のみ、実値はGit/ログ/Issueに残さない）。未設定・不正時はfail closed。環境変数の自動読込・共有DBへの接続はしない。正式環境設定・TLS verify-full・DB権限・業務セッション管理はINF-007/010・Phase 4以降で承認済み設計に従う。
+- `DATABASE_URL` と `MIGRATION_DATABASE_URL` は別のプロセス環境変数。形式は `postgresql+psycopg://<user>:<password>@<host>:<port>/<database>`（構文例のみ、実値はGit/ログ/Issueに残さない）。未設定・不正時はfail closed。明示的な単一host/port（1〜65535）、簡易識別子のuser/database、非空パスワードを要求する。URL queryと環境のPG*（libpq暗黙設定）はこの基盤段階では受け付けない。より広い命名/TLSなどの実環境設定は後続で承認・検証する。readiness接続はPsycopgに個別引数を渡す。環境変数の自動読込・共有DBへの接続はしない。正式環境設定・TLS verify-full・DB権限・業務セッション管理はINF-007/010・Phase 4以降で承認済み設計に従う。
 - HealthはPsycopgの非同期接続でSELECT 1を実行する。接続2秒、statement_timeout 1秒、既存の協調的全体タイムアウト4秒（実測は5秒未満が必須）。応答は200/503・空本文・no-store・UUIDのX-Request-ID、Cookieなし。WindowsでPsycopg非同期I/Oを使用するため起動時は明示的Selector loopを指定する。SQLAlchemyのasyncio extraは未承認greenletが必要になるため導入せず、固定lockを維持した。
 - AlembicはSQLAlchemyの同期接続を使用し、明示されたマイグレーション用URLのみ使用する。履歴は `0001_baseline`（業務DDLなし、Alembic管理テーブルのみ）。アプリ起動時に自動migration/create_allをしない。業務DDL、所有者/GRANT、TLS、バックアップ・復元・実データ移行は後続工程。実環境や共有DBに対するupgrade/downgradeは本タスクで実施しない。
 
@@ -81,7 +81,7 @@ uv run --locked python -m scripts.inf005_smoke
 if ($LASTEXITCODE -ne 0) { throw 'INF-005 real DB smoke failed' }
 ```
 
-スクリプトはINF-001のPostgreSQL 17.12公式digestをpull/照合し、ランダム名の一時コンテナをloopback動的ポート・ランダム試験用パスワードで起動。実PostgreSQLバージョン/空DB、upgrade/current/再upgrade、未存在revision・誤認証失敗、readiness 200/503、停止時503、pause/unpauseでタイムアウトと回復を検証する。生成された接続情報は表示しない。試験専用の同一ロールを使用（正式ロール分離・権限検証ではない）。一時コンテナのみfinallyでstopし、--rmによる自動削除を確認する。異常終了・停止失敗の場合は、その試験で生成したinf005コンテナのみを確認して報告し、無関係なコンテナやvolumeは削除しない。取得済みイメージは残す。
+スクリプトはINF-001のPostgreSQL 17.12公式digestをpull/照合し、ランダム名の一時コンテナをloopback動的ポート・ランダム試験用パスワードで起動。実PostgreSQLバージョン/空DB、upgrade/current（出力のrevisionまで）/再upgrade、未存在revision・誤認証失敗、再実行・各失敗後の管理テーブルと履歴1行不変、readiness 200/503、実UvicornのOS割当loopbackポートからのHTTP 200と停止、停止時503、pause/unpauseでタイムアウトと回復を検証する。スクリプトのプロセス内だけPG*を除外し、親シェルの環境は変更しない。生成された接続情報は表示しない。試験専用の同一ロールを使用（正式ロール分離・権限検証ではない）。起動コマンドをfinallyの保護下に置き、固有ラベルと完全なIDで今回のコンテナだけを特定する。pause状態ならunpauseし、稼働中はstop/--rm、停止済み・未起動ならその専用コンテナだけrm -vを行う。識別が曖昧、Docker応答不能、強制終了等で削除確認できない場合は不合格とし、表示された専用名・ラベルに基づき責任者が確認する。無関係なコンテナやvolumeは削除しない。取得済みイメージは残す。
 テストが失敗したら未完とし、PASS最終行と終了0、秘密を含まない個々の結果を記録する。実DBの試験はローカル単体/結合スモークであり、製品・正式CI・AWSリリース合格ではない。
 
 [INF-005検証記録](../docs/03_foundation/inf-005-verification.md)

@@ -1,6 +1,6 @@
 # INF-005 PostgreSQL・マイグレーション基盤 検証記録
 
-- Version: 0.1 / Status: Draft（STEP 3・実DB未実施、正式承認前）
+- Version: 0.2 / Status: Draft（STEP 5全6件A・修正後Windows実DB再検証待ち、正式承認前）
 - Date: 2027-01-01 JST
 - 管理: Issue #93 / WBS 3.5 / [基盤構築計画](foundation-plan.md) F02/F04/F05
 - 基準main: `7e0a695c616822e4eb49e38f3def21f860204d55`
@@ -42,6 +42,26 @@ uv.lock SHA256: `2e7b709584cb2d5d71802430f8b57ef39e1aabbdafed8ca339484270329c9dc
 
 ## 残存・引継ぎ
 
-- STEP 4：Windows Docker Desktopにて実DBの全必須スモークを実行、対象SHA・結果・終了0・一時コンテナ削除を記録。失敗時は未完、原因修正後再試験。STEP 5責任者レビュー・正式承認は別。
+- STEP 4修正前Windows実DB・最終品質検証は下記の通り合格。STEP 5指摘対応後のWindows実DB再検証を必須とし、失敗・未実行は未完。
 - INF-006：Compose、DB非公開の統合起動。INF-007：設定/秘密・実環境接続方式。INF-008：HTTPX警告、正式品質。INF-010：結合DB分離、正式SQL/migrationテスト。INF-011：契約、INF-013〜016：証跡/CI/検査。Phase 4：既承認業務DDLと権限・実業務トランザクション。実AWS/契約/デプロイは別承認。
 - F02限定のDraft PR、mainマージ・Issue Close未実施。必須検証の未実施は合格・正式承認としない。
+
+## STEP 4 Windows実測（責任者提供出力、2027-01-01 JST）
+
+対象HEAD `4c0dcbc25338ac5249cdd8ac8495e3ef0e579053`。Windows amd64、Docker Desktop 4.103.0/Engine 29.10.2、desktop-linux Linux amd64。Python 3.14.11/uv 0.14.0、36 packages同期、正式lock SHA256前後一致。実DBスモーク最終PASS/終了0、個別13/13（最終集約行を除く）。PostgreSQL 17.12/空DB、upgrade/current/再upgrade、未存在revision・誤認証のmigration非0、一時コンテナstop/削除確認。実DB＋TestClientで正常200 0.026秒、誤認証503 0.020秒、復帰200 0.022秒、pause時503 2.023秒、再開200 0.026秒、停止後503 2.013秒。全件5秒未満。修正前正常DB時の実Uvicorn HTTPは未実施。
+
+Ruff/format/mypy 17ファイル合格、pytest 15 passed・既存HTTPX/TestClient警告1件、Alembic単一head 0001_baseline、pip-audit既知脆弱性0、lock check成功、HEAD一致、Git変更なし、inf005コンテナ一覧空、最終PASS。証跡は責任者提示コンソール出力の要約であり、AI側がWindows実行したものではない。
+
+## STEP 5 最終レビュー対応（2027-01-01 JST）
+
+[レビュー指摘R01〜R06](https://github.com/YuyaK0409/Inventory-Management--System/pull/110#issuecomment-8280472418)に対し責任者全6件A。R06は必要な再検証合格を条件とする正式承認。
+
+- R01：明示単一host/port・非空認証・簡易識別子、URL query/PG*環境変数の拒否、Psycopg個別接続引数で上書きを防止。スモークでは専用プロセス限りの環境分離。実環境TLS/Secrets、より広い接続設定はINF-007。
+- R02：current出力の期待revision、再upgrade/未存在revision/誤認証後の管理スキーマ・履歴1行不変を確認。業務DDLや意図的DDL途中失敗/rollbackはINF-010/Phase 4。
+- R03：固有ラベル/完全IDで一時コンテナを識別し、起動失敗も含むfinallyで停止・削除確認。未起動/停止済みの当該一時コンテナのみrm -v、曖昧な識別は拒否。起動失敗・曖昧な識別などの回帰は偽Docker応答で検証、実Dockerではない。Docker/プロセス強制終了等でcleanup確認できない場合はFail、手動照合を要求。
+- R04：実UvicornをOS割当loopback portで起動、実HTTP 200・空本文・no-store・Cookieなし・UUID・5秒未満と停止確認をスモークに追加。正常DB実HTTPはWindows再試験必須。Linuxで実Uvicorn異常時を閉じた専用loopback portで試験し、200でない場合を拒否することを確認。既知警告はINF-008。
+- R05/R06：修正前の合格証跡と修正後の結果を区別し記録する。正本OpenAPI/RTM製品判定/lockに変更なし。変更後の実DB検証に影響するためWindows STEP 5再試験が通るまでDraft。F02限定。AWS/契約変更・mainマージ・Closeなし。
+
+修正後Linux x64：固定Python 3.14.11/uv 0.14.0によるuv sync、Ruff/format/mypy（19ファイル）、pytest 32 passed・既知警告1、compileall、alembic heads/history、uv lock --check・SHA256不変。Dockerは利用不可のため修正後の実DB・Windows・正常DBの実HTTPはNot Run。対象SHAはPR/Issueへ記録。pip-audit 2.10.1 --strict（Linux仮想環境）は既知脆弱性0件・終了0。正式イメージ監査はINF-015。
+
+必要な再検証：同一修正HEADをWindowsで取得し、固定lock同期、Ruff/format/mypy/pytest・pip-audit・実DBスモークを再実行し終了0、実Uvicorn正常DBのHTTP 200・停止、migration/schema/履歴不変、専用コンテナ削除を照合する。修正後Windowsが合格してから正式承認する。
