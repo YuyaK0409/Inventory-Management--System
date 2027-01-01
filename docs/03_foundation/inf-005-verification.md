@@ -1,6 +1,6 @@
 # INF-005 PostgreSQL・マイグレーション基盤 検証記録
 
-- Version: 0.3 / Status: Draft（STEP 5全6件A・修正後Windows実DB再検証待ち、正式承認前）
+- Version: 0.4 / Status: Approved（STEP 5全6件A・最終再検証合格、F02限定）
 - Date: 2027-01-01 JST
 - 管理: Issue #93 / WBS 3.5 / [基盤構築計画](foundation-plan.md) F02/F04/F05
 - 基準main: `7e0a695c616822e4eb49e38f3def21f860204d55`
@@ -42,7 +42,7 @@ uv.lock SHA256: `2e7b709584cb2d5d71802430f8b57ef39e1aabbdafed8ca339484270329c9dc
 
 ## 残存・引継ぎ
 
-- STEP 4修正前Windows実DB・最終品質検証は下記の通り合格。STEP 5指摘対応後のWindows実DB再検証を必須とし、失敗・未実行は未完。
+- STEP 4修正前およびSTEP 5最終修正後Windows実DB・品質検証は下記の通り合格。途中の失敗・未実行は履歴として区別する。
 - INF-006：Compose、DB非公開の統合起動。INF-007：設定/秘密・実環境接続方式。INF-008：HTTPX警告、正式品質。INF-010：結合DB分離、正式SQL/migrationテスト。INF-011：契約、INF-013〜016：証跡/CI/検査。Phase 4：既承認業務DDLと権限・実業務トランザクション。実AWS/契約/デプロイは別承認。
 - F02限定のDraft PR、mainマージ・Issue Close未実施。必須検証の未実施は合格・正式承認としない。
 
@@ -73,3 +73,25 @@ Ruff/format/mypy 17ファイル合格、pytest 15 passed・既存HTTPX/TestClien
 R04の実HTTP検証は同一の試験プロセス内でUvicorn Server.serveをSelector loop上に起動し、事前bindしたOS割当loopbackソケットにHTTPX AsyncClient（trust_env=False）で実HTTPを送る方式に修正。ログファイル・Uvicorn子プロセスを使わず、finallyで終了要求・task完了・待受停止確認、DATABASE_URL復元。実DB正常時のHTTP 200判定は維持する。既存の異常検出回帰と、合成probeによる実Uvicorn HTTP成功/停止・設定復元回帰を追加確認する（後者は実DB成功ではない）。
 
 再修正後Linux：Ruff/format/mypy（19ファイル）、pytest 33 passed・既知警告1、compileall、Alembic単一head、lock・監査を再検証。修正後Windowsの全必須検査はNot Run。正式承認は保留。前回失敗時の親子プロセス残存は責任者PCで読み取り確認し、他プロセスは無断停止しない。対象SHAはPR/Issueで記録。
+
+## STEP 5 最終再検証・正式承認（2027-01-01 JST）
+
+責任者提供のWindows PowerShell実行結果を対象コードHEAD `7b37e44fbdc097756d58ee2e0e6835ff3cc3aa8c` と照合。fast-forward取得、固定lockから同期済み、最終lock照合成功、作業ツリー変更なし。前回のWinError 32再発なし。
+
+| 必須検証 | 実結果 | 判定 |
+|---|---|---|
+| Ruff check / format | 全合格、19ファイル整形済み | Pass |
+| mypy | 19ソースファイル型エラーなし | Pass |
+| pytest | 33 passed、既知警告1件、6.14秒 | Pass |
+| 実PostgreSQL 17.12 / migration | 空DB、upgrade/current/再upgrade、未存在revision・誤認証失敗検出、管理スキーマと履歴不変 | Pass |
+| 実DB＋TestClient readiness | 正常200: 0.027秒、誤認証503: 0.027秒、復帰200: 0.023秒、pause時503: 2.020秒、再開200: 0.023秒、停止後503: 2.018秒 | Pass |
+| 実Uvicorn＋PostgreSQL HTTP | HTTP 200: 0.025秒、待受停止確認 | Pass |
+| 専用一時コンテナ | 停止・削除確認、最終一覧該当なし | Pass |
+| 実DBスモーク集計 | 個別16/16（最終集約行除く）、全応答5秒未満、最終PASS | Pass |
+| pip-audit 2.10.1 --strict | No known vulnerabilities found | Pass |
+| uv lock --check / SHA256 | 37 packages解決、正式lock不変 | Pass |
+| HEAD / Git / 総合 | 対象SHA一致、Git変更なし、最終PASS | Pass |
+
+uv.lock SHA256: `2e7b709584cb2d5d71802430f8b57ef39e1aabbdafed8ca339484270329c9dc0`。証跡は責任者提供出力の要約であり、AI側のWindows実行ではない。前回失敗時の旧プロセス個別照合は出力に含まれないため確認済みとはしない（今回のUvicorn停止・コンテナ削除は確認済み）。必要に応じ責任者PCで読み取り確認を継続し、他プロセスを無断停止しない。
+
+**正式承認（Approved）**：責任者STEP 5全6件Aの条件付き承認に基づき、上記必須再検証の合格をもってINF-005のF02対象成果物を正式承認する。修正履歴中のNot Run・保留は過去時点の記録で、この最終判定により更新する。既知HTTPX/TestClient非推奨警告1件はINF-008へ引継ぎ。INF-006/007/008/010/011/013〜016、業務DDL・実環境権限等の後続事項は前記の通り。製品RTMの合格・Phase 4承認・AWS実行承認ではない。承認記録の追記は文書のみとし、検証対象コード・lock・OpenAPI正本を変更しない。PR #110のmainマージ、Issue #93 Close、Projects完了処理、AWS作成/変更/削除・契約変更は未実施。
