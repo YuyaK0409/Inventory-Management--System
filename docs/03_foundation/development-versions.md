@@ -73,9 +73,9 @@ INF-001の0.2 Approved基準は不変。INF-003 STEP 5責任者全5件Aにより
 
 `backend/uv.lock` SHA256 `2e7b709584cb2d5d71802430f8b57ef39e1aabbdafed8ca339484270329c9dc0`。Python 3.14.11/uv 0.14.0およびINF-001の既承認直接依存は維持。Windows修正前実測、Linux修正後クリーン再検証・pip-audit成功。HTTPX/TestClient非推奨警告は抑制せずINF-008へ引継ぎ。修正後Windows再実行・正式品質ルール・実DB/製品/CI・イメージ検査は未実施。版変更は変更管理、正式承認は製品全体・AWS利用・リリース承認ではない。
 
-## INF-004 追加フロントエンド具体版（2027-01-01 JST・STEP 5再検証済み、正式承認記録待ち）
+## INF-004 追加フロントエンド具体版（2027-01-01 JST・STEP 5正式承認・Approved）
 
-INF-001の0.2 Approved基準・INF-003追加版は不変。INF-004 STEP 5責任者全5件A、追加直接依存を固定。検証記録：[INF-004](inf-004-verification.md)／PR #109。
+INF-001の0.2 Approved基準・INF-003追加版は不変。INF-004 STEP 5責任者全5件A、追加直接依存を正式承認・固定。修正HEAD `0a791d89c8976cf72fd13c9b132c4695ce7e89bc` の関連15/15内容一致を確認。検証記録：[INF-004](inf-004-verification.md)／PR #109。
 
 | 分類 | 技術 | 固定版 |
 |---|---|---|

@@ -1,7 +1,7 @@
 # INF-004 Next.js開発基盤 検証記録
 
 - Version: 0.2
-- Status: Draft（STEP 5全5件A・修正後Linux再検証合格。リモート照合・正式承認記録待ち）
+- Status: Approved（STEP 5全5件A・修正後Linux再検証およびリモート照合合格、成果物承認のみ）
 - Date: 2027-01-01 JST
 - 管理: Issue #92 / WBS 3.4 / [基盤構築計画](foundation-plan.md) F02/F04/F05
 - 対象ブランチ: feat/92-inf-004-nextjs-foundation
@@ -57,7 +57,7 @@ Node 24.24.0/npm 11.21.3で新規ディレクトリに最終ソースとlockの�
 - R01: HTTP 200の直接応答（redirect manual）、HTML Content-Type、main内のh1と業務機能未提供本文を確認。タイトルのみを合格にしない。healthの空本文/no-store/Cookieなし、API未接続404は維持。
 - R02: frontend/README.md に対象SHA・正式lockの期待値照合、失敗時中断、port競合/解放確認、dev停止後に改めてbuildしてstart、両モード目視/Smokeと最終照合を明記。Windows手順の実行は修正前実測と区別し、修正後はNot Run（PowerShell実行環境なし）。
 - R03: 追加候補のTS 5.9.3、@types/node 24.19.5、@types/react・react-dom 19.3.0、既承認版とlock不変。agentRules/agentUpgrade無効と監査維持を版管理へ記録。
-- R04/R05: 証跡区分・後続管理を維持。責任者承認と修正後適用検査結果・リモート照合後に正式承認を記録。
+- R04/R05: 証跡区分・後続管理を維持。責任者承認と修正後適用検査結果・リモート照合により正式承認。
 
 修正後Linux x64隔離環境：手元の作業コピーは修正前HEADの関連15ファイルのblob SHA一致確認後に編集。Node 24.24.0/npm 11.21.3、クリーン npm ci 29 install、直接依存7/7固定版一致、次の検査を実行した。
 
@@ -86,4 +86,4 @@ Node 24.24.0/npm 11.21.3で新規ディレクトリに最終ソースとlockの�
 | 契約・型生成・Playwright E2E | Not Run | INF-011/012 |
 | 証跡保管・CI・正式スキャン/イメージ・ゲート | Not Run | INF-013〜016 |
 
-STEP 5全5件Aの決定に基づき指摘修正・Linux再検証合格。リモート照合後に正式承認を記録する。必須失敗・証跡不足を成功にしない。CI未構築のF02限定、マージは個別承認。Issue #92 Open/In Progress、見積2.1h、実績・終了日は未確定。AWS作成・変更・削除、契約変更、AWS CD、mainマージ、Issue Close、リポジトリ保護設定変更は行わない。
+STEP 5全5件Aの決定に基づき指摘修正・Linux再検証合格。修正HEAD `0a791d89c8976cf72fd13c9b132c4695ce7e89bc` の変更4/4・関連15/15内容一致、main不変を確認。INF-004成果物・追加具体版を正式承認（STEP 5全5件A、2027-01-01 JST）。最終承認記録のみのコミットのSHAはPR/Issueに記録する。必須失敗・証跡不足を成功にしない。CI未構築のF02限定、マージは個別承認。Issue #92 Open/In Progress、見積2.1h、実績・終了日は未確定。AWS作成・変更・削除、契約変更、AWS CD、mainマージ、Issue Close、リポジトリ保護設定変更は行わない。
