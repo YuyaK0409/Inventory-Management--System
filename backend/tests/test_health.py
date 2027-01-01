@@ -15,7 +15,8 @@ from app.main import create_app
 
 
 @pytest.fixture
-def application() -> FastAPI:
+def application(monkeypatch: pytest.MonkeyPatch) -> FastAPI:
+    monkeypatch.delenv("DATABASE_URL", raising=False)
     return create_app()
 
 

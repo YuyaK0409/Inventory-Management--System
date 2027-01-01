@@ -6,18 +6,15 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
 
+from app.db.connection import database_ready
+
 router = APIRouter()
 ReadinessProbe = Callable[[], Awaitable[bool]]
 READINESS_TIMEOUT_SECONDS = 4.0
 
 
-async def database_not_configured() -> bool:
-    """Fail closed until INF-005 connects a real PostgreSQL probe."""
-    return False
-
-
 def get_readiness_probe() -> ReadinessProbe:
-    return database_not_configured
+    return database_ready
 
 
 HEALTH_HEADERS = {
