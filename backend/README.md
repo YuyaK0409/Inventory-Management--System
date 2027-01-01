@@ -81,7 +81,7 @@ uv run --locked python -m scripts.inf005_smoke
 if ($LASTEXITCODE -ne 0) { throw 'INF-005 real DB smoke failed' }
 ```
 
-スクリプトはINF-001のPostgreSQL 17.12公式digestをpull/照合し、ランダム名の一時コンテナをloopback動的ポート・ランダム試験用パスワードで起動。実PostgreSQLバージョン/空DB、upgrade/current（出力のrevisionまで）/再upgrade、未存在revision・誤認証失敗、再実行・各失敗後の管理テーブルと履歴1行不変、readiness 200/503、実UvicornのOS割当loopbackポートからのHTTP 200と停止、停止時503、pause/unpauseでタイムアウトと回復を検証する。スクリプトのプロセス内だけPG*を除外し、親シェルの環境は変更しない。生成された接続情報は表示しない。試験専用の同一ロールを使用（正式ロール分離・権限検証ではない）。起動コマンドをfinallyの保護下に置き、固有ラベルと完全なIDで今回のコンテナだけを特定する。pause状態ならunpauseし、稼働中はstop/--rm、停止済み・未起動ならその専用コンテナだけrm -vを行う。識別が曖昧、Docker応答不能、強制終了等で削除確認できない場合は不合格とし、表示された専用名・ラベルに基づき責任者が確認する。無関係なコンテナやvolumeは削除しない。取得済みイメージは残す。
+スクリプトはINF-001のPostgreSQL 17.12公式digestをpull/照合し、ランダム名の一時コンテナをloopback動的ポート・ランダム試験用パスワードで起動。実PostgreSQLバージョン/空DB、upgrade/current（出力のrevisionまで）/再upgrade、未存在revision・誤認証失敗、再実行・各失敗後の管理テーブルと履歴1行不変、readiness 200/503、実UvicornのOS割当loopbackポートからのHTTP 200と停止（同一スモークプロセス内のSelector loopで起動、ログファイルや子プロセスを作らず、終了時にserve taskと待受停止を確認）、停止時503、pause/unpauseでタイムアウトと回復を検証する。スクリプトのプロセス内だけPG*を除外し、親シェルの環境は変更しない。生成された接続情報は表示しない。試験専用の同一ロールを使用（正式ロール分離・権限検証ではない）。起動コマンドをfinallyの保護下に置き、固有ラベルと完全なIDで今回のコンテナだけを特定する。pause状態ならunpauseし、稼働中はstop/--rm、停止済み・未起動ならその専用コンテナだけrm -vを行う。識別が曖昧、Docker応答不能、強制終了等で削除確認できない場合は不合格とし、表示された専用名・ラベルに基づき責任者が確認する。無関係なコンテナやvolumeは削除しない。取得済みイメージは残す。
 テストが失敗したら未完とし、PASS最終行と終了0、秘密を含まない個々の結果を記録する。実DBの試験はローカル単体/結合スモークであり、製品・正式CI・AWSリリース合格ではない。
 
 [INF-005検証記録](../docs/03_foundation/inf-005-verification.md)

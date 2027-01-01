@@ -1,16 +1,17 @@
 """Explicit local Docker smoke; never uses a supplied database or AWS."""
 
+import asyncio
 import os
 import re
 import secrets
+import socket
 import subprocess
 import sys
 import time
-from http.client import HTTPConnection
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from uuid import UUID, uuid4
 
+import httpx
+import uvicorn
 from fastapi.testclient import TestClient
 from sqlalchemy import URL, Engine, create_engine, inspect, text
 
@@ -93,71 +94,68 @@ def assert_baseline(engine: Engine) -> None:
         )
 
 
-def live_http(url: URL) -> None:
-    """Real Uvicorn process on an OS-assigned loopback port, not TestClient."""
-    env = os.environ.copy()
-    env["DATABASE_URL"] = url.render_as_string(hide_password=False)
-    with TemporaryDirectory(prefix="inf005-http-") as directory:
-        log_path = Path(directory) / "server.log"
-        with log_path.open("wb") as log:
-            process = subprocess.Popen(
-                [
-                    sys.executable,
-                    "-m",
-                    "uvicorn",
-                    "app.main:app",
-                    "--host",
-                    "127.0.0.1",
-                    "--port",
-                    "0",
-                    "--loop",
-                    "app.core.loop:new_selector_loop",
-                ],
-                stdout=log,
-                stderr=subprocess.STDOUT,
-                env=env,
+async def serve_http() -> None:
+    """Real HTTP over a privately bound socket, without log files or subprocesses."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+        server = uvicorn.Server(
+            uvicorn.Config(
+                create_app(),
+                host="127.0.0.1",
+                port=port,
+                log_config=None,
+                access_log=False,
+                timeout_graceful_shutdown=5,
             )
-            try:
-                deadline = time.monotonic() + 15
-                while True:
-                    require(process.poll() is None, "Uvicorn exited before readiness")
-                    output = log_path.read_text(encoding="utf-8", errors="replace")
-                    match = re.search(r"Uvicorn running on http://127\.0\.0\.1:(\d+)", output)
-                    if match:
-                        port = int(match[1])
-                        break
-                    require(time.monotonic() < deadline, "Uvicorn startup timed out")
-                    time.sleep(0.1)
-                connection = HTTPConnection("127.0.0.1", port, timeout=5)
-                try:
-                    start = time.monotonic()
-                    connection.request("GET", "/api/v1/health")
-                    response = connection.getresponse()
-                    body = response.read()
-                    elapsed = time.monotonic() - start
-                    require(response.status == 200 and body == b"", "Live HTTP health failed")
-                    require(elapsed < 5, "Live HTTP health exceeded 5 seconds")
-                    require(
-                        response.getheader("Cache-Control") == "no-store", "Live cache contract"
-                    )
-                    require(response.getheader("Set-Cookie") is None, "Live health issued cookie")
-                    require(
-                        UUID(response.getheader("X-Request-ID") or "").version == 4,
-                        "Live request ID invalid",
-                    )
-                    print(f"PASS real Uvicorn + PostgreSQL HTTP 200: {elapsed:.3f}s")
-                finally:
-                    connection.close()
-            finally:
-                if process.poll() is None:
-                    process.terminate()
-                    try:
-                        process.wait(timeout=10)
-                    except subprocess.TimeoutExpired:
-                        process.kill()
-                        process.wait(timeout=5)
-        require(process.poll() is not None, "Uvicorn still running")
+        )
+        task = asyncio.create_task(server.serve(sockets=[listener]))
+        try:
+            async with asyncio.timeout(15):
+                while not server.started:
+                    require(not task.done(), "Uvicorn exited before readiness")
+                    await asyncio.sleep(0.05)
+            async with httpx.AsyncClient(
+                timeout=5, trust_env=False, follow_redirects=False
+            ) as client:
+                start = time.monotonic()
+                async with asyncio.timeout(5):
+                    response = await client.get(f"http://127.0.0.1:{port}/api/v1/health")
+                elapsed = time.monotonic() - start
+                require(
+                    response.status_code == 200 and response.content == b"",
+                    "Live HTTP health failed",
+                )
+                require(elapsed < 5, "Live HTTP health exceeded 5 seconds")
+                require(response.headers.get("Cache-Control") == "no-store", "Live cache contract")
+                require("Set-Cookie" not in response.headers, "Live health issued cookie")
+                require(
+                    UUID(response.headers.get("X-Request-ID") or "").version == 4,
+                    "Live request ID invalid",
+                )
+                print(f"PASS real Uvicorn + PostgreSQL HTTP 200: {elapsed:.3f}s")
+        finally:
+            server.should_exit = True
+            await asyncio.wait_for(task, timeout=10)
+            require(
+                not any(item.is_serving() for item in getattr(server, "servers", ())),
+                "Uvicorn still listening",
+            )
     print("PASS temporary Uvicorn stopped")
+
+
+def live_http(url: URL) -> None:
+    """Run real Uvicorn in this short-lived smoke process using a Selector loop."""
+    previous_url = os.environ.get("DATABASE_URL")
+    os.environ["DATABASE_URL"] = url.render_as_string(hide_password=False)
+    try:
+        with asyncio.Runner(loop_factory=new_selector_loop) as runner:
+            runner.run(serve_http())
+    finally:
+        if previous_url is None:
+            os.environ.pop("DATABASE_URL", None)
+        else:
+            os.environ["DATABASE_URL"] = previous_url
 
 
 def checks(url: URL) -> None:

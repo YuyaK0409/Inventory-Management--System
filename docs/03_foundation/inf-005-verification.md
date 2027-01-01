@@ -1,6 +1,6 @@
 # INF-005 PostgreSQL・マイグレーション基盤 検証記録
 
-- Version: 0.2 / Status: Draft（STEP 5全6件A・修正後Windows実DB再検証待ち、正式承認前）
+- Version: 0.3 / Status: Draft（STEP 5全6件A・修正後Windows実DB再検証待ち、正式承認前）
 - Date: 2027-01-01 JST
 - 管理: Issue #93 / WBS 3.5 / [基盤構築計画](foundation-plan.md) F02/F04/F05
 - 基準main: `7e0a695c616822e4eb49e38f3def21f860204d55`
@@ -65,3 +65,11 @@ Ruff/format/mypy 17ファイル合格、pytest 15 passed・既存HTTPX/TestClien
 修正後Linux x64：固定Python 3.14.11/uv 0.14.0によるuv sync、Ruff/format/mypy（19ファイル）、pytest 32 passed・既知警告1、compileall、alembic heads/history、uv lock --check・SHA256不変。Dockerは利用不可のため修正後の実DB・Windows・正常DBの実HTTPはNot Run。対象SHAはPR/Issueへ記録。pip-audit 2.10.1 --strict（Linux仮想環境）は既知脆弱性0件・終了0。正式イメージ監査はINF-015。
 
 必要な再検証：同一修正HEADをWindowsで取得し、固定lock同期、Ruff/format/mypy/pytest・pip-audit・実DBスモークを再実行し終了0、実Uvicorn正常DBのHTTP 200・停止、migration/schema/履歴不変、専用コンテナ削除を照合する。修正後Windowsが合格してから正式承認する。
+
+### STEP 5 Windows再検証1回目の異常と再修正
+
+対象 `b75e4d795d09b9227edaae4d948c01318c5eda47`。責任者Windows出力：固定lock同期36 packages、Ruff/format/mypy 19ファイル成功、pytest 31 passed / 1 failed / 1既知警告。実Uvicorn異常検出は想定どおり503を検出しSmokeFailureとなったが、TemporaryDirectory削除時にserver.logがWindowsで共有違反（WinError 32）となり、期待例外を上書きした。ファイルを保持したプロセスの特定は未確認。テストで停止したため実DBスモーク・Windows最終監査は今回未実施。
+
+R04の実HTTP検証は同一の試験プロセス内でUvicorn Server.serveをSelector loop上に起動し、事前bindしたOS割当loopbackソケットにHTTPX AsyncClient（trust_env=False）で実HTTPを送る方式に修正。ログファイル・Uvicorn子プロセスを使わず、finallyで終了要求・task完了・待受停止確認、DATABASE_URL復元。実DB正常時のHTTP 200判定は維持する。既存の異常検出回帰と、合成probeによる実Uvicorn HTTP成功/停止・設定復元回帰を追加確認する（後者は実DB成功ではない）。
+
+再修正後Linux：Ruff/format/mypy（19ファイル）、pytest 33 passed・既知警告1、compileall、Alembic単一head、lock・監査を再検証。修正後Windowsの全必須検査はNot Run。正式承認は保留。前回失敗時の親子プロセス残存は責任者PCで読み取り確認し、他プロセスは無断停止しない。対象SHAはPR/Issueで記録。

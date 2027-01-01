@@ -5,8 +5,11 @@ import socket
 from collections.abc import Callable
 
 import pytest
+from fastapi import FastAPI
 from sqlalchemy import URL
 
+from app.api.v1.health import get_readiness_probe
+from app.main import create_app
 from scripts import inf005_smoke as smoke
 
 CID = "a" * 64
@@ -87,6 +90,7 @@ def test_live_http_rejects_unready_server(monkeypatch: pytest.MonkeyPatch) -> No
     for key in tuple(os.environ):
         if key.upper().startswith("PG"):
             monkeypatch.delenv(key)
+    monkeypatch.setenv("DATABASE_URL", "synthetic-before-test")
     # Reserve a private unlistened loopback port, never connect to an existing DB.
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -100,3 +104,32 @@ def test_live_http_rejects_unready_server(monkeypatch: pytest.MonkeyPatch) -> No
         )
         with pytest.raises(smoke.SmokeFailure, match="Live HTTP health failed"):
             smoke.live_http(url)
+
+    assert os.environ["DATABASE_URL"] == "synthetic-before-test"
+
+
+def test_live_http_contract_and_shutdown(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Real Uvicorn/socket/HTTP, synthetic probe only; no actual DB connection.
+    async def ready() -> bool:
+        return True
+
+    def app_with_stub() -> FastAPI:
+        app = create_app()
+        app.dependency_overrides[get_readiness_probe] = lambda: ready
+        return app
+
+    monkeypatch.setattr(smoke, "create_app", app_with_stub)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    url = URL.create(
+        "postgresql+psycopg",
+        username="dummy",
+        password="dummy",
+        host="127.0.0.1",
+        port=5432,
+        database="dummy",
+    )
+    smoke.live_http(url)
+    assert "PASS temporary Uvicorn stopped" in capsys.readouterr().out
+    assert "DATABASE_URL" not in os.environ
