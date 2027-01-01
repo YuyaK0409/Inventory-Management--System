@@ -1,6 +1,8 @@
 # Local secrets - samples may contain only dummy values
 .env
 .env.*
+.envrc
+.env~
 !.env.example
 .aws/
 .ssh/
@@ -16,6 +18,16 @@ credentials.json
 .npmrc
 .pypirc
 .netrc
+.git-credentials
+id_rsa
+id_ed25519
+id_ecdsa
+id_dsa
+*.ppk
+*.p8
+*.kdbx
+.pgpass
+pgpass.conf
 
 # Python
 .venv/
@@ -48,6 +60,7 @@ blob-report/
 *.sqlite3
 *.db
 *.dump
+*.sql.gz
 *.bak
 *.backup
 *.log
