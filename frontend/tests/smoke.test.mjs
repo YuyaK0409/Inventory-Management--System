@@ -30,10 +30,14 @@ test("root renders the foundation screen", async () => {
   assert.match(main[1], /<p>開発基盤の確認画面です。業務機能はまだ利用できません。<\/p>/);
 });
 
-test("backend readiness is not simulated by the frontend", async () => {
+test("standalone frontend fails closed without a backend", async () => {
   const response = await fetch(baseUrl + "/api/v1/health", {
     redirect: "manual",
     signal: AbortSignal.timeout(15000),
   });
-  assert.equal(response.status, 404);
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(response.headers.get("set-cookie"), null);
+  assert.match(response.headers.get("x-request-id") ?? "", /^[0-9a-f-]{36}$/i);
+  assert.equal(await response.text(), "");
 });

@@ -1,6 +1,6 @@
 # Backend
 
-INF-003のFastAPI初期基盤に、INF-005でPostgreSQL接続とAlembic初期履歴を追加します（最終実DB再検証合格・F02対象成果物正式承認済み、2027-01-01 JST）。業務API・認証・業務テーブル・Compose・正式CIは未構築です。
+INF-003のFastAPI初期基盤に、INF-005でPostgreSQL接続とAlembic初期履歴を追加します（最終実DB再検証合格・F02対象成果物正式承認済み、2027-01-01 JST）。業務API・認証・業務テーブル・正式CIは未構築です。INF-006のCompose/DockerfileはSTEP 5修正後のWindows実Docker再検証合格・正式承認済み（PR #111、マージ待ち）です。
 
 ## 起動・停止
 
@@ -66,7 +66,7 @@ Linuxでは監査パスを `.venv/lib/python3.14/site-packages` とします。�
 
 参照：[開発ルール](../docs/03_foundation/development-rules.md)、[技術バージョン一覧](../docs/03_foundation/development-versions.md)、[INF-003検証記録](../docs/03_foundation/inf-003-verification.md)。
 
-## INF-005 PostgreSQL/Alembic（Approved・PR #110のマージは別途）
+## INF-005 PostgreSQL/Alembic（Approved・PR #110 mainマージ済み）
 
 - `DATABASE_URL` と `MIGRATION_DATABASE_URL` は別のプロセス環境変数。形式は `postgresql+psycopg://<user>:<password>@<host>:<port>/<database>`（構文例のみ、実値はGit/ログ/Issueに残さない）。未設定・不正時はfail closed。明示的な単一host/port（1〜65535）、簡易識別子のuser/database、非空パスワードを要求する。URL queryと環境のPG*（libpq暗黙設定）はこの基盤段階では受け付けない。より広い命名/TLSなどの実環境設定は後続で承認・検証する。readiness接続はPsycopgに個別引数を渡す。環境変数の自動読込・共有DBへの接続はしない。正式環境設定・TLS verify-full・DB権限・業務セッション管理はINF-007/010・Phase 4以降で承認済み設計に従う。
 - HealthはPsycopgの非同期接続でSELECT 1を実行する。接続2秒、statement_timeout 1秒、既存の協調的全体タイムアウト4秒（実測は5秒未満が必須）。応答は200/503・空本文・no-store・UUIDのX-Request-ID、Cookieなし。WindowsでPsycopg非同期I/Oを使用するため起動時は明示的Selector loopを指定する。SQLAlchemyのasyncio extraは未承認greenletが必要になるため導入せず、固定lockを維持した。
@@ -85,3 +85,7 @@ if ($LASTEXITCODE -ne 0) { throw 'INF-005 real DB smoke failed' }
 テストが失敗したら未完とし、PASS最終行と終了0、秘密を含まない個々の結果を記録する。実DBの試験はローカル単体/結合スモークであり、製品・正式CI・AWSリリース合格ではない。
 
 [INF-005検証記録](../docs/03_foundation/inf-005-verification.md)
+
+## INF-006 ローカルCompose（Approved）
+
+コンテナ内のみ8000へbind、ホストに公開しません。DB正常時のみreadiness 200。明示的なAlembic upgradeはbackendサービス内で実行し、自動migrationしません。Compose起動停止・ローカル専用設定と実測手順は[INF-006検証記録](../docs/03_foundation/inf-006-verification.md)を参照。
