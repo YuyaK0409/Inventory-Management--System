@@ -1,6 +1,6 @@
 # INF-003 FastAPI開発基盤の検証記録
 
-- Version: 0.1 Draft（2027-01-01 JST）
+- Version: 0.2 Approved（2027-01-01 JST）
 - 管理: [Issue #91](https://github.com/YuyaK0409/Inventory-Management--System/issues/91)
 - Base: `b604aaac5746429f73eb504d3a42985d1dc35efb`（INF-002マージ後のmain）
 - 検証対象: STEP 3実装差分。最終対象SHA・リモートblob照合はPR記録を正とする。
@@ -102,3 +102,7 @@ Windowsの実測はSTEP 4の修正前HEAD。修正後のコードと追加2テ�
 | 正式テスト品質、実DB結合、契約・生成型 | Not Run、INF-008/010/011 |
 | 証跡管理・CI・正式スキャン・ゲート | Not Run、INF-013/014/015/016 |
 | 包括的業務エラー・ログマスキング/監視/実認証・AWS・CD | 後続実装・別承認 |
+
+## STEP 5 正式承認（2027-01-01 JST）
+
+責任者STEP 5全5件Aにより、R01〜R04を修正・引継ぎし、修正HEAD `0eafbafb623e023ca25f6f49c6141229bd328724` の適用可能Linuxクリーン再検証（S01〜S10、11/11テスト、実Uvicorn内の架空診断値の本文・ログ非出力、応答開始後の安全な中断）合格、PR差分15/15・ローカル検証済みblob SHA15/15一致・main不変を確認した。よってINF-003の開発基盤成果物（コード、正式lock、初期品質設定、README、検証記録）と固定具体版を正式承認。本承認はこの修正コミットおよび承認文書追記差分の範囲とし、最終HEAD照合はPR #108の承認記録を正とする。[技術バージョン一覧](development-versions.md)のINF-003追記を参照。Windows修正前実機検証と責任者Swagger UI/停止確認はPass、修正後Windows再実行はNot Runと明示（次回責任者PC・INF-008）。HTTPX警告は承認済み引継ぎ、未構築実DB/契約統合/CI等はNot Run。既承認の基盤計画・設計正本・RTM・ADR/WBS変更なし、Phase 3全体/Phase 4移行やリリース承認ではない。F02限定運用、個別マージ承認・Issue Closeは別途。PR Draft、Issue Open、実績・終了日未確定、main/保護設定/AWS/契約変更/CDなし。

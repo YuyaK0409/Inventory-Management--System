@@ -58,3 +58,17 @@ RepoDigestは取得時の参照値であり、manifest indexと個別platform ma
 |---|---|
 | 0.1 | STEP 4採用方針・実測の初回案 |
 | 0.2 | STEP 5正式承認。具体版とdigestは維持、今後の変更管理・製品検査引継ぎを確定 |
+
+## INF-003 承認済みバックエンド追加具体版（2027-01-01 JST）
+
+INF-001の0.2 Approved基準は不変。INF-003 STEP 5責任者全5件Aにより、追加の直接依存・開発ツールと正規製品lockを正式承認。検証記録：[INF-003](inf-003-verification.md)／PR #108／修正HEAD `0eafbafb623e023ca25f6f49c6141229bd328724`。以前の一時lockを製品lockとみなさない。
+
+| 分類 | 技術 | 固定版 |
+|---|---|---|
+| APIサーバー | Uvicorn | 0.58.0 |
+| 静的解析・整形 | Ruff | 0.17.8 |
+| 型検査 | mypy | 2.5.0 |
+| テスト | pytest | 9.2.0 |
+| HTTPテスト | HTTPX | 0.29.0 |
+
+`backend/uv.lock` SHA256 `2e7b709584cb2d5d71802430f8b57ef39e1aabbdafed8ca339484270329c9dc0`。Python 3.14.11/uv 0.14.0およびINF-001の既承認直接依存は維持。Windows修正前実測、Linux修正後クリーン再検証・pip-audit成功。HTTPX/TestClient非推奨警告は抑制せずINF-008へ引継ぎ。修正後Windows再実行・正式品質ルール・実DB/製品/CI・イメージ検査は未実施。版変更は変更管理、正式承認は製品全体・AWS利用・リリース承認ではない。
