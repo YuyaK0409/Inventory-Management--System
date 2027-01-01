@@ -1,6 +1,6 @@
 # Backend
 
-INF-003のFastAPI初期基盤に、INF-005でPostgreSQL接続とAlembic初期履歴を追加します（最終実DB再検証合格・F02対象成果物正式承認済み、2027-01-01 JST）。業務API・認証・業務テーブル・正式CIは未構築です。INF-006のCompose/DockerfileはDraft・Windows実Docker検証待ちです。
+INF-003のFastAPI初期基盤に、INF-005でPostgreSQL接続とAlembic初期履歴を追加します（最終実DB再検証合格・F02対象成果物正式承認済み、2027-01-01 JST）。業務API・認証・業務テーブル・正式CIは未構築です。INF-006のCompose/DockerfileはDraft・STEP 5修正後のWindows実Docker再検証待ちです。
 
 ## 起動・停止
 

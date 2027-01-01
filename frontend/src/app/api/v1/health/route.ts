@@ -5,7 +5,10 @@ export const runtime = "nodejs";
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function reply(status: number, requestId: string = randomUUID()): Response {
+function reply(status: number, requestId: string = randomUUID(), source: "upstream" | "fallback" = "fallback"): Response {
+  // Correlate local smoke evidence using only validated/generated UUIDs and fixed values.
+  // No URL, credentials, headers (other than request ID), body, or error details.
+  console.info(`INF006_HEALTH source=${source} status=${status} request_id=${requestId}`);
   return new Response(null, {
     status,
     headers: { "Cache-Control": "no-store", "X-Request-ID": requestId },
@@ -36,7 +39,7 @@ export async function GET(): Promise<Response> {
     ) {
       return reply(503);
     }
-    return reply(upstream.status, requestId);
+    return reply(upstream.status, requestId, "upstream");
   } catch {
     return reply(503);
   }

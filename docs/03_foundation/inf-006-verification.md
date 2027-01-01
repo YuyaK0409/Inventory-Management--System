@@ -1,6 +1,6 @@
 # INF-006 Docker・Docker Compose基盤 検証記録
 
-- Version: 0.1 / Status: Draft（STEP 3）
+- Version: 0.2 / Status: Draft（STEP 5修正・最終再検証待ち）
 - Date: 2027-01-01 JST
 - 管理: Issue #94 / WBS 3.6 / F02・F04・F05
 - 基準main: `ab8c6bf84ad7e6c9009f6b19cf1c1f94d2ce6d21`
@@ -38,37 +38,25 @@ git status --short
 
 ## 通常の開発起動（ローカルのみ）
 
-STEP 4実測・正式承認後に利用する。旧データを再利用する場合は同じプロジェクト名・同じ.envを維持する。新規ローカル開発用の例：
+STEP 5最終再検証・正式承認後に利用する。専用スクリプトで各実行時にWindowsのローカルnamed pipe、Docker/Compose環境変数による上書き、秘密ファイルの単一キー・64桁hexを検査する。新規cloneでは初回のみinitを実行し、既存.envは上書きしない。同じclone・同じ.envを維持する（cloneの絶対パス由来の固有project名）。旧手順の汎用inventory-local projectと既存Volumeは採用・削除しない。
 
 ```powershell
-# リポジトリルート。未作成の場合のみ作成し、既存.envを上書きしない。
-if (Test-Path .env) { throw 'Existing .env: verify before reuse' }
-$bytes = New-Object byte[] 32
-$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
-$hex = [BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
-Set-Content -LiteralPath .env -Value "INF006_DB_PASSWORD=$hex" -Encoding ASCII
-Remove-Variable hex,bytes
-# desktop-linuxがローカルnamed pipeであることを確認し、既存プロジェクトと競合しない名前を利用
-$endpoint = docker context inspect desktop-linux --format '{{.Endpoints.docker.Host}}'
-if ($LASTEXITCODE -ne 0 -or $endpoint -ne 'npipe:////./pipe/dockerDesktopLinuxEngine') { throw 'Local Docker required' }
-if (Test-Path Env:DOCKER_HOST) { throw 'Unset DOCKER_HOST first' }
-if (Test-Path Env:INF006_DB_PASSWORD) { throw 'Unset ambient INF006_DB_PASSWORD first' }
-docker --context desktop-linux compose -p inventory-local --env-file .env config --quiet
-if ($LASTEXITCODE -ne 0) { throw 'Invalid config' }
-docker --context desktop-linux compose -p inventory-local --env-file .env up -d --build --wait
+# 新規cloneの初回のみ
+uv run --no-project --python 3.14.11 python scripts/inf006_smoke.py --local init
+if ($LASTEXITCODE -ne 0) { throw 'Init failed' }
+uv run --no-project --python 3.14.11 python scripts/inf006_smoke.py --local up
 if ($LASTEXITCODE -ne 0) { throw 'Startup failed' }
-docker --context desktop-linux compose -p inventory-local --env-file .env exec -T backend alembic upgrade head
+uv run --no-project --python 3.14.11 python scripts/inf006_smoke.py --local migrate
 if ($LASTEXITCODE -ne 0) { throw 'Migration failed' }
 curl.exe --fail -i http://127.0.0.1:3000/health
 if ($LASTEXITCODE -ne 0) { throw 'Frontend health failed' }
 curl.exe --fail -i http://127.0.0.1:3000/api/v1/health
 if ($LASTEXITCODE -ne 0) { throw 'Backend readiness failed' }
-docker --context desktop-linux compose -p inventory-local --env-file .env down
+uv run --no-project --python 3.14.11 python scripts/inf006_smoke.py --local down
 if ($LASTEXITCODE -ne 0) { throw 'Stop failed' }
 ```
 
-各native commandの終了コードを確認し、失敗時は次へ進まない。通常停止はdown（-vなし）。実.envやURL、Compose configの展開結果・inspect全体を貼付/コミット禁止。秘密漏えいの可能性があるログ出力は禁止。DB用パスワード更新・volume削除は別途承認。正式環境管理はINF-007。
+既存.envがある場合はinitを省略し、上書き/再生成しない。失敗時は次の通常操作へ進まない。自身のprojectを確認してからguarded downで停止する。通常停止はdown（-vなし）。実.envやURL、Compose configの展開結果・inspect全体を貼付/コミット禁止。DBパスワード更新・volume削除は別途承認。正式環境管理はINF-007。
 
 ## 検証結果（STEP 3）
 
@@ -87,6 +75,33 @@ if ($LASTEXITCODE -ne 0) { throw 'Stop failed' }
 | Compose CLI config/build/実DB/実通信/停止/保持 | 作業環境にDockerなし。STEP 4必須 | Not Run |
 
 初回offline npm ciのキャッシュ不足は通常同期で解消。ESM型指定なしの直接TS import警告1と作業環境のnpm http-proxy警告は記録する（依存/lockを変更しない）。Windows固有の実測は別途必要。正式承認前、製品RTMの合格・業務テスト・Phase 4承認ではない。
+
+## STEP 4 Windows実測（修正前の証跡）
+
+責任者PC、2027-01-01 JST、HEAD `e50c3097c22a9c61f256f06bb4b47917f31aaa27`。Docker Desktop 4.103.0 / Engine 29.10.2 / Compose 5.8.1、uv 0.14.0。両lock SHA256一致・作業ツリー変更なし。実Compose smokeの15項目すべてPASS、終了0。3サービスbuild/health・runtime・ポート・明示migration・down/up後のrevision保持・試験project停止削除・volume保持を確認。HTTP 6回の実測は順に0.072、0.079、0.005、3.983（DB停止503）、0.047、0.033秒。試験専用volumeは保持（削除未承認）。この結果は修正前HEADに限る。
+
+## STEP 5 最終レビュー・決定事項（全6件A）
+
+2027-01-01 JST、責任者承認。PR #111のレビュー指摘R01〜R06を反映する。
+
+| ID | 決定・対応 |
+|---|---|
+| R01 | local engine、環境変数override、単一hex秘密の検査。guarded init/up/migrate/down、上書き禁止 |
+| R02 | 直接FastAPIの200/503/復旧とproxy upstream/fallbackのUUID相関、backend停止・回復、接続拒否とtimeoutの回帰検証 |
+| R03 | 実network membership・internal属性・projectラベル・非root UID、host公開ポートを検査 |
+| R04 | cleanup失敗で主例外を隠さず、down失敗時もcontainer/networkを独立確認。volume保持・削除禁止。強制終了やDocker不応答時の残存はproject名/labelで確認し別途対応 |
+| R05 | README・検証記録・PR/Issueを整合、修正前と修正後の証跡を分離し、残存事項を引継ぎ |
+| R06 | 変更後の静的・回帰・実Compose再検証がすべて合格後に正式承認。現時点はDraft |
+
+実Docker再検証はSTEP 4と同じスクリプトで、直接FastAPI readiness、proxy source相関、backend停止/回復、実network/UID、最終残存検査も追加で確認する。タイムアウトを含むHTTPは5秒未満とし、合格が揃うまでは正式承認しない。
+
+## STEP 5 修正後の再検証（Linux）
+
+- uv 0.14.0 / CPython 3.14.11 locked同期、ruff/format/mypy 21ファイル合格、pytest 47/47（既存33 + guard/cleanup14）、既知HTTPX/TestClient警告1。uv lock --check 37 packages。
+- Node 24.24.0/npm 11.21.3、npm ci、typecheck、production build成功。proxy回帰3/3（upstream/fallback UUID相関、接続拒否、実loopback timeout約4.51秒）。Next単体本番起動後Smoke 3/3、終了確認。起動前の単体Smokeは接続拒否で失敗したため、正しい起動手順で再実施して合格。
+- pip-audit 2.10.1 strict、npm audit high、既知脆弱性0。既知のESM直接TS importとnpm環境警告は継続管理。
+- backend/uv.lock、frontend/package-lock.jsonのSHA256はSTEP 3と同一。Compose構成・Dockerfile・OpenAPI正本は変更しない。
+- 実Dockerは作業環境にCLI/Engineなし。修正後のWindows実Compose再検証は未実施（必須）。正式承認保留、Draftを維持。
 
 ## 残存・引継ぎ
 
