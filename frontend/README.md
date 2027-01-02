@@ -103,6 +103,8 @@ Ready と loopback:3000 を確認し、開発時と同様にブラウザ目視�
 
 BACKEND_INTERNAL_ORIGINはサーバー実行時の設定（Compose内はhttp://backend:8000）。ビルド時のNEXT_PUBLIC_変数は使用しない。スタンドアロンの従来のSmoke Testは接続先未設定503が期待値、proxy合成試験は `node --test tests/health-proxy.test.mjs`。実DB・Compose検証は[INF-006検証記録](../docs/03_foundation/inf-006-verification.md)を参照。
 
-## INF-007 設定・通信契約（Draft）
+## INF-007 設定・通信契約（Approved）
+
+2027-01-02 JST、STEP 5修正後の必須再検証合格・正式承認済み。PR #112のmainマージは別承認。
 
 ブラウザは相対パス `/api/v1/*`、実装済み転送はhealth限定。サーバー実行時の `BACKEND_INTERNAL_ORIGIN` はComposeで固定、単独試験では明示loopbackポートのみ許可。不正・未設定は通信せず503。異常upstream応答は全量蓄積せず早期拒否・stream中断する。Cookie/CSRFは設計確認のみで、Local/CIの認証試験もHTTPS必須（HTTP healthは認証合格ではない）。認証や任意パスの転送は未実装。ローカルnpmの型生成・build・start前には `$env:NEXT_TELEMETRY_DISABLED = "1"` を設定し、外部テレメトリー送信を行わない。Dockerfileでは既に無効化済み。 詳細は[INF-007検証記録](../docs/03_foundation/inf-007-verification.md)。

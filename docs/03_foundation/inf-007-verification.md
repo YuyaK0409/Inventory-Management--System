@@ -1,9 +1,9 @@
 # INF-007 環境変数・秘密情報・ローカル通信設定
 
-- Status: Draft（STEP 5修正・必須再検証待ち）
+- Status: Approved（2027-01-02 JST・責任者STEP 5全6件A・必須再検証合格）
 - Date: 2027-01-02 JST
 - 管理: Issue #95 / WBS 3.7 / F05、後続 INF-010/012
-- 基準main: `a91d084996a84c9b826396c7e83be9e5e2c6eab7`。STEP 4対象HEAD: `4d975ff4224d65676361046f811048a0bd1487b7`。STEP 5修正後HEADはPR/Issueに記録する。
+- 基準main: `a91d084996a84c9b826396c7e83be9e5e2c6eab7`。STEP 4対象HEAD: `4d975ff4224d65676361046f811048a0bd1487b7`。STEP 5最終検証対象HEAD: `6fcda8b8bb7d6b9509ecc21bf9af233defb9dbb3`。承認コミットは記録のみ更新。
 - 正本: 承認済み環境設計書、認証・認可基本設計書、ADR-004/010、Phase 3開発基盤構築計画。既承認契約は変更しない。
 
 ## 1. STEP 2 意思決定
@@ -97,3 +97,28 @@ STEP 4の証跡は修正前の対象HEADに限定。backend lockの表示は省�
 - 作業環境に正式Python 3.14.11・Dockerなし。mypyは3.14用依存が現Pythonで実行できず未合格。責任者PCで最終HEADのlocked sync、Ruff、mypy、pytest（設定40件・backend33件）、pip-audit、npm ci/型/build（テレメトリー無効）/proxy4件/audit、本番Smoke3件・停止、実Docker統合、両lock全値・clean確認を実施。失敗時は未完。
 - 警告：HTTPX/TestClientはINF-008、Node module typeはINF-009。DB分離INF-010、API契約INF-011、HTTPS/E2E INF-012、認証業務実装Phase 4、Secrets Manager/TLS/権限分離・環境別設定はAWS工程へ。試験Volumeの削除は別承認。NFR-SEC-003/007等の製品RTMはNot Run維持、F05基盤証跡と区別する。
 - AWS操作・契約変更・CD・mainマージ・Issue Closeは対象外。正式承認・後続タスク着手は必須再検証・承認後に判断する。
+
+
+## 7. STEP 5 最終実環境再検証・正式承認（2027-01-02 JST）
+
+責任者PCのWindows Docker Desktop環境で修正後HEAD `6fcda8b8bb7d6b9509ecc21bf9af233defb9dbb3` を検証。前工程の証跡と区別する。以下は責任者提示のPowerShellログに基づく（AIがWindows実環境を直接操作した結果ではない）。
+
+| 検証 | 実結果 | 判定 |
+|---|---|---|
+| 対象HEAD/作業ツリー/lock | 指定HEAD一致、両lock SHA256全値事前一致、変更なし・lock検査成功 | Pass |
+| Python locked sync, Ruff, mypy | Python 3.14.11指定、Ruff成功、mypy backend19ファイル・設定2ファイル成功 | Pass |
+| 設定・異常系回帰 | 40 passed（0.24s） | Pass |
+| backend回帰 | 33 passed（5.52s）、既知TestClient警告1件 | Pass |
+| pip-audit 2.10.1 strict | No known vulnerabilities found | Pass |
+| npm ci・型・build | 固定lock、テレメトリー無効、Next.js本番ビルド成功 | Pass |
+| API転送 | 4 passed（4696.569ms）、不正stream早期切断7.1601ms、既知module種別警告1件 | Pass |
+| npm audit --audit-level=high | 0 vulnerabilities | Pass |
+| 本番単独Smoke | 3 passed（215.0036ms）、health 200・初期画面・backend未接続503。起動ログあり、実Compose前の3000待受なし検査で停止確認 | Pass |
+| 実Docker Compose | 最終PASS・終了0、設定、3サービス、runtime、DB/API非公開、ネットワーク・UID、正常/異常・復旧、明示migration、down/up後revision維持、試験コンテナ/ネットワーク削除、Volume保持・一時秘密破棄 | Pass |
+| 異常時応答実測 | 直接DB異常3.985s、転送DB異常3.867s、API停止fallback3.987s（全件5秒未満） | Pass |
+
+### 承認
+
+責任者のSTEP 5全6件A（再検証合格時に正式承認する明示指示）に基づき、適用必須再検証合格を確認したため、INF-007のF05対象成果物（ローカル設定・秘密情報除外・通信基盤・設計境界・検証記録）を正式承認する。修正後実装・依存・lock・Compose構成・基本設計/ADR正本は承認コミットで変更しない。承認コミットはREADME3件・.env.exampleの状態コメント・本記録のみ更新し、秘密値は設定しない。
+
+既知警告・未実装業務/HTTPS認証・実AWS/CD・正式Gitleaks/イメージ検査などの引継ぎは第6節のとおり。製品RTMはNot Run維持。実績工数/終了日、Issue #95 Close、Projectsの完了処理、PR #112のmainマージ、AWS操作/契約変更、後続タスク着手は別指示まで行わない。

@@ -90,6 +90,8 @@ if ($LASTEXITCODE -ne 0) { throw 'INF-005 real DB smoke failed' }
 
 コンテナ内のみ8000へbind、ホストに公開しません。DB正常時のみreadiness 200。明示的なAlembic upgradeはbackendサービス内で実行し、自動migrationしません。Compose起動停止・ローカル専用設定と実測手順は[INF-006検証記録](../docs/03_foundation/inf-006-verification.md)を参照。
 
-## INF-007 設定・通信契約（Draft）
+## INF-007 設定・通信契約（Approved）
+
+2027-01-02 JST、STEP 5修正後の必須再検証合格・正式承認済み。PR #112のmainマージは別承認。
 
 実行時の `DATABASE_URL` と明示migration専用の `MIGRATION_DATABASE_URL` を区別し、未設定・不正時はfail closed。ローカルComposeのみ同じ試験用ロールを使用する。正式環境のロール分離・TLS・Secrets Managerは後続工程。単独起動時は設定不備でもreadiness 503を返し、Composeの必須設定・ネットワーク属性は起動前検証で防ぎ、試験preflight不合格ならup/downしない。秘密ファイル・認証情報はGit/Docker buildに含めない。 詳細は[INF-007検証記録](../docs/03_foundation/inf-007-verification.md)。
