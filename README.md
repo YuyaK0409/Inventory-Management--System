@@ -4,7 +4,7 @@
 
 ## 開発状況
 
-Phase 3のAWS非依存の開発・品質基盤を整備中です。基本設計は承認済みですが、製品の実装・稼働・公開承認は未完了です。INF-001〜004の開発環境・開発ルール・FastAPI・Next.js基盤は完了。INF-005のPostgreSQL/Alembic基盤は最終レビュー修正後のWindows実DB再検証に合格し、2027-01-01 JSTにF02対象の成果物を正式承認済みです（PR #110 mainマージ、Issue #93完了）。INF-006はSTEP 5レビュー修正後のWindows実Docker統合再検証に合格し、ローカルCompose基盤の成果物を正式承認済みです（PR #111、2027-01-01 JST）。mainへのマージ・Issue #94完了は別承認です。起動手順は各サービスのREADMEおよび[INF-006検証記録](docs/03_foundation/inf-006-verification.md)を参照してください。
+Phase 3のAWS非依存の開発・品質基盤を整備中です。基本設計は承認済みですが、製品の実装・稼働・公開承認は未完了です。INF-001〜004の開発環境・開発ルール・FastAPI・Next.js基盤は完了。INF-005のPostgreSQL/Alembic基盤は最終レビュー修正後のWindows実DB再検証に合格し、2027-01-01 JSTにF02対象の成果物を正式承認済みです（PR #110 mainマージ、Issue #93完了）。INF-006はSTEP 5レビュー修正後のWindows実Docker統合再検証に合格し、ローカルCompose基盤の成果物を正式承認済みです（PR #111、2027-01-01 JST）。PR #111はmainマージ済み、Issue #94は完了。INF-007の設定・秘密情報・通信契約は2027-01-02 JSTに最終再検証合格・正式承認済み（PR #112、マージ待ち、[検証記録](docs/03_foundation/inf-007-verification.md)）。起動手順は各サービスのREADMEおよび[INF-006検証記録](docs/03_foundation/inf-006-verification.md)を参照してください。
 
 ## リポジトリ構成
 
@@ -15,8 +15,8 @@ Phase 3のAWS非依存の開発・品質基盤を整備中です。基本設計�
 | [generated/](generated/README.md) | 契約から生成した成果物（INF-011） |
 | [docs/](docs/) | 要件、設計、計画、検証、ADR |
 | .github/workflows/ | CI（INF-014以降。現時点では未構築） |
-| .env.example | ローカルCompose用の非秘密サンプル。正式定義はINF-007 |
-| compose.yaml | INF-006で整備（正式承認済み（マージ待ち）） |
+| .env.example | ローカルCompose用の非秘密サンプル（INF-007の設定契約Approved） |
+| compose.yaml | INF-006で整備（正式承認・マージ済み） |
 
 ## 開発を始める前に
 
