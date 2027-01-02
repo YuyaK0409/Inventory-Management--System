@@ -47,8 +47,26 @@ test("runtime health proxy preserves the real upstream path and contract, fails 
     cookie = false;
     status = 302;
     assert.equal((await GET()).status, 503);
-    process.env.BACKEND_INTERNAL_ORIGIN = "http://example.invalid:8000";
-    assert.equal((await GET()).status, 503);
+    for (const invalid of [
+      "", "http://example.invalid:8000", "https://backend:8000",
+      "http://backend:8000/", "http://backend:8000?secret=fixture",
+      "http://fixture:fixture@backend:8000", "http://127.0.0.1:0",
+      "http://127.0.0.1:65536", "http://127.0.0.1:08000",
+      "http://127.0.0.1:8000\n",
+    ]) {
+      process.env.BACKEND_INTERNAL_ORIGIN = invalid;
+      const fetchMock = t.mock.method(globalThis, "fetch", () => {
+        throw new Error("invalid config must not initiate a request");
+      });
+      const response = await GET();
+      assert.equal(response.status, 503);
+      assert.equal(await response.text(), "");
+      assert.equal(response.headers.get("cache-control"), "no-store");
+      assert.equal(response.headers.get("set-cookie"), null);
+      assert.equal(fetchMock.mock.callCount(), 0);
+      fetchMock.mock.restore();
+      assert.doesNotMatch(log.mock.calls.at(-1).arguments[0], /fixture|https?:/);
+    }
     assert.deepEqual(targets, Array(5).fill("/api/v1/health"));
     delete process.env.BACKEND_INTERNAL_ORIGIN;
     assert.equal((await GET()).status, 503);

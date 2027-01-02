@@ -1,5 +1,6 @@
 """Local guard and cleanup regressions; no Docker calls."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -9,12 +10,23 @@ from inf006_smoke import (
     guarded_cleanup,
     validate_env_file,
     validate_environment,
+    validate_rendered_config,
 )
 
 
 @pytest.mark.parametrize(
     "key",
-    ["DOCKER_HOST", "docker_config", "COMPOSE_FILE", "compose_profiles", "INF006_DB_PASSWORD"],
+    [
+        "DOCKER_HOST",
+        "docker_config",
+        "COMPOSE_FILE",
+        "compose_profiles",
+        "INF006_DB_PASSWORD",
+        "DATABASE_URL",
+        "MIGRATION_DATABASE_URL",
+        "backend_internal_origin",
+        "NEXT_PUBLIC_CONFIG",
+    ],
 )
 def test_environment_override_rejected(key: str) -> None:
     with pytest.raises(SmokeFailure, match="Remove ambient"):
@@ -50,7 +62,9 @@ def test_generated_file_and_no_overwrite(tmp_path: Path) -> None:
     assert path.read_bytes() == before
 
 
-def test_cleanup_failure_preserves_primary_error(capsys: pytest.CaptureFixture[str]) -> None:
+def test_cleanup_failure_preserves_primary_error(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     def fail() -> None:
         raise SmokeFailure("primary")
 
@@ -68,3 +82,85 @@ def test_cleanup_failure_after_success_is_failure() -> None:
 
     with pytest.raises(SmokeFailure, match="cleanup"):
         guarded_cleanup(lambda: None, cleanup)
+
+
+def rendered_fixture() -> dict[str, dict[str, dict[str, object]]]:
+    password = "a" * 64
+    url = f"postgresql+psycopg://inventory:{password}@db:5432/inventory"
+    return {
+        "services": {
+            "db": {
+                "environment": {
+                    "POSTGRES_USER": "inventory",
+                    "POSTGRES_DB": "inventory",
+                    "POSTGRES_PASSWORD": password,
+                },
+                "networks": {"database": None},
+            },
+            "backend": {
+                "environment": {"DATABASE_URL": url, "MIGRATION_DATABASE_URL": url},
+                "networks": {"database": None, "application": None},
+            },
+            "frontend": {
+                "environment": {"BACKEND_INTERNAL_ORIGIN": "http://backend:8000"},
+                "networks": {"application": None},
+                "ports": [
+                    {
+                        "host_ip": "127.0.0.1",
+                        "target": 3000,
+                        "published": "3000",
+                        "protocol": "tcp",
+                    }
+                ],
+            },
+        },
+        "networks": {"application": {}, "database": {"internal": True}},
+    }
+
+
+def test_effective_compose_configuration() -> None:
+    validate_rendered_config(json.dumps(rendered_fixture()), "a" * 64)
+
+
+@pytest.mark.parametrize(
+    ("service", "key", "value"),
+    [
+        ("db", "ports", [{"target": 5432}]),
+        ("backend", "ports", [{"target": 8000}]),
+        ("backend", "environment", {"DATABASE_URL": "secret-fixture"}),
+        ("frontend", "environment", {"NEXT_PUBLIC_SECRET": "secret-fixture"}),
+        ("frontend", "environment", {"BACKEND_INTERNAL_ORIGIN": "http://other:8000"}),
+        ("frontend", "networks", {"application": None, "database": None}),
+        (
+            "frontend",
+            "ports",
+            [{"host_ip": "0.0.0.0", "target": 3000, "published": "3000"}],
+        ),
+        ("frontend", "network_mode", "host"),
+    ],
+)
+def test_effective_config_rejects_mismatch(
+    service: str, key: str, value: object
+) -> None:
+    config = rendered_fixture()
+    config["services"][service][key] = value
+    with pytest.raises(SmokeFailure) as exc:
+        validate_rendered_config(json.dumps(config), "a" * 64)
+    assert "secret-fixture" not in str(exc.value)
+    assert "a" * 64 not in str(exc.value)
+
+
+def test_effective_config_rejects_noninternal_database() -> None:
+    config = rendered_fixture()
+    config["networks"]["database"]["internal"] = False
+    with pytest.raises(SmokeFailure):
+        validate_rendered_config(json.dumps(config), "a" * 64)
+
+
+@pytest.mark.parametrize("raw", ["secret-fixture", "null", "{}", "[]"])
+def test_invalid_rendered_config_is_redacted(raw: str) -> None:
+    with pytest.raises(
+        SmokeFailure, match="Invalid effective local Compose configuration"
+    ) as exc:
+        validate_rendered_config(raw, "a" * 64)
+    assert "secret-fixture" not in str(exc.value)

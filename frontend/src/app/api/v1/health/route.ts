@@ -15,11 +15,18 @@ function reply(status: number, requestId: string = randomUUID(), source: "upstre
   });
 }
 
+function validInternalOrigin(origin: string | undefined): origin is string {
+  if (origin === "http://backend:8000") return true;
+  // Canonical explicit loopback port only; avoid URL normalization and implicit ports.
+  const match = origin?.match(/^http:\/\/127\.0\.0\.1:([1-9][0-9]{0,4})$/);
+  return match !== undefined && match !== null && match[0] === origin && Number(match[1]) <= 65535;
+}
+
 export async function GET(): Promise<Response> {
   // Runtime only. No user-controlled address, query, credentials, or headers.
   // Loopback is allowed for standalone local verification; Compose uses backend:8000.
   const origin = process.env.BACKEND_INTERNAL_ORIGIN;
-  if (!origin || !/^http:\/\/(backend:8000|127\.0\.0\.1:[0-9]{1,5})$/.test(origin)) {
+  if (!validInternalOrigin(origin)) {
     return reply(503);
   }
   try {

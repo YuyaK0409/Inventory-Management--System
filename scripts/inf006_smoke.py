@@ -55,7 +55,9 @@ def health(path: str, expected: int, *, backend: bool = False) -> str | None:
         result = connection.getresponse()
         require(result.status == expected, f"{path}: unexpected status {result.status}")
         require(result.read() == b"", f"{path}: body is not empty")
-        require(result.getheader("Cache-Control") == "no-store", f"{path}: cache policy")
+        require(
+            result.getheader("Cache-Control") == "no-store", f"{path}: cache policy"
+        )
         require(result.getheader("Set-Cookie") is None, f"{path}: unexpected cookie")
         request_id = None
         if backend:
@@ -76,46 +78,125 @@ def health(path: str, expected: int, *, backend: bool = False) -> str | None:
 def validate_environment(environ: Mapping[str, str]) -> None:
     require(
         not any(
-            key.upper() == SECRET_NAME or key.upper().startswith(("COMPOSE_", "DOCKER_"))
+            key.upper()
+            in {
+                SECRET_NAME,
+                "DATABASE_URL",
+                "MIGRATION_DATABASE_URL",
+                "BACKEND_INTERNAL_ORIGIN",
+            }
+            or key.upper().startswith(("COMPOSE_", "DOCKER_", "NEXT_PUBLIC_"))
             for key in environ
         ),
-        "Remove ambient INF006_DB_PASSWORD and Docker/Compose overrides",
+        "Remove ambient application settings and Docker/Compose overrides",
     )
 
 
-def validate_env_file(path: Path) -> None:
-    require(path.is_file() and not path.is_symlink(), "A regular local .env file is required")
+def validate_env_file(path: Path) -> str:
+    require(
+        path.is_file() and not path.is_symlink(),
+        "A regular local .env file is required",
+    )
     try:
         lines = path.read_text(encoding="ascii").splitlines()
-    except OSError, UnicodeError:
+    except (OSError, UnicodeError):
         raise SmokeFailure("Cannot read local .env as ASCII") from None
-    entries = [line for line in lines if line.strip() and not line.lstrip().startswith("#")]
+    entries = [
+        line for line in lines if line.strip() and not line.lstrip().startswith("#")
+    ]
     require(
         len(entries) == 1
         and re.fullmatch(r"INF006_DB_PASSWORD=[0-9a-fA-F]{64}", entries[0]) is not None,
         "Local .env must contain exactly one 64-character hexadecimal INF006_DB_PASSWORD",
     )
 
+    return entries[0].split("=", 1)[1]
+
+
+def validate_rendered_config(raw: str, password: str) -> None:
+    """Check effective local Compose settings without emitting raw config or secrets."""
+    try:
+        config = json.loads(raw)
+        services = config["services"]
+        db, backend, frontend = (
+            services[name] for name in ("db", "backend", "frontend")
+        )
+        url = f"postgresql+psycopg://inventory:{password}@db:5432/inventory"
+        valid = (
+            set(services) == {"db", "backend", "frontend"}
+            and db["environment"]
+            == {
+                "POSTGRES_USER": "inventory",
+                "POSTGRES_DB": "inventory",
+                "POSTGRES_PASSWORD": password,
+            }
+            and backend["environment"]
+            == {
+                "DATABASE_URL": url,
+                "MIGRATION_DATABASE_URL": url,
+            }
+            and frontend["environment"]
+            == {"BACKEND_INTERNAL_ORIGIN": "http://backend:8000"}
+            and all(
+                not service.get("network_mode") for service in (db, backend, frontend)
+            )
+            and set(db["networks"]) == {"database"}
+            and set(backend["networks"]) == {"application", "database"}
+            and set(frontend["networks"]) == {"application"}
+            and config["networks"]["database"]["internal"] is True
+            and not db.get("ports")
+            and not backend.get("ports")
+            and len(frontend["ports"]) == 1
+            and frontend["ports"][0]["host_ip"] == "127.0.0.1"
+            and frontend["ports"][0]["target"] == 3000
+            and str(frontend["ports"][0]["published"]) == "3000"
+            and frontend["ports"][0].get("protocol", "tcp") == "tcp"
+        )
+    except (ValueError, KeyError, TypeError, AttributeError, IndexError):
+        raise SmokeFailure("Invalid effective local Compose configuration") from None
+    require(valid, "Effective local Compose configuration violates INF-007 contract")
+
+
+def check_compose_config(compose: list[str], env_file: Path) -> None:
+    password = validate_env_file(env_file)
+    validate_rendered_config(
+        command(compose + ["config", "--format", "json"], "local configuration"),
+        password,
+    )
+
 
 def check_local_engine() -> None:
-    require(sys.platform == "win32", "Run only on the approved Windows local Docker Desktop")
+    require(
+        sys.platform == "win32", "Run only on the approved Windows local Docker Desktop"
+    )
     validate_environment(os.environ)
     endpoint = command(
-        ["docker", "context", "inspect", "desktop-linux", "--format", "{{.Endpoints.docker.Host}}"],
+        [
+            "docker",
+            "context",
+            "inspect",
+            "desktop-linux",
+            "--format",
+            "{{.Endpoints.docker.Host}}",
+        ],
         "context",
     )
     require(
         endpoint.lower() == "npipe:////./pipe/dockerdesktoplinuxengine",
         "Docker endpoint is not the approved local named pipe",
     )
-    platform = command(CONTEXT + ["info", "--format", "{{.OSType}}/{{.Architecture}}"], "engine")
+    platform = command(
+        CONTEXT + ["info", "--format", "{{.OSType}}/{{.Architecture}}"], "engine"
+    )
     require(platform in {"linux/x86_64", "linux/amd64"}, "Unexpected Docker platform")
 
 
 def compose_command(project: str, env_file: Path) -> list[str]:
     validate_environment(os.environ)
     validate_env_file(env_file)
-    require(re.fullmatch(r"[a-z0-9][a-z0-9-]+", project) is not None, "Invalid project name")
+    require(
+        re.fullmatch(r"[a-z0-9][a-z0-9-]+", project) is not None, "Invalid project name"
+    )
     return CONTEXT + [
         "compose",
         "--project-name",
@@ -129,7 +210,8 @@ def compose_command(project: str, env_file: Path) -> list[str]:
 
 def project_containers(project: str) -> str:
     return command(
-        CONTEXT + ["ps", "-aq", "--filter", f"label=com.docker.compose.project={project}"],
+        CONTEXT
+        + ["ps", "-aq", "--filter", f"label=com.docker.compose.project={project}"],
         "project container check",
     )
 
@@ -137,7 +219,13 @@ def project_containers(project: str) -> str:
 def project_networks(project: str) -> str:
     return command(
         CONTEXT
-        + ["network", "ls", "-q", "--filter", f"label=com.docker.compose.project={project}"],
+        + [
+            "network",
+            "ls",
+            "-q",
+            "--filter",
+            f"label=com.docker.compose.project={project}",
+        ],
         "project network check",
     )
 
@@ -199,7 +287,7 @@ def local_run(action: str) -> None:
         return
     compose = compose_command(project, env_file)
     # Every operation checks the same file/context; never allow arbitrary Compose args.
-    command(compose + ["config", "--quiet"], "local configuration")
+    check_compose_config(compose, env_file)
     actions = {
         "up": (["up", "-d", "--build", "--wait", "--wait-timeout", "120"], 900),
         "migrate": (["exec", "-T", "backend", "alembic", "upgrade", "head"], 120),
@@ -272,7 +360,8 @@ def run() -> None:
             require(bool(cid), f"{service}: missing container")
             result = json.loads(
                 command(
-                    CONTEXT + ["inspect", "--format", "{{json .NetworkSettings.Ports}}", cid],
+                    CONTEXT
+                    + ["inspect", "--format", "{{json .NetworkSettings.Ports}}", cid],
                     "port inspect",
                 )
             )
@@ -280,9 +369,13 @@ def run() -> None:
             return cast(dict[str, list[dict[str, str]] | None], result)
 
         def verify_ports() -> None:
-            require(not any((inspect_ports("db") or {}).values()), "DB host port is published")
             require(
-                not any((inspect_ports("backend") or {}).values()), "API host port is published"
+                not any((inspect_ports("db") or {}).values()),
+                "DB host port is published",
+            )
+            require(
+                not any((inspect_ports("backend") or {}).values()),
+                "API host port is published",
             )
             bindings = (inspect_ports("frontend") or {}).get("3000/tcp")
             require(
@@ -303,7 +396,12 @@ def run() -> None:
                 observed = json.loads(
                     command(
                         CONTEXT
-                        + ["inspect", "--format", "{{json .NetworkSettings.Networks}}", cid],
+                        + [
+                            "inspect",
+                            "--format",
+                            "{{json .NetworkSettings.Networks}}",
+                            cid,
+                        ],
                         "network membership",
                     )
                 )
@@ -314,10 +412,18 @@ def run() -> None:
             for name, internal in (("database", "true"), ("application", "false")):
                 observed_internal = command(
                     CONTEXT
-                    + ["network", "inspect", "--format", "{{.Internal}}", f"{PROJECT}_{name}"],
+                    + [
+                        "network",
+                        "inspect",
+                        "--format",
+                        "{{.Internal}}",
+                        f"{PROJECT}_{name}",
+                    ],
                     "network internal flag",
                 )
-                require(observed_internal == internal, "Unexpected network internal flag")
+                require(
+                    observed_internal == internal, "Unexpected network internal flag"
+                )
                 require(
                     command(
                         CONTEXT
@@ -360,7 +466,10 @@ def run() -> None:
             require(request_id is not None, "Proxy request ID missing")
             marker = f"INF006_HEALTH source={source} status={expected} request_id={request_id}"
             for _ in range(10):
-                logs = dc(["logs", "--no-color", "--tail", "100", "frontend"], "proxy correlation")
+                logs = dc(
+                    ["logs", "--no-color", "--tail", "100", "frontend"],
+                    "proxy correlation",
+                )
                 if any(line.strip().endswith(marker) for line in logs.splitlines()):
                     print(f"PASS correlated proxy {source} {expected}")
                     return
@@ -368,9 +477,13 @@ def run() -> None:
             raise SmokeFailure("Proxy response source not corroborated by request ID")
 
         def action() -> None:
-            dc(["config", "--quiet"], "Compose configuration")
+            check_compose_config(compose, env_file)
             print("PASS Compose configuration")
-            dc(["up", "-d", "--build", "--wait", "--wait-timeout", "120"], "clean start", 900)
+            dc(
+                ["up", "-d", "--build", "--wait", "--wait-timeout", "120"],
+                "clean start",
+                900,
+            )
             print("PASS three services built and healthy")
             for service, args, expected in [
                 ("backend", ["python", "--version"], "Python 3.14.11"),
@@ -390,8 +503,13 @@ def run() -> None:
             direct_health(200)
             health("/health", 200)
             proxy_health(200, "upstream")
-            dc(["exec", "-T", "backend", "alembic", "upgrade", "head"], "explicit upgrade")
-            current = dc(["exec", "-T", "backend", "alembic", "current"], "current revision")
+            dc(
+                ["exec", "-T", "backend", "alembic", "upgrade", "head"],
+                "explicit upgrade",
+            )
+            current = dc(
+                ["exec", "-T", "backend", "alembic", "current"], "current revision"
+            )
             require("0001_baseline (head)" in current, "Unexpected baseline revision")
             print("PASS explicit migration")
             dc(["stop", "db"], "DB stop")
@@ -412,7 +530,9 @@ def run() -> None:
             verify_volume(PROJECT)
             print("PASS normal down and volume retained")
             dc(["up", "-d", "--wait", "--wait-timeout", "120"], "restart", 180)
-            current = dc(["exec", "-T", "backend", "alembic", "current"], "persistent revision")
+            current = dc(
+                ["exec", "-T", "backend", "alembic", "current"], "persistent revision"
+            )
             require("0001_baseline (head)" in current, "Migration history lost")
             proxy_health(200, "upstream")
             verify_ports()
@@ -424,17 +544,22 @@ def run() -> None:
             failed = False
             try:
                 dc(["down"], "final down")
-            except SmokeFailure, OSError, subprocess.TimeoutExpired:
+            except (SmokeFailure, OSError, subprocess.TimeoutExpired):
                 failed = True
                 print("FAIL final down", file=sys.stderr)
-            for check, name in ((project_containers, "containers"), (project_networks, "networks")):
+            for check, name in (
+                (project_containers, "containers"),
+                (project_networks, "networks"),
+            ):
                 try:
                     require(not check(PROJECT), f"Project {name} remain")
-                except SmokeFailure, OSError, subprocess.TimeoutExpired:
+                except (SmokeFailure, OSError, subprocess.TimeoutExpired):
                     failed = True
                     print(f"FAIL final {name} check", file=sys.stderr)
             require(not failed, "Cleanup incomplete; inspect only the named project")
-            print("PASS temporary project containers and networks removed; no volume deletion")
+            print(
+                "PASS temporary project containers and networks removed; no volume deletion"
+            )
 
         guarded_cleanup(action, cleanup)
         verify_volume(PROJECT)
@@ -454,10 +579,18 @@ if __name__ == "__main__":
             local_run(sys.argv[2])
         else:
             raise SmokeFailure("Usage: inf006_smoke.py [--local init|up|migrate|down]")
-    except (SmokeFailure, OSError, subprocess.TimeoutExpired, ValueError, KeyboardInterrupt) as exc:
+    except (
+        SmokeFailure,
+        OSError,
+        subprocess.TimeoutExpired,
+        ValueError,
+        KeyboardInterrupt,
+    ) as exc:
         # Never print subprocess arguments, environment, or raw output.
         print(
-            f"FAIL {exc}" if isinstance(exc, SmokeFailure) else f"FAIL {type(exc).__name__}",
+            f"FAIL {exc}"
+            if isinstance(exc, SmokeFailure)
+            else f"FAIL {type(exc).__name__}",
             file=sys.stderr,
         )
         sys.exit(1)
