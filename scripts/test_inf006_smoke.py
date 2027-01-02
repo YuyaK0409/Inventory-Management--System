@@ -164,3 +164,88 @@ def test_invalid_rendered_config_is_redacted(raw: str) -> None:
     ) as exc:
         validate_rendered_config(raw, "a" * 64)
     assert "secret-fixture" not in str(exc.value)
+
+
+@pytest.mark.parametrize(
+    ("network", "key", "value"),
+    [
+        ("application", "internal", True),
+        ("application", "external", True),
+        ("database", "external", True),
+    ],
+)
+def test_network_attributes_rejected(network: str, key: str, value: object) -> None:
+    config = rendered_fixture()
+    config["networks"][network][key] = value
+    with pytest.raises(SmokeFailure):
+        validate_rendered_config(json.dumps(config), "a" * 64)
+
+
+def test_unexpected_network_rejected() -> None:
+    config = rendered_fixture()
+    config["networks"]["other"] = {}
+    with pytest.raises(SmokeFailure):
+        validate_rendered_config(json.dumps(config), "a" * 64)
+
+
+def test_preflight_failure_never_runs_action_or_cleanup() -> None:
+    def reject() -> None:
+        raise SmokeFailure("preflight rejected")
+
+    def forbidden() -> None:
+        pytest.fail("No resource action or cleanup before preflight succeeds")
+
+    with pytest.raises(SmokeFailure, match="preflight rejected"):
+        guarded_cleanup(forbidden, forbidden, preflight=reject)
+
+
+def test_preflight_precedes_action_and_cleanup() -> None:
+    calls: list[str] = []
+    guarded_cleanup(
+        lambda: calls.append("action"),
+        lambda: calls.append("cleanup"),
+        preflight=lambda: calls.append("preflight"),
+    )
+    assert calls == ["preflight", "action", "cleanup"]
+
+
+@pytest.mark.parametrize("service", ["backend", "frontend"])
+def test_dockerignore_secret_exclusions(service: str) -> None:
+    root = Path(__file__).resolve().parents[1]
+    rules = (root / service / ".dockerignore").read_text(encoding="utf-8").splitlines()
+    expected = {
+        "**/.env*",
+        "**/*.pem",
+        "**/*.key",
+        "**/secrets",
+        "**/secrets/**",
+        "**/credentials",
+        "**/credentials/**",
+        "**/credentials.json",
+        "**/.aws",
+        "**/.aws/**",
+        "**/.ssh",
+        "**/.ssh/**",
+        "**/.secrets",
+        "**/.secrets/**",
+        "**/.npmrc",
+        "**/.pypirc",
+        "**/.netrc",
+        "**/.git-credentials",
+        "**/*.p12",
+        "**/*.pfx",
+        "**/*.jks",
+        "**/*.ppk",
+        "**/*.p8",
+        "**/*.kdbx",
+        "**/id_rsa",
+        "**/id_ed25519",
+        "**/id_ecdsa",
+        "**/id_dsa",
+        "**/.pgpass",
+        "**/pgpass.conf",
+    }
+    assert expected <= set(rules)
+    # Exclusions must follow every allow-list rule; no later negation can reinclude them.
+    last_allow = max(i for i, line in enumerate(rules) if line.startswith("!"))
+    assert all(rules.index(rule) > last_allow for rule in expected)

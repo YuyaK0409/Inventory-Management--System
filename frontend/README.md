@@ -105,4 +105,4 @@ BACKEND_INTERNAL_ORIGINはサーバー実行時の設定（Compose内はhttp://b
 
 ## INF-007 設定・通信契約（Draft）
 
-ブラウザは相対パス `/api/v1/*`、実装済み転送はhealth限定。サーバー実行時の `BACKEND_INTERNAL_ORIGIN` はComposeで固定、単独試験では明示loopbackポートのみ許可。不正・未設定は通信せず503。Cookie/CSRFは設計確認のみで、認証や任意パスの転送は未実装。ローカルnpmの型生成・build・start前には `$env:NEXT_TELEMETRY_DISABLED = "1"` を設定し、外部テレメトリー送信を行わない。Dockerfileでは既に無効化済み。 詳細は[INF-007検証記録](../docs/03_foundation/inf-007-verification.md)。
+ブラウザは相対パス `/api/v1/*`、実装済み転送はhealth限定。サーバー実行時の `BACKEND_INTERNAL_ORIGIN` はComposeで固定、単独試験では明示loopbackポートのみ許可。不正・未設定は通信せず503。異常upstream応答は全量蓄積せず早期拒否・stream中断する。Cookie/CSRFは設計確認のみで、Local/CIの認証試験もHTTPS必須（HTTP healthは認証合格ではない）。認証や任意パスの転送は未実装。ローカルnpmの型生成・build・start前には `$env:NEXT_TELEMETRY_DISABLED = "1"` を設定し、外部テレメトリー送信を行わない。Dockerfileでは既に無効化済み。 詳細は[INF-007検証記録](../docs/03_foundation/inf-007-verification.md)。

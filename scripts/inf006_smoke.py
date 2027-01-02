@@ -143,7 +143,13 @@ def validate_rendered_config(raw: str, password: str) -> None:
             and set(db["networks"]) == {"database"}
             and set(backend["networks"]) == {"application", "database"}
             and set(frontend["networks"]) == {"application"}
+            and set(config["networks"]) == {"application", "database"}
+            and config["networks"]["application"].get("internal", False) is False
             and config["networks"]["database"]["internal"] is True
+            and all(
+                network.get("external", False) is False
+                for network in config["networks"].values()
+            )
             and not db.get("ports")
             and not backend.get("ports")
             and len(frontend["ports"]) == 1
@@ -301,7 +307,15 @@ def local_run(action: str) -> None:
     print(f"PASS local {action}; project: {project}; volume is never deleted")
 
 
-def guarded_cleanup(action: Callable[[], None], cleanup: Callable[[], None]) -> None:
+def guarded_cleanup(
+    action: Callable[[], None],
+    cleanup: Callable[[], None],
+    *,
+    preflight: Callable[[], None] | None = None,
+) -> None:
+    # A rejected configuration never reaches resource creation or cleanup.
+    if preflight is not None:
+        preflight()
     try:
         action()
     except BaseException:
@@ -476,9 +490,11 @@ def run() -> None:
                 time.sleep(0.2)
             raise SmokeFailure("Proxy response source not corroborated by request ID")
 
-        def action() -> None:
+        def preflight() -> None:
             check_compose_config(compose, env_file)
             print("PASS Compose configuration")
+
+        def action() -> None:
             dc(
                 ["up", "-d", "--build", "--wait", "--wait-timeout", "120"],
                 "clean start",
@@ -561,7 +577,7 @@ def run() -> None:
                 "PASS temporary project containers and networks removed; no volume deletion"
             )
 
-        guarded_cleanup(action, cleanup)
+        guarded_cleanup(action, cleanup, preflight=preflight)
         verify_volume(PROJECT)
         print("PASS test volume retained; one-time credential discarded on exit")
     print("PASS INF-006 Compose smoke")

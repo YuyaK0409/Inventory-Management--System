@@ -22,6 +22,21 @@ function validInternalOrigin(origin: string | undefined): origin is string {
   return match !== undefined && match !== null && match[0] === origin && Number(match[1]) <= 65535;
 }
 
+async function hasEmptyBody(response: Response): Promise<boolean> {
+  if (!response.body) return true;
+  const reader = response.body.getReader();
+  try {
+    // Never concatenate or retain a potentially large response. Reject the first byte.
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return true;
+      if (value.byteLength !== 0) return false;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export async function GET(): Promise<Response> {
   // Runtime only. No user-controlled address, query, credentials, or headers.
   // Loopback is allowed for standalone local verification; Compose uses backend:8000.
@@ -29,11 +44,12 @@ export async function GET(): Promise<Response> {
   if (!validInternalOrigin(origin)) {
     return reply(503);
   }
+  const controller = new AbortController();
   try {
     const upstream = await fetch(origin + "/api/v1/health", {
       cache: "no-store",
       redirect: "manual",
-      signal: AbortSignal.timeout(4500),
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(4500)]),
     });
     const requestId = upstream.headers.get("x-request-id");
     if (
@@ -42,12 +58,15 @@ export async function GET(): Promise<Response> {
       upstream.headers.has("set-cookie") ||
       !requestId ||
       !uuid.test(requestId) ||
-      (await upstream.arrayBuffer()).byteLength !== 0
+      !(await hasEmptyBody(upstream))
     ) {
       return reply(503);
     }
     return reply(upstream.status, requestId, "upstream");
   } catch {
     return reply(503);
+  } finally {
+    // Abort unread or rejected upstream streams, also when headers were invalid.
+    controller.abort();
   }
 }

@@ -120,3 +120,45 @@ test("stalled upstream times out and generates a safe 503", async () => {
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test("nonempty or invalid upstream is rejected early and its stream is aborted", async () => {
+  const id = "f8a1a715-30b6-4ae8-a3c1-55d630af24de";
+  let status = 200;
+  let closed;
+  const server = createServer((_req, res) => {
+    res.on("close", () => closed());
+    res.writeHead(status, { "Cache-Control": "no-store", "X-Request-ID": id });
+    // Never finish the response: the proxy should reject on the first byte / headers.
+    res.write("fixture-not-empty");
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const before = process.env.BACKEND_INTERNAL_ORIGIN;
+  try {
+    process.env.BACKEND_INTERNAL_ORIGIN = `http://127.0.0.1:${server.address().port}`;
+    for (const code of [200, 500]) {
+      status = code;
+      const streamClosed = new Promise((resolve) => { closed = resolve; });
+      const start = performance.now();
+      const response = await GET();
+      assert.equal(response.status, 503);
+      assert.notEqual(response.headers.get("x-request-id"), id);
+      assert.equal(response.headers.get("cache-control"), "no-store");
+      assert.equal(response.headers.get("set-cookie"), null);
+      assert.equal(await response.text(), "");
+      assert.ok(performance.now() - start < 3500, "must reject before upstream timeout");
+      let timer;
+      try {
+        await Promise.race([streamClosed, new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error("upstream stream not aborted")), 2000);
+        })]);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+  } finally {
+    if (before === undefined) delete process.env.BACKEND_INTERNAL_ORIGIN;
+    else process.env.BACKEND_INTERNAL_ORIGIN = before;
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
